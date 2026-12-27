@@ -156,7 +156,12 @@
           <span>5 estilos de arquitectura</span>
         </div>
 
-        <button id="btn-install-app" type="button" class="btn btn-secondary btn-sm hidden" style="width:100%;margin-top:8px;">
+        <button id="btn-rejoin-room" type="button" class="btn btn-secondary btn-sm btn-rejoin-hero hidden">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="btn-rejoin-label">Volver a la partida</span>
+        </button>
+
+        <button id="btn-install-app" type="button" class="btn btn-secondary btn-sm btn-install-hero">
           <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Instalar App en tu dispositivo
         </button>
@@ -295,6 +300,19 @@
                 </label>
               </div>
             </div>
+          </div>
+
+          <!-- Waiting Room Chat -->
+          <div class="lobby-chat-box">
+            <div class="settings-header">
+              <h2>Chat de la Sala</h2>
+              <span class="seats-hint">Habla antes de iniciar</span>
+            </div>
+            <ul id="lobby-chat-list" class="chat-list lobby-chat-list" aria-live="polite"></ul>
+            <form id="lobby-chat-form" class="chat-form">
+              <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+              <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+            </form>
           </div>
         </div>
       </div>
@@ -750,6 +768,21 @@
     <div class="dialog-body">
       <p id="expansion-res-desc" class="helper-text">Toca el recurso que deseas obtener:</p>
       <div id="expansion-res-grid" class="trade-card-picker"></div>
+    </div>
+  </dialog>
+
+  <!-- 12. Manual Install App Instructions (iOS / browsers without native prompt) -->
+  <dialog id="install-help-dialog" closedby="any" aria-labelledby="install-help-title">
+    <div class="dialog-header">
+      <h1 id="install-help-title" class="display-font">Instalar Catán Online</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="install-help-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p id="install-help-text" class="helper-text"></p>
+      <ol id="install-help-steps" class="install-help-steps"></ol>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-primary" data-close-dialog="install-help-dialog" autofocus>Entendido</button>
     </div>
   </dialog>
 

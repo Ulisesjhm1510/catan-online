@@ -720,13 +720,20 @@
     ws.addEventListener('message', (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.type === 'error') {
-        if (!state.room) showLobbyError(msg.message);
-        else showToast(msg.message);
+        if (!state.room) {
+          if (String(msg.message || '').includes('No existe la sala')) {
+            localStorage.removeItem('catan_last_match');
+            refreshRejoinButton();
+          }
+          showLobbyError(msg.message);
+        } else showToast(msg.message);
         return;
       }
       if (msg.type === 'joined') {
         sessionStorage.setItem('catan_room', msg.code);
         sessionStorage.setItem('catan_token', msg.token);
+        localStorage.removeItem('catan_last_match');
+        refreshRejoinButton();
         const url = new URL(location.href);
         url.searchParams.set('room', msg.code);
         history.replaceState(null, '', url.toString());
@@ -1004,7 +1011,38 @@
     send({ type: 'restart_game' });
   });
 
+  function refreshRejoinButton() {
+    const btn = $('btn-rejoin-room');
+    const lbl = $('btn-rejoin-label');
+    if (!btn) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('catan_last_match') || 'null');
+      if (saved && saved.code && saved.token) {
+        if (lbl) lbl.textContent = `Volver a la partida (${saved.code})`;
+        btn.classList.remove('hidden');
+        return;
+      }
+    } catch (_e) { /* ignore */ }
+    btn.classList.add('hidden');
+  }
+
   function leaveCurrentRoom() {
+    const wasActiveGame = Boolean(state.room && state.game && state.game.phase !== 'finished');
+    if (wasActiveGame) {
+      const code = state.room.code;
+      const token = sessionStorage.getItem('catan_token');
+      const me = state.room.players.find((p) => p.id === state.youId);
+      if (code && token) {
+        localStorage.setItem('catan_last_match', JSON.stringify({
+          code,
+          token,
+          name: (me && me.name) || $('player-name').value.trim() || 'Jugador'
+        }));
+      }
+    } else {
+      localStorage.removeItem('catan_last_match');
+    }
+
     send({ type: 'leave_room' });
     sessionStorage.removeItem('catan_room');
     sessionStorage.removeItem('catan_token');
@@ -1034,8 +1072,28 @@
     $('waiting-panel').classList.add('hidden');
     $('lobby-view').classList.remove('hidden');
     $('entry-panel').classList.remove('hidden');
-    showToast('Saliste de la partida.');
+    refreshRejoinButton();
+    showToast(wasActiveGame ? 'Saliste temporalmente. Puedes volver con el botón amarillo.' : 'Saliste de la sala.');
   }
+
+  const rejoinBtn = $('btn-rejoin-room');
+  if (rejoinBtn) {
+    rejoinBtn.addEventListener('click', () => {
+      clearLobbyError();
+      try {
+        const saved = JSON.parse(localStorage.getItem('catan_last_match') || 'null');
+        if (!saved || !saved.code || !saved.token) {
+          refreshRejoinButton();
+          return;
+        }
+        connectWS(() => send({ type: 'join_room', code: saved.code, token: saved.token, name: saved.name || 'Jugador' }));
+      } catch (_e) {
+        localStorage.removeItem('catan_last_match');
+        refreshRejoinButton();
+      }
+    });
+  }
+  refreshRejoinButton();
 
   $('btn-leave-lobby').addEventListener('click', leaveCurrentRoom);
   $('btn-victory-leave').addEventListener('click', leaveCurrentRoom);
@@ -1095,6 +1153,18 @@
     send({ type: 'chat', text });
     input.value = '';
   });
+
+  const lobbyChatForm = $('lobby-chat-form');
+  if (lobbyChatForm) {
+    lobbyChatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = $('lobby-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      send({ type: 'chat', text });
+      input.value = '';
+    });
+  }
 
   // --- Action Dock & Animated Dual-Dice Button ---
 
@@ -1802,6 +1872,23 @@
     } else {
       $('host-controls').classList.add('hidden');
       $('guest-wait-msg').classList.remove('hidden');
+    }
+
+    const lobbyChatList = $('lobby-chat-list');
+    if (lobbyChatList) {
+      const messages = state.room.chat || [];
+      if (messages.length === 0) {
+        lobbyChatList.innerHTML = '<li class="lobby-chat-empty">Aún no hay mensajes. ¡Saluda a la mesa!</li>';
+      } else {
+        lobbyChatList.innerHTML = messages
+          .map((m) => {
+            const senderPlayer = state.room.players.find((p) => p.id === m.senderId);
+            const col = m.senderColor || (senderPlayer && senderPlayer.color && senderPlayer.color.hex) || '#fbbf24';
+            return `<li class="chat-item"><span class="chat-sender" style="color:${col}"><span class="chat-sender-dot" style="background:${col}"></span>${escapeHtml(m.sender)}:</span>${escapeHtml(m.text)}</li>`;
+          })
+          .join('');
+        lobbyChatList.scrollTop = lobbyChatList.scrollHeight;
+      }
     }
   }
 
@@ -3277,20 +3364,57 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+  const installBtn = $('btn-install-app');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone && installBtn) {
+    installBtn.classList.add('hidden');
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    const btn = $('btn-install-app');
-    if (btn) btn.classList.remove('hidden');
+    if (installBtn && !isStandalone) installBtn.classList.remove('hidden');
   });
-  const installBtn = $('btn-install-app');
   if (installBtn) {
     installBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      try { await deferredInstallPrompt.userChoice; } catch (_e) { /* ignore */ }
-      deferredInstallPrompt = null;
-      installBtn.classList.add('hidden');
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch (_e) { /* ignore */ }
+        deferredInstallPrompt = null;
+        installBtn.classList.add('hidden');
+        return;
+      }
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+      const isAndroid = /Android/i.test(ua);
+      const helpText = $('install-help-text');
+      const helpSteps = $('install-help-steps');
+      const dlg = $('install-help-dialog');
+      if (helpText && helpSteps && dlg) {
+        if (isIOS) {
+          helpText.textContent = 'Para instalar Catán Online en tu iPhone o iPad:';
+          helpSteps.innerHTML = [
+            'Abre esta página en <strong>Safari</strong>.',
+            'Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).',
+            'Selecciona <strong>“Agregar a pantalla de inicio”</strong> y confirma.'
+          ].map((s) => `<li>${s}</li>`).join('');
+        } else if (isAndroid) {
+          helpText.textContent = 'Para instalar Catán Online en tu Android:';
+          helpSteps.innerHTML = [
+            'Toca el menú del navegador (<strong>⋮</strong> arriba a la derecha).',
+            'Elige <strong>“Instalar app”</strong> o <strong>“Agregar a pantalla principal”</strong>.',
+            'Confirma para abrirla en pantalla completa como una app.'
+          ].map((s) => `<li>${s}</li>`).join('');
+        } else {
+          helpText.textContent = 'Para instalar Catán Online en tu computadora:';
+          helpSteps.innerHTML = [
+            'En Chrome o Edge, haz clic en el ícono de <strong>Instalar</strong> en la barra de direcciones.',
+            'También puedes abrir el menú (<strong>⋮</strong>) y elegir <strong>“Instalar Catán Online”</strong>.'
+          ].map((s) => `<li>${s}</li>`).join('');
+        }
+        if (!dlg.open) dlg.showModal();
+      } else {
+        showToast('Abre el menú del navegador y elige "Instalar app" o "Agregar a pantalla de inicio".');
+      }
     });
   }
   window.addEventListener('appinstalled', () => {

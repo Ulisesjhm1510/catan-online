@@ -659,19 +659,48 @@ wss.on('connection', (ws) => {
           const room = rooms.get(code);
           if (!room) throw new Error(`No existe la sala "${code}".`);
 
+          // Helper to reclaim a seat (either disconnected or temporarily taken over by a Bot after leaving)
+          const reclaimSeat = (existing) => {
+            if (existing.leftByChoice || existing.isBot) {
+              existing.isBot = false;
+              existing.leftByChoice = false;
+              existing.name = existing.originalName || existing.name.replace(/ \(Bot\)$/, '');
+              if (room.game) {
+                const gPlayer = room.game.players.find((p) => p.id === existing.id);
+                if (gPlayer) {
+                  gPlayer.isBot = false;
+                  gPlayer.name = existing.name;
+                }
+                room.game.addLog(`🔁 ${existing.name} volvió a la partida y retomó el control.`, 'turn');
+              }
+            }
+            if (!existing.token) existing.token = generateId('t');
+            existing.ws = ws;
+            currentRoom = room;
+            currentPlayer = existing;
+            sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+            broadcastRoom(room);
+          };
+
           if (token) {
-            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            const existing = room.players.find((p) => p.token === token && (!p.isBot || p.leftByChoice));
             if (existing) {
-              existing.ws = ws;
-              currentRoom = room;
-              currentPlayer = existing;
-              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
-              broadcastRoom(room);
+              reclaimSeat(existing);
               return;
             }
           }
 
-          if (room.game) throw new Error('La partida ya comenzó.');
+          if (room.game) {
+            const nameLower = name.toLowerCase();
+            const reclaimable = room.players.find(
+              (p) => p.leftByChoice && (p.originalName || p.name.replace(/ \(Bot\)$/, '')).toLowerCase() === nameLower
+            );
+            if (reclaimable) {
+              reclaimSeat(reclaimable);
+              return;
+            }
+            throw new Error('La partida ya comenzó. Si saliste antes, usa el mismo nombre o el botón "Volver a la partida".');
+          }
           if (room.players.length >= 4) throw new Error('La sala está llena (máximo 4 jugadores).');
 
           const colorId = pickAvailableColorId(room, msg.colorId);
@@ -852,10 +881,10 @@ wss.on('connection', (ws) => {
           currentRoom = null;
           currentPlayer = null;
           leaving.ws = null;
-          leaving.token = null;
 
           if (!room.game) {
             // Waiting lobby: remove player completely
+            leaving.token = null;
             room.players = room.players.filter((p) => p.id !== leaving.id);
             const nextHuman = room.players.find((p) => !p.isBot);
             if (!nextHuman) {
@@ -866,15 +895,18 @@ wss.on('connection', (ws) => {
               broadcastRoom(room);
             }
           } else {
-            // Active game: hand over seat to a Bot IA so other players can finish the match
+            // Active game: hand over seat temporarily to a Bot IA, but keep token so the player can rejoin
+            const origName = leaving.originalName || leaving.name.replace(/ \(Bot\)$/, '');
+            leaving.originalName = origName;
+            leaving.leftByChoice = true;
             leaving.isBot = true;
-            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            leaving.name = `${origName} (Bot)`;
             const gPlayer = room.game.players.find((p) => p.id === leaving.id);
             if (gPlayer) {
               gPlayer.isBot = true;
               gPlayer.name = leaving.name;
             }
-            room.game.addLog(`🚪 ${leaving.name.replace(' (Bot)', '')} dejó la partida. Un Bot IA tomó el control.`, 'turn');
+            room.game.addLog(`🚪 ${origName} dejó la partida. Un Bot IA tomó el control temporal (puede volver).`, 'turn');
 
             const nextHuman = room.players.find((p) => !p.isBot);
             if (!nextHuman) {
