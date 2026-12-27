@@ -3,11 +3,68 @@
 (() => {
   const RESOURCES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
   const RES_META = {
-    wood: { label: 'Madera', icon: '🌲', grad: 'url(#terr-wood)', badgeBg: '#166534' },
-    brick: { label: 'Ladrillo', icon: '🧱', grad: 'url(#terr-brick)', badgeBg: '#9a3412' },
-    sheep: { label: 'Oveja', icon: '🐑', grad: 'url(#terr-sheep)', badgeBg: '#4d7c0f' },
-    wheat: { label: 'Trigo', icon: '🌾', grad: 'url(#terr-wheat)', badgeBg: '#a16207' },
-    ore: { label: 'Piedra', icon: '⛰️', grad: 'url(#terr-ore)', badgeBg: '#475569' },
+    wood: {
+      label: 'Madera',
+      icon: '🌲',
+      grad: 'url(#terr-wood)',
+      badgeBg: '#166534',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <polygon points="16,3 25,16 19,16 26,25 6,25 13,16 7,16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
+        <rect x="14" y="25" width="4" height="4" fill="#92400e"/>
+      </svg>`
+    },
+    brick: {
+      label: 'Ladrillo',
+      icon: '🧱',
+      grad: 'url(#terr-brick)',
+      badgeBg: '#9a3412',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <rect x="4" y="8" width="11" height="6" rx="1" fill="#fb923c" stroke="#7c2d12" stroke-width="1.3"/>
+        <rect x="17" y="8" width="11" height="6" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/>
+        <rect x="9" y="16" width="14" height="6" rx="1" fill="#f97316" stroke="#7c2d12" stroke-width="1.3"/>
+        <rect x="4" y="22" width="10" height="5" rx="1" fill="#c2410c" stroke="#7c2d12" stroke-width="1.3"/>
+        <rect x="16" y="22" width="12" height="5" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/>
+      </svg>`
+    },
+    sheep: {
+      label: 'Oveja',
+      icon: '🐑',
+      grad: 'url(#terr-sheep)',
+      badgeBg: '#4d7c0f',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="13" cy="17" r="6" fill="#f8fafc"/>
+        <circle cx="19" cy="16" r="6" fill="#f8fafc"/>
+        <circle cx="16" cy="12" r="5" fill="#f8fafc"/>
+        <circle cx="24" cy="15" r="3.5" fill="#334155"/>
+        <line x1="11" y1="22" x2="11" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+        <line x1="20" y1="22" x2="20" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+      </svg>`
+    },
+    wheat: {
+      label: 'Trigo',
+      icon: '🌾',
+      grad: 'url(#terr-wheat)',
+      badgeBg: '#a16207',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M16 28 L16 6" stroke="#fef9c3" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="12" cy="11" rx="3.5" ry="2" transform="rotate(-35 12 11)" fill="#fef08a"/>
+        <ellipse cx="20" cy="11" rx="3.5" ry="2" transform="rotate(35 20 11)" fill="#fef08a"/>
+        <ellipse cx="12" cy="17" rx="3.8" ry="2.1" transform="rotate(-35 12 17)" fill="#fde047"/>
+        <ellipse cx="20" cy="17" rx="3.8" ry="2.1" transform="rotate(35 20 17)" fill="#fde047"/>
+        <ellipse cx="16" cy="7" rx="2.3" ry="3.5" fill="#fef9c3"/>
+      </svg>`
+    },
+    ore: {
+      label: 'Piedra',
+      icon: '⛰️',
+      grad: 'url(#terr-ore)',
+      badgeBg: '#475569',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <polygon points="4,26 14,7 22,26" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/>
+        <polygon points="15,26 22,12 29,26" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.4"/>
+        <polygon points="14,7 17,13 14,12 11,13" fill="#f8fafc"/>
+      </svg>`
+    },
     desert: { label: 'Desierto', icon: '🏜️', grad: 'url(#terr-desert)', badgeBg: '#b45309' }
   };
 
@@ -27,14 +84,18 @@
   };
 
   let ws = null;
-  let state = {
-    room: null,
-    youId: null,
-    game: null
-  };
+  let state = { room: null, youId: null, game: null };
   let buildMode = null;
   let toastTimer = null;
   let victoryShownForTurn = null;
+
+  // Animation state
+  let lastAnimatedRollId = 0;
+  let activeHighlightHexIds = new Set();
+  let activeGainEvents = [];
+  let recentMyGains = {}; // resource -> amount
+  let productionTimer = null;
+  let lastSeenChatCount = 0;
 
   let p2pGive = emptyRes();
   let p2pWant = emptyRes();
@@ -78,6 +139,22 @@
       if (dlg && dlg.open) dlg.close();
     });
   });
+
+  // Mobile Drawer Controls
+  function openDrawer() {
+    $('right-drawer').classList.add('drawer-open');
+    $('drawer-backdrop').classList.remove('hidden');
+    $('chat-unread-dot').classList.add('hidden');
+  }
+
+  function closeDrawer() {
+    $('right-drawer').classList.remove('drawer-open');
+    $('drawer-backdrop').classList.add('hidden');
+  }
+
+  $('btn-toggle-drawer').addEventListener('click', openDrawer);
+  $('btn-close-drawer').addEventListener('click', closeDrawer);
+  $('drawer-backdrop').addEventListener('click', closeDrawer);
 
   function showToast(msg) {
     const el = $('toast');
@@ -131,6 +208,12 @@
         state.room = msg.room;
         state.youId = msg.youId;
         state.game = msg.game;
+        if (msg.room && msg.room.chat.length > lastSeenChatCount) {
+          if (!$('right-drawer').classList.contains('drawer-open') && lastSeenChatCount > 0) {
+            $('chat-unread-dot').classList.remove('hidden');
+          }
+          lastSeenChatCount = msg.room.chat.length;
+        }
         renderAll();
       }
     });
@@ -199,9 +282,7 @@
     const savedRoom = sessionStorage.getItem('catan_room');
     const savedToken = sessionStorage.getItem('catan_token');
 
-    if (urlRoom) {
-      $('room-code-input').value = urlRoom;
-    }
+    if (urlRoom) $('room-code-input').value = urlRoom;
     if (savedRoom && savedToken && (!urlRoom || urlRoom === savedRoom)) {
       connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
     }
@@ -447,6 +528,133 @@
     $('discard-dialog').close();
   });
 
+  // --- Roll & Resource Gain Animations ---
+
+  function triggerRollAnimations(prod) {
+    // 1. Dice tumble animation
+    const diceEl = $('dice-display');
+    diceEl.classList.remove('dice-rolling');
+    void diceEl.offsetWidth; // reflow to restart CSS animation
+    diceEl.classList.add('dice-rolling');
+
+    // 2. Highlight producing hexes and spawn SVG floating badges
+    activeHighlightHexIds = new Set(prod.hexIds || []);
+    activeGainEvents = prod.events || [];
+
+    // 3. Track viewer's own gained resources to bounce their card decks
+    recentMyGains = {};
+    for (const ev of activeGainEvents) {
+      if (ev.playerId === state.youId) {
+        recentMyGains[ev.resource] = (recentMyGains[ev.resource] || 0) + ev.amount;
+      }
+    }
+
+    // 4. Show animated Production Banner
+    const banner = $('production-banner');
+    if (prod.dice.total === 7) {
+      banner.innerHTML = `<span class="prod-chip">🎲 7 · 🏴‍☠️ ¡El Ladrón entra en acción!</span>`;
+    } else if (activeGainEvents.length === 0) {
+      banner.innerHTML = `<span class="prod-chip">🎲 ${prod.dice.total} · Nadie recibe recursos</span>`;
+    } else {
+      // Group by player
+      const byPlayer = new Map();
+      for (const ev of activeGainEvents) {
+        if (!byPlayer.has(ev.playerId)) {
+          byPlayer.set(ev.playerId, { name: ev.playerName, color: ev.playerColor, gains: {} });
+        }
+        const entry = byPlayer.get(ev.playerId);
+        entry.gains[ev.resource] = (entry.gains[ev.resource] || 0) + ev.amount;
+      }
+      const chips = [...byPlayer.values()].map((p) => {
+        const resStr = Object.entries(p.gains)
+          .map(([r, n]) => `+${n}${RES_META[r].icon}`)
+          .join(' ');
+        return `<span class="prod-chip"><span class="color-dot" style="background:${p.color}"></span>${escapeHtml(p.name)} ${resStr}</span>`;
+      });
+      banner.innerHTML = `<span class="prod-chip" style="background:rgba(245,158,11,0.28);color:#fde68a;">🎲 ${prod.dice.total}</span>${chips.join('')}`;
+    }
+    banner.classList.remove('hidden');
+
+    clearTimeout(productionTimer);
+    productionTimer = setTimeout(() => {
+      activeHighlightHexIds = new Set();
+      activeGainEvents = [];
+      recentMyGains = {};
+      banner.classList.add('hidden');
+      if (state.game) {
+        renderBoardSVG(state.game, state.game.currentPlayerId === state.youId);
+      }
+    }, 3200);
+  }
+
+  // --- Visual Fanned Card Deck Helpers ---
+
+  function renderMiniFan(count, backClass) {
+    if (count <= 0) {
+      return `<span class="mini-fan"><span class="mini-card-empty"></span></span><span class="mini-count-pill">0</span>`;
+    }
+    const visible = Math.min(count, 5);
+    let cardsHtml = '';
+    for (let i = 0; i < visible; i++) {
+      const rot = (i - (visible - 1) / 2) * 5;
+      cardsHtml += `<span class="mini-card-back ${backClass}" style="transform:rotate(${rot}deg)"></span>`;
+    }
+    return `<span class="mini-fan">${cardsHtml}</span><span class="mini-count-pill">${count}</span>`;
+  }
+
+  function renderMyCardHand(resources) {
+    const container = $('my-card-hand');
+    container.innerHTML = '';
+
+    for (const r of RESOURCES) {
+      const count = resources[r] || 0;
+      const meta = RES_META[r];
+      const gained = recentMyGains[r] || 0;
+
+      const stack = document.createElement('div');
+      stack.className = `card-stack ${count === 0 ? 'empty' : ''} ${gained > 0 ? 'card-gained' : ''}`;
+      stack.title = `${meta.label}: ${count}`;
+
+      // Render layered fanned card backs underneath (up to 4 extra layers for thickness)
+      const backLayers = Math.min(Math.max(count - 1, 0), 4);
+      for (let i = backLayers; i >= 1; i--) {
+        const layer = document.createElement('div');
+        layer.className = `card-layer card-${r}`;
+        const offsetX = -i * 2.5;
+        const offsetY = -i * 2.2;
+        const rot = -i * 2.4;
+        layer.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${rot}deg)`;
+        layer.style.filter = `brightness(${1 - i * 0.1})`;
+        stack.appendChild(layer);
+      }
+
+      // Top illustrated card face
+      const face = document.createElement('div');
+      face.className = `card-face card-${r}`;
+      face.innerHTML = `
+        ${meta.svg}
+        <span class="card-label">${meta.label}</span>
+      `;
+      stack.appendChild(face);
+
+      // Corner badge showing total cards in this deck
+      const badge = document.createElement('span');
+      badge.className = 'card-count-badge';
+      badge.textContent = count;
+      stack.appendChild(badge);
+
+      // Floating "+N" popup when viewer just received this resource
+      if (gained > 0) {
+        const pop = document.createElement('span');
+        pop.className = 'card-gain-float';
+        pop.textContent = `+${gained}`;
+        stack.appendChild(pop);
+      }
+
+      container.appendChild(stack);
+    }
+  }
+
   // --- SVG Die Face Renderer ---
 
   function renderDieFace(container, value) {
@@ -461,7 +669,7 @@
     const dots = (pipCoords[value] || pipCoords[1])
       .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${value === 1 ? '#b91c1c' : '#0f172a'}"/>`)
       .join('');
-    container.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28">${dots}</svg>`;
+    container.innerHTML = `<svg viewBox="0 0 28 28" width="26" height="26">${dots}</svg>`;
   }
 
   // --- Master Render ---
@@ -534,11 +742,17 @@
       buildMode = null;
     }
 
+    // Trigger roll & resource production animations once per new rollId
+    if (g.lastProduction && g.lastProduction.rollId > lastAnimatedRollId) {
+      lastAnimatedRollId = g.lastProduction.rollId;
+      triggerRollAnimations(g.lastProduction);
+    }
+
     $('hud-room-code').textContent = state.room.code;
-    $('hud-turn-banner').textContent = isMyTurn ? '⭐ ¡Es tu turno!' : `Turno de ${current.name}`;
+    $('hud-turn-banner').textContent = isMyTurn ? '⭐ ¡Tu turno!' : `Turno: ${current.name}`;
     $('phase-prompt').textContent = getPhasePrompt(g, isMyTurn, current);
 
-    // Dice with real SVG pips
+    // Dice
     if (g.lastDice) {
       $('dice-display').classList.remove('hidden');
       renderDieFace($('die-1'), g.lastDice.d1);
@@ -548,15 +762,20 @@
       $('dice-display').classList.add('hidden');
     }
 
-    // Scoreboard
+    // Desktop Scoreboard + Mobile Compact Strip
     const sb = $('scoreboard');
+    const mobileStrip = $('mobile-players-strip');
     sb.innerHTML = '';
+    mobileStrip.innerHTML = '';
+
     for (const p of g.players) {
+      const vpText = p.totalVP !== null && p.totalVP !== p.publicVP
+        ? `${p.publicVP}(+${p.totalVP - p.publicVP}) PV`
+        : `${p.publicVP} PV`;
+
+      // Desktop card
       const card = document.createElement('div');
       card.className = `player-card ${p.id === g.currentPlayerId ? 'active-turn' : ''}`;
-      const vpText = p.totalVP !== null && p.totalVP !== p.publicVP
-        ? `${p.publicVP} (+${p.totalVP - p.publicVP}) PV`
-        : `${p.publicVP} PV`;
       card.innerHTML = `
         <div class="player-card-top">
           <div class="player-name-wrap">
@@ -565,13 +784,24 @@
           </div>
           <span class="vp-badge">${vpText}</span>
         </div>
-        <div class="player-stats">
-          <span>🃏 ${p.resourceCount} rec.</span>
-          <span>📜 ${p.devCardCount} des.</span>
-          <span>⚔️ ${p.knightsPlayed}</span>
+        <div class="player-decks-row">
+          <span class="mini-fan-group" title="Cartas de recurso">${renderMiniFan(p.resourceCount, 'res-back')}</span>
+          <span class="mini-fan-group" title="Cartas de desarrollo">${renderMiniFan(p.devCardCount, 'dev-back')}</span>
+          <span class="mini-fan-group" title="Caballeros jugados">⚔️ <strong>${p.knightsPlayed}</strong></span>
         </div>
       `;
       sb.appendChild(card);
+
+      // Mobile horizontal pill
+      const pill = document.createElement('div');
+      pill.className = `mobile-player-pill ${p.id === g.currentPlayerId ? 'active-turn' : ''}`;
+      pill.innerHTML = `
+        <span class="color-dot" style="background:${p.color.hex}"></span>
+        <span>${escapeHtml(p.name)}</span>
+        <span class="vp-mini">${vpText}</span>
+        ${renderMiniFan(p.resourceCount, 'res-back')}
+      `;
+      mobileStrip.appendChild(pill);
     }
 
     const lrOwner = g.players.find((p) => p.id === g.longestRoadOwner);
@@ -579,9 +809,8 @@
     const laOwner = g.players.find((p) => p.id === g.largestArmyOwner);
     $('award-army-owner').textContent = laOwner ? `${laOwner.name} (${g.largestArmySize})` : 'Nadie (3+)';
 
-    for (const r of RESOURCES) {
-      $(`my-${r}`).textContent = me.resources[r];
-    }
+    // Fanned Card Decks for Viewer's Hand
+    renderMyCardHand(me.resources);
     $('dev-deck-count').textContent = g.devDeckCount;
     $('my-dev-count').textContent = me.devCards.length;
 
@@ -628,16 +857,16 @@
     if (!isMyTurn) return `Esperando a ${current.name}...`;
 
     switch (g.phase) {
-      case 'setup_settlement': return 'Coloca un poblado inicial en una intersección dorada';
-      case 'setup_road': return 'Coloca un camino inicial conectado a tu poblado';
-      case 'roll': return 'Tira los dados para comenzar tu turno (o juega un Caballero)';
-      case 'move_robber': return 'Haz clic en un hexágono para mover al ladrón';
+      case 'setup_settlement': return 'Toca una intersección dorada para tu poblado inicial';
+      case 'setup_road': return 'Toca una arista dorada para tu camino inicial';
+      case 'roll': return 'Tira los dados para comenzar tu turno';
+      case 'move_robber': return 'Toca un hexágono para mover al ladrón';
       case 'steal': return 'Elige a qué jugador robar 1 carta';
-      case 'road_building': return `Construcción de Caminos: coloca ${g.roadBuildingRemaining} camino(s) gratis`;
+      case 'road_building': return `Coloca ${g.roadBuildingRemaining} camino(s) gratis`;
       case 'main':
-        if (buildMode === 'road') return 'Haz clic en una arista dorada para construir un camino';
-        if (buildMode === 'settlement') return 'Haz clic en un vértice dorado para construir un poblado';
-        if (buildMode === 'city') return 'Haz clic en uno de tus poblados para mejorarlo a ciudad';
+        if (buildMode === 'road') return 'Toca una arista dorada para construir camino';
+        if (buildMode === 'settlement') return 'Toca un vértice dorado para construir poblado';
+        if (buildMode === 'city') return 'Toca uno de tus poblados para mejorarlo a ciudad';
         return 'Construye, comercia o termina tu turno';
       default: return '';
     }
@@ -664,7 +893,7 @@
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.className = 'btn btn-secondary btn-sm';
-      cancelBtn.textContent = 'Cancelar oferta';
+      cancelBtn.textContent = 'Cancelar';
       cancelBtn.addEventListener('click', () => sendAction('cancel_trade'));
       actions.appendChild(cancelBtn);
     } else if (g.activeTrade.responses[state.youId] === 'pending') {
@@ -771,43 +1000,36 @@
         <stop offset="68%" stop-color="#0f4c75" stop-opacity="0.58"/>
         <stop offset="100%" stop-color="#08243b" stop-opacity="0.25"/>
       </radialGradient>
-
       <linearGradient id="terr-wood" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#2f855a"/>
         <stop offset="55%" stop-color="#1e5c40"/>
         <stop offset="100%" stop-color="#143d2b"/>
       </linearGradient>
-
       <linearGradient id="terr-brick" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#d96b38"/>
         <stop offset="55%" stop-color="#b44622"/>
         <stop offset="100%" stop-color="#7c2d12"/>
       </linearGradient>
-
       <linearGradient id="terr-sheep" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#a3e635"/>
         <stop offset="55%" stop-color="#65a30d"/>
         <stop offset="100%" stop-color="#3f6212"/>
       </linearGradient>
-
       <linearGradient id="terr-wheat" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#fde047"/>
         <stop offset="55%" stop-color="#eab308"/>
         <stop offset="100%" stop-color="#a16207"/>
       </linearGradient>
-
       <linearGradient id="terr-ore" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#94a3b8"/>
         <stop offset="55%" stop-color="#64748b"/>
         <stop offset="100%" stop-color="#334155"/>
       </linearGradient>
-
       <linearGradient id="terr-desert" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#f3d5a5"/>
         <stop offset="55%" stop-color="#d4a373"/>
         <stop offset="100%" stop-color="#a47148"/>
       </linearGradient>
-
       <radialGradient id="token-parchment" cx="35%" cy="30%" r="70%">
         <stop offset="0%" stop-color="#fffbeb"/>
         <stop offset="75%" stop-color="#f5e6c4"/>
@@ -817,16 +1039,12 @@
     return defs;
   }
 
-  /**
-   * Draws bespoke vector artwork inside each hex tile.
-   */
   function drawTerrainArtwork(grp, hex) {
     const x = hex.x;
     const y = hex.y;
     const art = svgEl('g', { opacity: '0.94', 'pointer-events': 'none' });
 
     if (hex.terrain === 'wood') {
-      // Cluster of lush layered pine trees
       const trees = [
         { dx: -24, dy: -16, s: 0.9 },
         { dx: 0, dy: -28, s: 1.05 },
@@ -845,7 +1063,6 @@
         `;
       }
     } else if (hex.terrain === 'brick') {
-      // Rolling terracotta hills + clay brick masonry
       art.innerHTML += `
         <path d="M ${x - 42} ${y - 6} Q ${x - 18} ${y - 34} ${x + 8} ${y - 10} T ${x + 42} ${y - 14}" fill="none" stroke="#fed7aa" stroke-width="2" opacity="0.45"/>
         <g transform="translate(${x - 16}, ${y - 34})">
@@ -856,7 +1073,6 @@
         <path d="M ${x - 36} ${y + 24} Q ${x} ${y + 8} ${x + 36} ${y + 24}" fill="#9a3412" opacity="0.5"/>
       `;
     } else if (hex.terrain === 'sheep') {
-      // Soft pasture hills + fluffy grazing sheep
       art.innerHTML += `
         <path d="M ${x - 42} ${y - 12} Q ${x - 10} ${y - 32} ${x + 42} ${y - 14}" fill="#bef264" opacity="0.28"/>
         <path d="M ${x - 38} ${y + 22} Q ${x + 5} ${y + 6} ${x + 38} ${y + 22}" fill="#4d7c0f" opacity="0.4"/>
@@ -881,7 +1097,6 @@
         `;
       }
     } else if (hex.terrain === 'wheat') {
-      // Sunlit golden wheat stalks
       const stalks = [-24, -12, 0, 12, 24];
       for (const dx of stalks) {
         const sx = x + dx;
@@ -895,7 +1110,6 @@
         `;
       }
     } else if (hex.terrain === 'ore') {
-      // Jagged alpine peaks with snow caps and rock facets
       art.innerHTML += `
         <polygon points="${x - 36},${y + 4} ${x - 12},${y - 36} ${x + 12},${y + 4}" fill="#475569" stroke="#1e293b" stroke-width="1.4"/>
         <polygon points="${x - 12},${y - 36} ${x - 4},${y - 22} ${x - 12},${y - 25} ${x - 19},${y - 22}" fill="#f8fafc"/>
@@ -903,7 +1117,6 @@
         <polygon points="${x + 16},${y - 30} ${x + 22},${y - 19} ${x + 16},${y - 21} ${x + 10},${y - 19}" fill="#e2e8f0"/>
       `;
     } else if (hex.terrain === 'desert') {
-      // Sweeping Sahara sand dunes + desert cactus
       art.innerHTML += `
         <path d="M ${x - 42} ${y + 12} Q ${x - 12} ${y - 14} ${x + 16} ${y + 10} T ${x + 42} ${y + 4}" fill="#c28e5c" opacity="0.55"/>
         <path d="M ${x - 34} ${y - 8} Q ${x} ${y - 28} ${x + 34} ${y - 8}" fill="none" stroke="#fef3c7" stroke-width="2" opacity="0.55"/>
@@ -926,7 +1139,7 @@
     const playerColorMap = {};
     for (const p of g.players) playerColorMap[p.id] = p.color.hex;
 
-    // 1. Nautical Ocean Ring & Subtle Compass Rose
+    // 1. Ocean Ring
     const oceanLayer = svgEl('g');
     oceanLayer.appendChild(svgEl('circle', {
       cx: 0, cy: 0, r: 292,
@@ -943,13 +1156,11 @@
     }));
     svg.appendChild(oceanLayer);
 
-    // 2. Wooden Pier Ports + Nautical Medallions
+    // 2. Ports
     const portsLayer = svgEl('g');
     for (const port of g.ports) {
       const v1 = g.vertices[port.v1];
       const v2 = g.vertices[port.v2];
-
-      // Wooden pier planks
       for (const v of [v1, v2]) {
         portsLayer.appendChild(svgEl('line', {
           x1: port.x, y1: port.y, x2: v.x, y2: v.y,
@@ -969,7 +1180,7 @@
       const txt = svgEl('text', {
         x: port.x, y: port.y,
         'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: '#fffbeb', 'font-size': port.type === '3:1' ? '10.5' : '10.5', 'font-weight': '800'
+        fill: '#fffbeb', 'font-size': '10.5', 'font-weight': '800'
       });
       txt.textContent = port.type === '3:1' ? '⚓3:1' : `${RES_META[port.type].icon}2:1`;
       portsLayer.appendChild(txt);
@@ -980,8 +1191,9 @@
     const hexLayer = svgEl('g');
     const canMoveRobber = isMyTurn && g.phase === 'move_robber';
     for (const hex of g.hexes) {
+      const isProducing = activeHighlightHexIds.has(hex.id);
       const grp = svgEl('g', {
-        class: `hex-group ${canMoveRobber && hex.id !== g.robberHex ? 'robber-target' : ''}`
+        class: `hex-group ${canMoveRobber && hex.id !== g.robberHex ? 'robber-target' : ''} ${isProducing ? 'hex-producing' : ''}`
       });
       const pts = hex.vertices.map((vid) => `${g.vertices[vid].x},${g.vertices[vid].y}`).join(' ');
       const meta = RES_META[hex.terrain];
@@ -992,10 +1204,8 @@
         class: 'hex-poly'
       }));
 
-      // Bespoke SVG landscape art
       drawTerrainArtwork(grp, hex);
 
-      // Parchment Number Token
       if (hex.number) {
         const isHot = hex.number === 6 || hex.number === 8;
         grp.appendChild(svgEl('circle', {
@@ -1022,7 +1232,6 @@
         grp.appendChild(pips);
       }
 
-      // Sculpted Obsidian Robber Pawn
       if (hex.id === g.robberHex) {
         const rx = hex.x + 23;
         const ry = hex.y - 4;
@@ -1044,7 +1253,7 @@
     }
     svg.appendChild(hexLayer);
 
-    // 4. Edges (Beveled Roads + Clickable Slots)
+    // 4. Edges
     const edgeLayer = svgEl('g');
     const validEdgeSet = new Set();
     if (isMyTurn) {
@@ -1088,7 +1297,7 @@
     }
     svg.appendChild(edgeLayer);
 
-    // 5. Vertices (3D-Feel Wooden Houses, Castles + Clickable Slots)
+    // 5. Vertices
     const vertexLayer = svgEl('g');
     const validVertexSet = new Set();
     if (isMyTurn) {
@@ -1101,9 +1310,7 @@
       if (v.building) {
         const color = playerColorMap[v.building.playerId];
         const isUpgradeTarget = validVertexSet.has(v.id);
-        const bGrp = svgEl('g', {
-          style: isUpgradeTarget ? 'cursor:pointer;' : ''
-        });
+        const bGrp = svgEl('g', { style: isUpgradeTarget ? 'cursor:pointer;' : '' });
 
         if (isUpgradeTarget) {
           bGrp.appendChild(svgEl('circle', {
@@ -1112,14 +1319,12 @@
           }));
         }
 
-        // Ground shadow
         bGrp.appendChild(svgEl('ellipse', {
           cx: v.x, cy: v.y + 10, rx: 11, ry: 4,
           fill: 'rgba(0,0,0,0.42)'
         }));
 
         if (v.building.type === 'settlement') {
-          // 3D-feel house with roof highlight
           bGrp.appendChild(svgEl('polygon', {
             points: `${v.x},${v.y - 12} ${v.x + 11},${v.y - 2} ${v.x + 9},${v.y + 10} ${v.x - 9},${v.y + 10} ${v.x - 11},${v.y - 2}`,
             fill: color, stroke: '#0f172a', 'stroke-width': 2.2, 'stroke-linejoin': 'round'
@@ -1129,7 +1334,6 @@
             fill: 'rgba(255,255,255,0.28)'
           }));
         } else {
-          // Detailed Citadel / City
           bGrp.appendChild(svgEl('polygon', {
             points: `${v.x - 13},${v.y + 11} ${v.x - 13},${v.y - 3} ${v.x - 5},${v.y - 3} ${v.x - 5},${v.y - 14} ${v.x + 5},${v.y - 14} ${v.x + 5},${v.y - 6} ${v.x + 13},${v.y - 6} ${v.x + 13},${v.y + 11}`,
             fill: color, stroke: '#0f172a', 'stroke-width': 2.3, 'stroke-linejoin': 'round'
@@ -1163,6 +1367,36 @@
       }
     }
     svg.appendChild(vertexLayer);
+
+    // 6. Floating Animated Resource Gain Badges on Producing Vertices
+    if (activeGainEvents.length > 0) {
+      const fxLayer = svgEl('g');
+      const offsetByVertex = {};
+      for (const ev of activeGainEvents) {
+        const v = g.vertices[ev.vertexId];
+        if (!v) continue;
+        const idx = offsetByVertex[ev.vertexId] || 0;
+        offsetByVertex[ev.vertexId] = idx + 1;
+
+        const px = v.x;
+        const py = v.y - 22 - idx * 24;
+        const popGrp = svgEl('g', { class: 'svg-gain-pop' });
+        popGrp.appendChild(svgEl('rect', {
+          x: px - 36, y: py - 12, width: 72, height: 22, rx: 11,
+          fill: '#0b192b', stroke: ev.playerColor, 'stroke-width': 2
+        }));
+        const label = svgEl('text', {
+          x: px, y: py,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+          fill: '#fef3c7', 'font-size': '11.5', 'font-weight': '800'
+        });
+        const shortName = ev.playerName.slice(0, 6);
+        label.textContent = `+${ev.amount}${RES_META[ev.resource].icon} ${shortName}`;
+        popGrp.appendChild(label);
+        fxLayer.appendChild(popGrp);
+      }
+      svg.appendChild(fxLayer);
+    }
   }
 
   function escapeHtml(str) {

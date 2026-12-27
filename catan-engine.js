@@ -323,6 +323,8 @@ class CatanGame {
     this.currentPlayerIndex = this.setupOrder[0];
     this.turnNumber = 1;
     this.lastDice = null;
+    this.rollSeq = 0;
+    this.lastProduction = null;
     this.playedDevCardThisTurn = false;
     this.roadBuildingRemaining = 0;
 
@@ -635,10 +637,18 @@ class CatanGame {
     const d1 = Math.floor(Math.random() * 6) + 1;
     const d2 = Math.floor(Math.random() * 6) + 1;
     const total = d1 + d2;
+    this.rollSeq++;
     this.lastDice = { d1, d2, total };
     this.addLog(`🎲 ${this.currentPlayer.name} tiró ${d1} + ${d2} = ${total}.`, 'dice');
 
     if (total === 7) {
+      this.lastProduction = {
+        rollId: this.rollSeq,
+        dice: this.lastDice,
+        rollerName: this.currentPlayer.name,
+        hexIds: [],
+        events: []
+      };
       this.pendingDiscards = {};
       for (const p of this.players) {
         const count = totalResources(p.resources);
@@ -656,10 +666,13 @@ class CatanGame {
       return this.lastDice;
     }
 
-    // Distribute resources
+    // Distribute resources and record events for animations
     const gainsByPlayer = {};
+    const producingHexIds = [];
+    const productionEvents = [];
     for (const hex of this.hexes) {
       if (hex.number !== total || hex.id === this.robberHex) continue;
+      producingHexIds.push(hex.id);
       for (const vid of hex.vertices) {
         const b = this.vertices[vid].building;
         if (!b) continue;
@@ -668,8 +681,25 @@ class CatanGame {
         owner.resources[hex.terrain] += amount;
         if (!gainsByPlayer[owner.id]) gainsByPlayer[owner.id] = {};
         gainsByPlayer[owner.id][hex.terrain] = (gainsByPlayer[owner.id][hex.terrain] || 0) + amount;
+        productionEvents.push({
+          hexId: hex.id,
+          vertexId: vid,
+          playerId: owner.id,
+          playerName: owner.name,
+          playerColor: owner.color.hex,
+          resource: hex.terrain,
+          amount
+        });
       }
     }
+
+    this.lastProduction = {
+      rollId: this.rollSeq,
+      dice: this.lastDice,
+      rollerName: this.currentPlayer.name,
+      hexIds: producingHexIds,
+      events: productionEvents
+    };
 
     const summary = Object.entries(gainsByPlayer).map(([pid, resMap]) => {
       const p = this.getPlayer(pid);
@@ -1076,6 +1106,7 @@ class CatanGame {
       turnNumber: this.turnNumber,
       currentPlayerId: this.currentPlayer.id,
       lastDice: this.lastDice,
+      lastProduction: this.lastProduction,
       devDeckCount: this.devDeck.length,
       playedDevCardThisTurn: this.playedDevCardThisTurn,
       roadBuildingRemaining: this.roadBuildingRemaining,
