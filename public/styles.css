@@ -740,20 +740,45 @@ input[type="text"]:focus, select:focus {
 }
 
 .board-container {
+  position: relative;
   width: 100%;
   height: 100%;
   display: grid;
   place-items: center;
 }
 
-#catan-board {
+#catan-board, .board-fx-overlay {
+  grid-area: 1 / 1;
   width: 100%;
   height: 100%;
   max-width: 720px;
   max-height: 670px;
-  filter: drop-shadow(0 20px 36px rgba(0, 0, 0, 0.55));
   user-select: none;
+}
+
+#catan-board {
+  filter: drop-shadow(0 20px 36px rgba(0, 0, 0, 0.55));
   touch-action: manipulation;
+}
+
+.board-fx-overlay {
+  pointer-events: none;
+  z-index: 4;
+}
+
+.fx-hex-halo {
+  fill: rgba(253, 224, 71, 0.22);
+  stroke: #fde047;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  animation: fx-halo-fade 2.1s ease-out forwards;
+}
+
+@keyframes fx-halo-fade {
+  0% { opacity: 0; stroke-width: 2; }
+  18% { opacity: 1; stroke-width: 6; }
+  75% { opacity: 0.7; stroke-width: 4.5; }
+  100% { opacity: 0; stroke-width: 2; }
 }
 
 /* SVG Board Interactive Elements & Animations */
@@ -908,6 +933,302 @@ input[type="text"]:focus, select:focus {
   font-size: 1.1rem;
   min-width: 22px;
   text-align: center;
+}
+
+/* Interactive Dual-Dice Roll Button */
+.dice-roll-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(252, 211, 77, 0.28);
+  background: linear-gradient(145deg, rgba(22, 42, 66, 0.92), rgba(11, 24, 40, 0.96));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.dice-roll-btn:not(:disabled) {
+  border-color: var(--gold-bright);
+  background: linear-gradient(145deg, rgba(225, 29, 72, 0.55), rgba(136, 19, 55, 0.72));
+  box-shadow: 0 0 0 2px rgba(252, 211, 77, 0.45), 0 8px 24px rgba(225, 29, 72, 0.5);
+  animation: dice-ready-glow 1.4s ease-in-out infinite;
+}
+
+.dice-roll-btn:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.dice-roll-btn:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.dice-roll-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  animation: none;
+}
+
+.btn-die {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #ffffff 0%, #f8fafc 58%, #cbd5e1 100%);
+  border: 1.5px solid #f1f5f9;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 2px 1px #ffffff, inset 0 -2px 4px rgba(15, 23, 42, 0.22);
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s ease;
+}
+
+/* Continuous lively shake/wiggle when it's YOUR turn to roll */
+.dice-roll-btn.dice-my-turn:not(.is-rolling) .btn-die:first-child {
+  animation: die-idle-wiggle-l 0.9s ease-in-out infinite;
+}
+
+.dice-roll-btn.dice-my-turn:not(.is-rolling) .btn-die:nth-child(2) {
+  animation: die-idle-wiggle-r 0.9s ease-in-out infinite 0.12s;
+}
+
+.dice-roll-btn.is-rolling .btn-die:first-child {
+  animation: dice-throw-left 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dice-roll-btn.is-rolling .btn-die:nth-child(2) {
+  animation: dice-throw-right 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dice-timer-badge {
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  border: 2px solid #0b192b;
+  color: #1c1305;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.dice-timer-badge.urgent {
+  background: linear-gradient(135deg, #fb7185, #e11d48);
+  color: #fff;
+}
+
+/* Top Bar Turn Timer Pill */
+.timer-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.timer-pill.warn {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+}
+
+.timer-pill.danger {
+  background: rgba(225, 29, 72, 0.28);
+  border-color: rgba(251, 113, 133, 0.7);
+  color: #ffe4e6;
+  animation: pulse-gold 0.7s infinite;
+}
+
+/* Lobby Settings & Tutorials */
+.lobby-tutorials-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.settings-box {
+  background: rgba(7, 20, 36, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.settings-header h2 {
+  font-size: 0.88rem;
+  color: var(--gold-bright);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.setting-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.setting-field select {
+  padding: 7px 9px;
+  font-size: 0.82rem;
+}
+
+.setting-toggles {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #dbeafe;
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold);
+}
+
+/* Tutorial Cards & Gold Picker */
+.tutorial-card {
+  padding: 15px 16px;
+  border-radius: 13px;
+  background: linear-gradient(155deg, rgba(25, 48, 76, 0.9), rgba(11, 25, 44, 0.95));
+  border: 1px solid rgba(252, 211, 77, 0.32);
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutorial-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.tutorial-step-body {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.tutorial-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tutorial-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.tut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.tut-dot.active {
+  background: var(--gold-bright);
+  transform: scale(1.25);
+}
+
+.gold-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.gold-res-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gold-res-btn:hover {
+  border-color: var(--gold-bright);
+  background: rgba(245, 158, 11, 0.22);
+}
+
+@keyframes dice-ready-glow {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(252, 211, 77, 0.35), 0 6px 18px rgba(225, 29, 72, 0.4); }
+  50% { box-shadow: 0 0 0 5px rgba(252, 211, 77, 0.75), 0 8px 28px rgba(245, 158, 11, 0.6); }
+}
+
+@keyframes die-idle-wiggle-l {
+  0%, 100% { transform: translateY(0) rotate(-7deg); }
+  25% { transform: translateY(-4px) rotate(-15deg) scale(1.05); }
+  50% { transform: translateY(1px) rotate(3deg); }
+  75% { transform: translateY(-3px) rotate(-12deg) scale(1.04); }
+}
+
+@keyframes die-idle-wiggle-r {
+  0%, 100% { transform: translateY(0) rotate(8deg); }
+  25% { transform: translateY(-5px) rotate(16deg) scale(1.05); }
+  50% { transform: translateY(1px) rotate(-2deg); }
+  75% { transform: translateY(-3px) rotate(13deg) scale(1.04); }
+}
+
+@keyframes dice-throw-left {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  30% { transform: translateY(-16px) rotate(-220deg) scale(1.22); }
+  65% { transform: translateY(3px) rotate(-345deg) scale(0.94); }
+  100% { transform: translateY(0) rotate(-360deg) scale(1); }
+}
+
+@keyframes dice-throw-right {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  35% { transform: translateY(-18px) rotate(240deg) scale(1.24); }
+  70% { transform: translateY(2px) rotate(352deg) scale(0.93); }
+  100% { transform: translateY(0) rotate(360deg) scale(1); }
 }
 
 /* Log & Chat */
@@ -1456,6 +1777,22 @@ dialog::backdrop {
     min-height: 40px;
   }
 
+  .dice-roll-btn {
+    padding: 4px 8px;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .btn-die {
+    width: 30px;
+    height: 30px;
+  }
+
+  .btn-die svg {
+    width: 22px;
+    height: 22px;
+  }
+
   .dice-display {
     bottom: 8px;
     right: 8px;
@@ -1507,4 +1844,327 @@ dialog::backdrop {
 @media (pointer: coarse) {
   .edge-valid { stroke-width: 11; }
   .vertex-valid { r: 12; }
+}
+
+/* =====================================================
+   VISIBLE DEVELOPMENT CARDS IN HAND + VISUAL TRADE UI
+   ===================================================== */
+
+.dock-hand-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dock-dev-hand {
+  display: flex;
+  align-items: flex-end;
+  padding-left: 14px;
+  border-left: 1.5px solid rgba(252, 211, 77, 0.25);
+  min-height: 82px;
+}
+
+.dev-hand-card {
+  position: relative;
+  width: 64px;
+  height: 82px;
+  margin-left: -14px;
+  border-radius: 10px;
+  border: 2px solid #e9d5ff;
+  background: linear-gradient(160deg, #4f46e5 0%, #312e81 60%, #1e1b4b 100%);
+  color: #fef3c7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px;
+  cursor: default;
+  box-shadow: -3px 5px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, z-index 0s;
+  font-family: var(--font-ui);
+}
+
+.dev-hand-card:first-child {
+  margin-left: 0;
+}
+
+.dev-hand-card.dev-vp {
+  background: linear-gradient(160deg, #d97706 0%, #92400e 65%, #451a03 100%);
+  border-color: #fde68a;
+}
+
+.dev-hand-card.playable {
+  cursor: pointer;
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.38), -3px 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+.dev-hand-card.playable:hover {
+  transform: translateY(-10px) scale(1.06);
+  z-index: 8;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.72), 0 12px 24px rgba(0, 0, 0, 0.6);
+}
+
+.dev-hand-card.locked {
+  opacity: 0.72;
+}
+
+.dev-card-ico {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.dev-card-lbl {
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.1;
+  color: #fef3c7;
+}
+
+.dev-card-tag {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1.5px solid #fde047;
+  color: #fde047;
+  font-size: 0.56rem;
+  font-weight: 800;
+}
+
+/* Redesigned Visual Card-Based Trade Modal */
+dialog.trade-modal {
+  width: min(95vw, 560px);
+}
+
+.trade-deal-stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(7, 20, 36, 0.78);
+  border: 1.5px solid rgba(252, 211, 77, 0.28);
+}
+
+.trade-tray-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tray-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gold-bright);
+}
+
+.trade-tray {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.tray-empty-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin: auto;
+}
+
+.trade-swap-icon {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.trade-chip-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 48px;
+  border-radius: 7px;
+  border: 1.5px solid #fef3c7;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease;
+}
+
+.trade-chip-card:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.trade-chip-card svg {
+  width: 22px;
+  height: 22px;
+}
+
+.trade-picker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.picker-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.trade-card-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.trade-pick-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 76px;
+  border-radius: 11px;
+  border: 2px solid rgba(254, 243, 199, 0.75);
+  color: #fffbeb;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.14s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  font-family: var(--font-ui);
+}
+
+.trade-pick-card:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.03);
+  border-color: #fde047;
+}
+
+.trade-pick-card.selected {
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.55), 0 8px 18px rgba(0, 0, 0, 0.5);
+  transform: translateY(-3px);
+}
+
+.trade-pick-card:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.trade-pick-card .pick-lbl {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.trade-rate-pill {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1.5px solid #78350f;
+  color: #451a03;
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+.trade-avail-pill {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #0b192b;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #e2e8f0;
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.bank-summary {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(252, 211, 77, 0.32);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fef3c7;
+}
+
+/* Visual Mini-Cards inside Live Trade Offer Banner */
+.banner-cards-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.banner-mini-card {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid #fef3c7;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.banner-mini-card svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 960px) {
+  .dock-hand-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .dock-dev-hand {
+    border-left: none;
+    padding-left: 0;
+    min-height: 0;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .dev-hand-card {
+    width: 56px;
+    height: 60px;
+    margin-left: 0;
+    flex-shrink: 0;
+  }
+  .trade-deal-stage {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .trade-swap-icon {
+    text-align: center;
+    font-size: 1.15rem;
+    transform: rotate(90deg);
+  }
+  .trade-pick-card {
+    height: 66px;
+  }
 }

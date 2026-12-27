@@ -2,15 +2,17 @@
 
 /**
  * Authoritative Catan 3-4 Player Rules Engine
- * Implements official standard Catan board, setup snake draft, resource production,
- * trading (bank, ports, player-to-player), building, development cards, robber,
- * Longest Road (DFS), Largest Army, and 10 VP victory condition.
+ * Supports:
+ *  - Classic Catan (19 hexes, 10 VP default)
+ *  - Seafarers Expansion (Archipelago of islands + sea hexes, Ships, Gold Rivers, Pirate, Island Discovery +1 VP, 12 VP default)
+ *  - Customizable match settings (victoryPoints, friendlyRobber, timers, botSpeed)
  */
 
 const RESOURCES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
 
 const BUILD_COSTS = {
   road: { wood: 1, brick: 1 },
+  ship: { wood: 1, sheep: 1 },
   settlement: { wood: 1, brick: 1, sheep: 1, wheat: 1 },
   city: { wheat: 2, ore: 3 },
   devCard: { sheep: 1, wheat: 1, ore: 1 }
@@ -18,6 +20,7 @@ const BUILD_COSTS = {
 
 const MAX_PIECES = {
   road: 15,
+  ship: 15,
   settlement: 5,
   city: 4
 };
@@ -29,20 +32,64 @@ const PLAYER_COLORS = [
   { id: 'white', name: 'Blanco', hex: '#e2e8f0', light: '#f8fafc' }
 ];
 
-const HEX_COORDS = [
-  // Row -2 (3 hexes)
+// Classic 19-hex island (radius 2)
+const CLASSIC_HEX_COORDS = [
   { q: 0, r: -2 }, { q: 1, r: -2 }, { q: 2, r: -2 },
-  // Row -1 (4 hexes)
   { q: -1, r: -1 }, { q: 0, r: -1 }, { q: 1, r: -1 }, { q: 2, r: -1 },
-  // Row 0 (5 hexes)
   { q: -2, r: 0 }, { q: -1, r: 0 }, { q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 },
-  // Row 1 (4 hexes)
   { q: -2, r: 1 }, { q: -1, r: 1 }, { q: 0, r: 1 }, { q: 1, r: 1 },
-  // Row 2 (3 hexes)
   { q: -2, r: 2 }, { q: -1, r: 2 }, { q: 0, r: 2 }
 ];
 
-const TERRAIN_POOL = [
+// Seafarers 37-hex Archipelago (radius 3): Main island + 3 rich outer islands separated by sea channels
+const SEAFARERS_LAYOUT = [
+  // Row -3 (4 hexes) — Northern Gold Isle + Sea
+  { q: 0, r: -3, kind: 'sea' },
+  { q: 1, r: -3, kind: 'island', group: 2 },
+  { q: 2, r: -3, kind: 'gold', group: 2 },
+  { q: 3, r: -3, kind: 'sea' },
+  // Row -2 (5 hexes) — Northern Channel + East Isle
+  { q: -1, r: -2, kind: 'sea' },
+  { q: 0, r: -2, kind: 'sea' },
+  { q: 1, r: -2, kind: 'sea' },
+  { q: 2, r: -2, kind: 'sea' },
+  { q: 3, r: -2, kind: 'island', group: 3 },
+  // Row -1 (6 hexes) — Main Island top + Sea + East Isle
+  { q: -2, r: -1, kind: 'island', group: 1 },
+  { q: -1, r: -1, kind: 'main', group: 0 },
+  { q: 0, r: -1, kind: 'main', group: 0 },
+  { q: 1, r: -1, kind: 'main', group: 0 },
+  { q: 2, r: -1, kind: 'sea' },
+  { q: 3, r: -1, kind: 'gold', group: 3 },
+  // Row 0 (7 hexes) — West Isle + Channel + Main Island center + Channel + Sea
+  { q: -3, r: 0, kind: 'gold', group: 1 },
+  { q: -2, r: 0, kind: 'sea' },
+  { q: -1, r: 0, kind: 'main', group: 0 },
+  { q: 0, r: 0, kind: 'main', group: 0 },
+  { q: 1, r: 0, kind: 'main', group: 0 },
+  { q: 2, r: 0, kind: 'sea' },
+  { q: 3, r: 0, kind: 'sea' },
+  // Row 1 (6 hexes) — Sea + Main Island bottom + Channel + South-East Isle
+  { q: -3, r: 1, kind: 'sea' },
+  { q: -2, r: 1, kind: 'main', group: 0 },
+  { q: -1, r: 1, kind: 'main', group: 0 },
+  { q: 0, r: 1, kind: 'main', group: 0 },
+  { q: 1, r: 1, kind: 'sea' },
+  { q: 2, r: 1, kind: 'island', group: 4 },
+  // Row 2 (5 hexes) — Southern Channel + South-East Isle
+  { q: -3, r: 2, kind: 'sea' },
+  { q: -2, r: 2, kind: 'sea' },
+  { q: -1, r: 2, kind: 'sea' },
+  { q: 0, r: 2, kind: 'sea' },
+  { q: 1, r: 2, kind: 'island', group: 4 },
+  // Row 3 (4 hexes) — Southern Sea + Island
+  { q: -3, r: 3, kind: 'sea' },
+  { q: -2, r: 3, kind: 'island', group: 5 },
+  { q: -1, r: 3, kind: 'sea' },
+  { q: 0, r: 3, kind: 'sea' }
+];
+
+const CLASSIC_TERRAIN_POOL = [
   'wood', 'wood', 'wood', 'wood',
   'brick', 'brick', 'brick',
   'sheep', 'sheep', 'sheep', 'sheep',
@@ -51,14 +98,17 @@ const TERRAIN_POOL = [
   'desert'
 ];
 
-const NUMBER_TOKENS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
-
-const PORT_TYPES = [
-  '3:1', 'wood', '3:1', 'brick', '3:1', 'sheep', '3:1', 'wheat', 'ore'
+const SEAFARERS_MAIN_TERRAINS = [
+  'wood', 'wood', 'brick', 'brick', 'sheep', 'sheep', 'wheat', 'wheat', 'ore'
 ];
 
-// Pointy-top hex geometry constants (virtual coordinate space)
-const HEX_SIZE = 62;
+const SEAFARERS_ISLAND_TERRAINS = [
+  'wood', 'brick', 'sheep', 'wheat', 'ore', 'desert'
+];
+
+const NUMBER_TOKENS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
+const PORT_TYPES = ['3:1', 'wood', '3:1', 'brick', '3:1', 'sheep', '3:1', 'wheat', 'ore'];
+
 const SQRT3 = Math.sqrt(3);
 
 function shuffle(arr) {
@@ -88,18 +138,18 @@ function deductResources(res, cost) {
   }
 }
 
-function hexToPixel(q, r) {
-  const x = HEX_SIZE * (SQRT3 * q + (SQRT3 / 2) * r);
-  const y = HEX_SIZE * ((3 / 2) * r);
+function hexToPixel(q, r, hexSize) {
+  const x = hexSize * (SQRT3 * q + (SQRT3 / 2) * r);
+  const y = hexSize * ((3 / 2) * r);
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
 }
 
-function hexCorner(cx, cy, i) {
-  const angleDeg = 60 * i - 30; // pointy-top
+function hexCorner(cx, cy, i, hexSize) {
+  const angleDeg = 60 * i - 30;
   const angleRad = (Math.PI / 180) * angleDeg;
   return {
-    x: Math.round((cx + HEX_SIZE * Math.cos(angleRad)) * 100) / 100,
-    y: Math.round((cy + HEX_SIZE * Math.sin(angleRad)) * 100) / 100
+    x: Math.round((cx + hexSize * Math.cos(angleRad)) * 100) / 100,
+    y: Math.round((cy + hexSize * Math.sin(angleRad)) * 100) / 100
   };
 }
 
@@ -117,48 +167,66 @@ function createDevDeck() {
   return shuffle(deck);
 }
 
-/**
- * Generates the 19-hex board with vertices, edges, ports, and fair number placement
- * (no adjacent 6s and 8s).
- */
-function generateBoard() {
-  const terrains = shuffle(TERRAIN_POOL);
+function assignFairNumbers(coords, terrains) {
+  const landCount = terrains.filter((t) => t !== 'desert' && t !== 'sea').length;
+  const pool = [...NUMBER_TOKENS];
+  while (pool.length < landCount) pool.push(4, 5, 9, 10);
+  const tokenSlice = pool.slice(0, landCount);
 
-  // Assign numbers ensuring 6 and 8 are never adjacent
-  let numbers = null;
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const candidate = shuffle(NUMBER_TOKENS);
+  for (let attempt = 0; attempt < 220; attempt++) {
+    const candidate = shuffle(tokenSlice);
     const hexNums = [];
     let idx = 0;
-    for (let i = 0; i < HEX_COORDS.length; i++) {
-      if (terrains[i] === 'desert') {
-        hexNums.push(null);
-      } else {
-        hexNums.push(candidate[idx++]);
-      }
+    for (let i = 0; i < coords.length; i++) {
+      if (terrains[i] === 'desert' || terrains[i] === 'sea') hexNums.push(null);
+      else hexNums.push(candidate[idx++]);
     }
     let valid = true;
-    for (let i = 0; i < HEX_COORDS.length && valid; i++) {
+    for (let i = 0; i < coords.length && valid; i++) {
       if (hexNums[i] === 6 || hexNums[i] === 8) {
-        for (let j = i + 1; j < HEX_COORDS.length; j++) {
-          if ((hexNums[j] === 6 || hexNums[j] === 8) && hexDistance(HEX_COORDS[i], HEX_COORDS[j]) === 1) {
+        for (let j = i + 1; j < coords.length; j++) {
+          if ((hexNums[j] === 6 || hexNums[j] === 8) && hexDistance(coords[i], coords[j]) === 1) {
             valid = false;
             break;
           }
         }
       }
     }
-    if (valid) {
-      numbers = hexNums;
-      break;
-    }
+    if (valid) return hexNums;
   }
-  if (!numbers) {
-    // Fallback
-    const candidate = shuffle(NUMBER_TOKENS);
-    let idx = 0;
-    numbers = terrains.map((t) => (t === 'desert' ? null : candidate[idx++]));
+  const candidate = shuffle(tokenSlice);
+  let idx = 0;
+  return terrains.map((t) => (t === 'desert' || t === 'sea' ? null : candidate[idx++]));
+}
+
+function generateBoard(mode = 'classic') {
+  const isSeafarers = mode === 'seafarers';
+  const hexSize = isSeafarers ? 47 : 62;
+
+  let coords;
+  let terrains;
+  let islandGroups;
+
+  if (!isSeafarers) {
+    coords = CLASSIC_HEX_COORDS;
+    terrains = shuffle(CLASSIC_TERRAIN_POOL);
+    islandGroups = coords.map(() => 0);
+  } else {
+    coords = SEAFARERS_LAYOUT.map(({ q, r }) => ({ q, r }));
+    const mainPool = shuffle(SEAFARERS_MAIN_TERRAINS);
+    const islePool = shuffle(SEAFARERS_ISLAND_TERRAINS);
+    let mIdx = 0;
+    let iIdx = 0;
+    terrains = SEAFARERS_LAYOUT.map((cell) => {
+      if (cell.kind === 'sea') return 'sea';
+      if (cell.kind === 'gold') return 'gold';
+      if (cell.kind === 'main') return mainPool[mIdx++];
+      return islePool[iIdx++ % islePool.length];
+    });
+    islandGroups = SEAFARERS_LAYOUT.map((cell) => (cell.kind === 'sea' ? null : cell.group));
   }
+
+  const numbers = assignFairNumbers(coords, terrains);
 
   const hexes = [];
   const vertexMap = new Map();
@@ -178,7 +246,7 @@ function generateBoard() {
       edges: [],
       neighbors: [],
       port: null,
-      building: null // { playerId, type: 'settlement' | 'city' }
+      building: null
     };
     vertices.push(v);
     vertexMap.set(key, id);
@@ -196,7 +264,8 @@ function generateBoard() {
       v1: a,
       v2: b,
       hexes: [],
-      road: null // playerId
+      road: null, // playerId
+      ship: null  // playerId (Seafarers)
     };
     edges.push(e);
     edgeMap.set(key, id);
@@ -207,17 +276,20 @@ function generateBoard() {
     return id;
   }
 
-  let desertHexId = 0;
-  for (let i = 0; i < HEX_COORDS.length; i++) {
-    const { q, r } = HEX_COORDS[i];
-    const center = hexToPixel(q, r);
+  let desertHexId = null;
+  let firstSeaHexId = null;
+
+  for (let i = 0; i < coords.length; i++) {
+    const { q, r } = coords[i];
+    const center = hexToPixel(q, r, hexSize);
     const terrain = terrains[i];
     const number = numbers[i];
-    if (terrain === 'desert') desertHexId = i;
+    if (terrain === 'desert' && desertHexId === null) desertHexId = i;
+    if (terrain === 'sea' && firstSeaHexId === null) firstSeaHexId = i;
 
     const hexVertexIds = [];
     for (let c = 0; c < 6; c++) {
-      const pt = hexCorner(center.x, center.y, c);
+      const pt = hexCorner(center.x, center.y, c, hexSize);
       const vid = getOrCreateVertex(pt.x, pt.y);
       hexVertexIds.push(vid);
       if (!vertices[vid].hexes.includes(i)) vertices[vid].hexes.push(i);
@@ -238,62 +310,113 @@ function generateBoard() {
       y: center.y,
       terrain,
       number,
+      islandGroup: islandGroups[i],
       vertices: hexVertexIds,
       edges: hexEdgeIds
     });
   }
 
-  // Find coastal edges (edges belonging to only 1 hex), ordered around the island perimeter
-  const coastalEdges = edges.filter((e) => e.hexes.length === 1);
-  coastalEdges.sort((e1, e2) => {
-    const m1x = (vertices[e1.v1].x + vertices[e1.v2].x) / 2;
-    const m1y = (vertices[e1.v1].y + vertices[e1.v2].y) / 2;
-    const m2x = (vertices[e2.v1].x + vertices[e2.v2].x) / 2;
-    const m2y = (vertices[e2.v1].y + vertices[e2.v2].y) / 2;
-    return Math.atan2(m1y, m1x) - Math.atan2(m2y, m2x);
-  });
-
-  // Place 9 evenly spaced ports around the 30 coastal edges
-  const portTypes = shuffle(PORT_TYPES);
-  const portIndices = [0, 3, 7, 10, 14, 17, 20, 24, 27];
-  const ports = [];
-  for (let p = 0; p < 9; p++) {
-    const edge = coastalEdges[portIndices[p]];
-    const v1 = vertices[edge.v1];
-    const v2 = vertices[edge.v2];
-    const mx = (v1.x + v2.x) / 2;
-    const my = (v1.y + v2.y) / 2;
-    const dist = Math.hypot(mx, my) || 1;
-    const px = Math.round((mx + (mx / dist) * 34) * 10) / 10;
-    const py = Math.round((my + (my / dist) * 34) * 10) / 10;
-    const type = portTypes[p];
-    v1.port = type;
-    v2.port = type;
-    ports.push({
-      id: p,
-      type,
-      v1: edge.v1,
-      v2: edge.v2,
-      x: px,
-      y: py
-    });
+  if (desertHexId === null) {
+    desertHexId = hexes.findIndex((h) => h.terrain !== 'sea');
   }
 
-  return { hexes, vertices, edges, ports, robberHex: desertHexId };
+  // Classify edges for Seafarers (land vs sea/coastal)
+  for (const e of edges) {
+    const terrainsOnEdge = e.hexes.map((hid) => hexes[hid].terrain);
+    const hasLand = terrainsOnEdge.some((t) => t !== 'sea');
+    const hasSea = terrainsOnEdge.some((t) => t === 'sea');
+    e.isLandEdge = hasLand;
+    e.isSeaEdge = isSeafarers && hasSea;
+  }
+
+  // Ports placement
+  const ports = [];
+  if (!isSeafarers) {
+    const coastalEdges = edges.filter((e) => e.hexes.length === 1);
+    coastalEdges.sort((e1, e2) => {
+      const m1x = (vertices[e1.v1].x + vertices[e1.v2].x) / 2;
+      const m1y = (vertices[e1.v1].y + vertices[e1.v2].y) / 2;
+      const m2x = (vertices[e2.v1].x + vertices[e2.v2].x) / 2;
+      const m2y = (vertices[e2.v1].y + vertices[e2.v2].y) / 2;
+      return Math.atan2(m1y, m1x) - Math.atan2(m2y, m2x);
+    });
+    const portTypes = shuffle(PORT_TYPES);
+    const portIndices = [0, 3, 7, 10, 14, 17, 20, 24, 27];
+    for (let p = 0; p < 9; p++) {
+      const edge = coastalEdges[portIndices[p]];
+      const v1 = vertices[edge.v1];
+      const v2 = vertices[edge.v2];
+      const mx = (v1.x + v2.x) / 2;
+      const my = (v1.y + v2.y) / 2;
+      const dist = Math.hypot(mx, my) || 1;
+      const px = Math.round((mx + (mx / dist) * 34) * 10) / 10;
+      const py = Math.round((my + (my / dist) * 34) * 10) / 10;
+      const type = portTypes[p];
+      v1.port = type;
+      v2.port = type;
+      ports.push({ id: p, type, v1: edge.v1, v2: edge.v2, x: px, y: py });
+    }
+  } else {
+    // Place 6 coastal ports on the main island's shoreline facing sea hexes
+    const mainShoreEdges = edges.filter((e) => {
+      if (e.hexes.length !== 2) return false;
+      const hA = hexes[e.hexes[0]];
+      const hB = hexes[e.hexes[1]];
+      return (hA.islandGroup === 0 && hB.terrain === 'sea') || (hB.islandGroup === 0 && hA.terrain === 'sea');
+    });
+    mainShoreEdges.sort((e1, e2) => {
+      const m1x = (vertices[e1.v1].x + vertices[e1.v2].x) / 2;
+      const m1y = (vertices[e1.v1].y + vertices[e1.v2].y) / 2;
+      const m2x = (vertices[e2.v1].x + vertices[e2.v2].x) / 2;
+      const m2y = (vertices[e2.v1].y + vertices[e2.v2].y) / 2;
+      return Math.atan2(m1y, m1x) - Math.atan2(m2y, m2x);
+    });
+    const seafarerPorts = shuffle(['3:1', 'wood', 'sheep', '3:1', 'wheat', 'ore']);
+    const step = Math.max(1, Math.floor(mainShoreEdges.length / seafarerPorts.length));
+    for (let p = 0; p < seafarerPorts.length && p * step < mainShoreEdges.length; p++) {
+      const edge = mainShoreEdges[p * step];
+      const seaHex = hexes[edge.hexes[0]].terrain === 'sea' ? hexes[edge.hexes[0]] : hexes[edge.hexes[1]];
+      const v1 = vertices[edge.v1];
+      const v2 = vertices[edge.v2];
+      const mx = (v1.x + v2.x) / 2;
+      const my = (v1.y + v2.y) / 2;
+      const px = Math.round(((mx + seaHex.x) / 2) * 10) / 10;
+      const py = Math.round(((my + seaHex.y) / 2) * 10) / 10;
+      const type = seafarerPorts[p];
+      v1.port = type;
+      v2.port = type;
+      ports.push({ id: p, type, v1: edge.v1, v2: edge.v2, x: px, y: py });
+    }
+  }
+
+  return {
+    hexes,
+    vertices,
+    edges,
+    ports,
+    robberHex: desertHexId,
+    pirateHex: isSeafarers ? firstSeaHexId : null
+  };
 }
 
 class CatanGame {
-  constructor(playerSpecs) {
+  constructor(playerSpecs, options = {}) {
     if (playerSpecs.length < 3 || playerSpecs.length > 4) {
       throw new Error('Catan requiere entre 3 y 4 jugadores.');
     }
 
-    const board = generateBoard();
+    this.mode = options.mode === 'seafarers' ? 'seafarers' : 'classic';
+    this.isSeafarers = this.mode === 'seafarers';
+    this.victoryTarget = Number(options.victoryPoints) || (this.isSeafarers ? 12 : 10);
+    this.friendlyRobber = Boolean(options.friendlyRobber);
+
+    const board = generateBoard(this.mode);
     this.hexes = board.hexes;
     this.vertices = board.vertices;
     this.edges = board.edges;
     this.ports = board.ports;
     this.robberHex = board.robberHex;
+    this.pirateHex = board.pirateHex;
 
     this.players = playerSpecs.map((spec, idx) => ({
       id: spec.id,
@@ -301,25 +424,26 @@ class CatanGame {
       isBot: !!spec.isBot,
       color: PLAYER_COLORS[idx],
       resources: emptyResources(),
-      devCards: [], // { id, type, boughtTurn }
+      devCards: [],
       knightsPlayed: 0,
       roadsLeft: MAX_PIECES.road,
+      shipsLeft: MAX_PIECES.ship,
       settlementsLeft: MAX_PIECES.settlement,
-      citiesLeft: MAX_PIECES.city
+      citiesLeft: MAX_PIECES.city,
+      discoveredIslands: new Set() // Seafarers: islandGroup IDs (> 0) settled
     }));
 
     this.devDeck = createDevDeck();
     this.nextDevCardId = 1;
     this.nextTradeId = 1;
 
-    // Setup snake order: [0, 1, 2, (3), (3), 2, 1, 0]
     this.setupOrder = [];
     for (let i = 0; i < this.players.length; i++) this.setupOrder.push(i);
     for (let i = this.players.length - 1; i >= 0; i--) this.setupOrder.push(i);
     this.setupStep = 0;
     this.lastSetupSettlementVertex = null;
 
-    this.phase = 'setup_settlement'; // setup_settlement, setup_road, roll, discard, move_robber, steal, main, road_building, finished
+    this.phase = 'setup_settlement'; // setup_settlement, setup_road, roll, gold_pick, discard, move_robber, steal, main, road_building, finished
     this.currentPlayerIndex = this.setupOrder[0];
     this.turnNumber = 1;
     this.lastDice = null;
@@ -328,28 +452,25 @@ class CatanGame {
     this.playedDevCardThisTurn = false;
     this.roadBuildingRemaining = 0;
 
-    this.pendingDiscards = {}; // playerId -> count required
-    this.stealCandidates = []; // playerIds
-
-    this.activeTrade = null; // { id, fromId, toId (null=all), give, want, responses: { playerId: 'pending'|'accepted'|'declined' } }
+    this.pendingDiscards = {};
+    this.pendingGoldPicks = {}; // playerId -> count of free gold resources to pick (Seafarers)
+    this.stealCandidates = [];
+    this.activeTrade = null;
 
     this.longestRoadOwner = null;
-    this.longestRoadLength = 4; // Must be >= 5 to claim
+    this.longestRoadLength = 4;
     this.largestArmyOwner = null;
-    this.largestArmySize = 2; // Must be >= 3 to claim
+    this.largestArmySize = 2;
 
     this.winnerId = null;
     this.logs = [];
-    this.addLog('¡Comienza la partida de Catán! Fase de colocación inicial.');
+
+    const modeLabel = this.isSeafarers ? 'Catán: Navegantes (Seafarers)' : 'Catán Clásico';
+    this.addLog(`¡Comienza ${modeLabel}! Meta: ${this.victoryTarget} PV. Fase de colocación inicial.`);
   }
 
   addLog(text, type = 'info') {
-    this.logs.push({
-      id: this.logs.length + 1,
-      text,
-      type,
-      ts: Date.now()
-    });
+    this.logs.push({ id: this.logs.length + 1, text, type, ts: Date.now() });
     if (this.logs.length > 80) this.logs.shift();
   }
 
@@ -387,6 +508,10 @@ class CatanGame {
     }
     if (this.longestRoadOwner === playerId) vp += 2;
     if (this.largestArmyOwner === playerId) vp += 2;
+    const p = this.getPlayer(playerId);
+    if (this.isSeafarers && p) {
+      vp += p.discoveredIslands.size; // +1 VP per distant island colonized
+    }
     return vp;
   }
 
@@ -399,14 +524,22 @@ class CatanGame {
 
   checkVictory() {
     const p = this.currentPlayer;
-    if (this.getTotalVP(p.id) >= 10) {
+    if (this.getTotalVP(p.id) >= this.victoryTarget) {
       this.winnerId = p.id;
       this.phase = 'finished';
       this.activeTrade = null;
-      this.addLog(`🏆 ¡${p.name} ha alcanzado ${this.getTotalVP(p.id)} puntos de victoria y gana la partida!`, 'victory');
+      this.addLog(`🏆 ¡${p.name} ha alcanzado ${this.getTotalVP(p.id)} PV y conquista la isla!`, 'victory');
       return true;
     }
     return false;
+  }
+
+  vertexHasLand(vertexId) {
+    return this.vertices[vertexId].hexes.some((hid) => this.hexes[hid].terrain !== 'sea');
+  }
+
+  vertexIsMainIsland(vertexId) {
+    return this.vertices[vertexId].hexes.some((hid) => this.hexes[hid].islandGroup === 0);
   }
 
   // --- Valid placement queries ---
@@ -414,18 +547,24 @@ class CatanGame {
   canPlaceSetupSettlement(vertexId) {
     const v = this.vertices[vertexId];
     if (!v || v.building) return false;
+    if (!this.vertexHasLand(vertexId)) return false;
+    // In Seafarers, starting settlements go on the main island
+    if (this.isSeafarers && !this.vertexIsMainIsland(vertexId)) return false;
     return v.neighbors.every((nid) => !this.vertices[nid].building);
   }
 
   canPlaceSetupRoad(edgeId) {
     const e = this.edges[edgeId];
-    if (!e || e.road !== null) return false;
+    if (!e || e.road !== null || e.ship !== null) return false;
+    if (!e.isLandEdge && !e.isSeaEdge) return false;
+    // In setup, allow a land road (or coastal ship in Seafarers if touching sea)
+    if (!this.isSeafarers && !e.isLandEdge) return false;
     return e.v1 === this.lastSetupSettlementVertex || e.v2 === this.lastSetupSettlementVertex;
   }
 
   canPlaceRoad(playerId, edgeId) {
     const e = this.edges[edgeId];
-    if (!e || e.road !== null) return false;
+    if (!e || e.road !== null || e.ship !== null || !e.isLandEdge) return false;
     const p = this.getPlayer(playerId);
     if (!p || p.roadsLeft <= 0) return false;
 
@@ -433,7 +572,6 @@ class CatanGame {
       const v = this.vertices[vid];
       if (v.building) {
         if (v.building.playerId === playerId) return true;
-        // Opponent building blocks road continuation through this vertex
         continue;
       }
       if (v.edges.some((eid) => eid !== edgeId && this.edges[eid].road === playerId)) {
@@ -443,15 +581,35 @@ class CatanGame {
     return false;
   }
 
+  canPlaceShip(playerId, edgeId) {
+    if (!this.isSeafarers) return false;
+    const e = this.edges[edgeId];
+    if (!e || e.ship !== null || e.road !== null || !e.isSeaEdge) return false;
+    // Pirate blocks building ships on its sea hex
+    if (this.pirateHex !== null && e.hexes.includes(this.pirateHex)) return false;
+    const p = this.getPlayer(playerId);
+    if (!p || p.shipsLeft <= 0) return false;
+
+    for (const vid of [e.v1, e.v2]) {
+      const v = this.vertices[vid];
+      if (v.building) {
+        if (v.building.playerId === playerId) return true;
+        continue;
+      }
+      if (v.edges.some((eid) => eid !== edgeId && this.edges[eid].ship === playerId)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   canPlaceSettlement(playerId, vertexId) {
     const v = this.vertices[vertexId];
-    if (!v || v.building) return false;
+    if (!v || v.building || !this.vertexHasLand(vertexId)) return false;
     const p = this.getPlayer(playerId);
     if (!p || p.settlementsLeft <= 0) return false;
-    // Distance rule
     if (v.neighbors.some((nid) => this.vertices[nid].building)) return false;
-    // Must connect to own road
-    return v.edges.some((eid) => this.edges[eid].road === playerId);
+    return v.edges.some((eid) => this.edges[eid].road === playerId || this.edges[eid].ship === playerId);
   }
 
   canPlaceCity(playerId, vertexId) {
@@ -474,6 +632,10 @@ class CatanGame {
     return this.edges.filter((e) => this.canPlaceRoad(playerId, e.id)).map((e) => e.id);
   }
 
+  getValidShips(playerId) {
+    return this.isSeafarers ? this.edges.filter((e) => this.canPlaceShip(playerId, e.id)).map((e) => e.id) : [];
+  }
+
   getValidSettlements(playerId) {
     return this.vertices.filter((v) => this.canPlaceSettlement(playerId, v.id)).map((v) => v.id);
   }
@@ -482,41 +644,42 @@ class CatanGame {
     return this.vertices.filter((v) => this.canPlaceCity(playerId, v.id)).map((v) => v.id);
   }
 
-  // --- Longest Road DFS ---
+  // --- Longest Trade Route DFS (Roads + Ships connected at own buildings) ---
 
   computeLongestRoadForPlayer(playerId) {
-    const playerEdges = this.edges.filter((e) => e.road === playerId);
+    const playerEdges = this.edges.filter((e) => e.road === playerId || e.ship === playerId);
     if (playerEdges.length === 0) return 0;
 
-    // Build adjacency list per vertex for this player's roads
     const adj = new Map();
     for (const e of playerEdges) {
+      const kind = e.ship === playerId ? 'ship' : 'road';
       if (!adj.has(e.v1)) adj.set(e.v1, []);
       if (!adj.has(e.v2)) adj.set(e.v2, []);
-      adj.get(e.v1).push({ edgeId: e.id, next: e.v2 });
-      adj.get(e.v2).push({ edgeId: e.id, next: e.v1 });
+      adj.get(e.v1).push({ edgeId: e.id, next: e.v2, kind });
+      adj.get(e.v2).push({ edgeId: e.id, next: e.v1, kind });
     }
 
     let maxLen = 0;
     const visited = new Set();
 
-    const dfs = (vertexId, length) => {
+    const dfs = (vertexId, length, prevKind) => {
       if (length > maxLen) maxLen = length;
       const neighbors = adj.get(vertexId) || [];
-      for (const { edgeId, next } of neighbors) {
+      const b = this.vertices[vertexId].building;
+      for (const { edgeId, next, kind } of neighbors) {
         if (visited.has(edgeId)) continue;
-        // Opponent building at vertexId blocks passing through (unless starting here)
-        const b = this.vertices[vertexId].building;
         if (length > 0 && b && b.playerId !== playerId) continue;
+        // Switching between road and ship requires own building at this vertex
+        if (prevKind && prevKind !== kind && (!b || b.playerId !== playerId)) continue;
 
         visited.add(edgeId);
-        dfs(next, length + 1);
+        dfs(next, length + 1, kind);
         visited.delete(edgeId);
       }
     };
 
     for (const startVertex of adj.keys()) {
-      dfs(startVertex, 0);
+      dfs(startVertex, 0, null);
     }
     return maxLen;
   }
@@ -536,7 +699,6 @@ class CatanGame {
       return;
     }
 
-    // Current owner keeps it if still tied for highest and >= 5
     const currentOwnerEntry = lengths.find((l) => l.id === this.longestRoadOwner);
     if (currentOwnerEntry && currentOwnerEntry.len >= 5 && currentOwnerEntry.len === maxLen) {
       this.longestRoadLength = maxLen;
@@ -550,12 +712,12 @@ class CatanGame {
         this.longestRoadOwner = newOwner;
         this.longestRoadLength = maxLen;
         const p = this.getPlayer(newOwner);
-        this.addLog(`🛣️ ¡${p.name} obtiene el Camino Más Largo (${maxLen} caminos, +2 PV)!`, 'bonus');
+        const title = this.isSeafarers ? 'Ruta Comercial Más Larga' : 'Camino Más Largo';
+        this.addLog(`🛣️ ¡${p.name} obtiene la ${title} (${maxLen}, +2 PV)!`, 'bonus');
       } else {
         this.longestRoadLength = maxLen;
       }
     } else if (this.longestRoadOwner && (!currentOwnerEntry || currentOwnerEntry.len < 5)) {
-      // Broken road caused a tie with no single leader
       this.longestRoadOwner = null;
       this.longestRoadLength = 4;
     }
@@ -582,21 +744,18 @@ class CatanGame {
   placeSetupSettlement(playerId, vertexId) {
     this.assertTurn(playerId);
     if (this.phase !== 'setup_settlement') throw new Error('Ahora no toca colocar un poblado inicial.');
-    if (!this.canPlaceSetupSettlement(vertexId)) throw new Error('Posición inválida para poblado.');
+    if (!this.canPlaceSetupSettlement(vertexId)) throw new Error('Posición inválida para poblado inicial.');
 
     const p = this.currentPlayer;
     this.vertices[vertexId].building = { playerId, type: 'settlement' };
     p.settlementsLeft--;
     this.lastSetupSettlementVertex = vertexId;
 
-    // Second setup round grants starting resources
     if (this.setupStep >= this.players.length) {
-      const gained = [];
       for (const hid of this.vertices[vertexId].hexes) {
         const h = this.hexes[hid];
-        if (h.terrain !== 'desert') {
+        if (RESOURCES.includes(h.terrain)) {
           p.resources[h.terrain]++;
-          gained.push(h.terrain);
         }
       }
       this.addLog(`${p.name} colocó su segundo poblado y recibió recursos iniciales.`, 'build');
@@ -610,12 +769,19 @@ class CatanGame {
   placeSetupRoad(playerId, edgeId) {
     this.assertTurn(playerId);
     if (this.phase !== 'setup_road') throw new Error('Ahora no toca colocar un camino inicial.');
-    if (!this.canPlaceSetupRoad(edgeId)) throw new Error('El camino debe conectarse al poblado recién colocado.');
+    if (!this.canPlaceSetupRoad(edgeId)) throw new Error('Debe conectarse al poblado recién colocado.');
 
     const p = this.currentPlayer;
-    this.edges[edgeId].road = playerId;
-    p.roadsLeft--;
-    this.addLog(`${p.name} colocó su camino inicial.`, 'build');
+    const e = this.edges[edgeId];
+    if (this.isSeafarers && e.isSeaEdge && !e.isLandEdge) {
+      e.ship = playerId;
+      p.shipsLeft--;
+      this.addLog(`⛵ ${p.name} colocó su barco inicial.`, 'build');
+    } else {
+      e.road = playerId;
+      p.roadsLeft--;
+      this.addLog(`${p.name} colocó su camino inicial.`, 'build');
+    }
 
     this.setupStep++;
     this.lastSetupSettlementVertex = null;
@@ -661,35 +827,50 @@ class CatanGame {
         this.addLog('¡Salió 7! Los jugadores con más de 7 cartas deben descartar la mitad.', 'robber');
       } else {
         this.phase = 'move_robber';
-        this.addLog(`¡Salió 7! ${this.currentPlayer.name} debe mover al ladrón.`, 'robber');
+        this.addLog(`¡Salió 7! ${this.currentPlayer.name} debe mover al ${this.isSeafarers ? 'Ladrón o al Pirata' : 'Ladrón'}.`, 'robber');
       }
       return this.lastDice;
     }
 
-    // Distribute resources and record events for animations
     const gainsByPlayer = {};
     const producingHexIds = [];
     const productionEvents = [];
+    this.pendingGoldPicks = {};
+
     for (const hex of this.hexes) {
-      if (hex.number !== total || hex.id === this.robberHex) continue;
+      if (hex.number !== total || hex.id === this.robberHex || hex.terrain === 'sea') continue;
       producingHexIds.push(hex.id);
       for (const vid of hex.vertices) {
         const b = this.vertices[vid].building;
         if (!b) continue;
         const amount = b.type === 'city' ? 2 : 1;
         const owner = this.getPlayer(b.playerId);
-        owner.resources[hex.terrain] += amount;
-        if (!gainsByPlayer[owner.id]) gainsByPlayer[owner.id] = {};
-        gainsByPlayer[owner.id][hex.terrain] = (gainsByPlayer[owner.id][hex.terrain] || 0) + amount;
-        productionEvents.push({
-          hexId: hex.id,
-          vertexId: vid,
-          playerId: owner.id,
-          playerName: owner.name,
-          playerColor: owner.color.hex,
-          resource: hex.terrain,
-          amount
-        });
+
+        if (hex.terrain === 'gold') {
+          this.pendingGoldPicks[owner.id] = (this.pendingGoldPicks[owner.id] || 0) + amount;
+          productionEvents.push({
+            hexId: hex.id,
+            vertexId: vid,
+            playerId: owner.id,
+            playerName: owner.name,
+            playerColor: owner.color.hex,
+            resource: 'gold',
+            amount
+          });
+        } else {
+          owner.resources[hex.terrain] += amount;
+          if (!gainsByPlayer[owner.id]) gainsByPlayer[owner.id] = {};
+          gainsByPlayer[owner.id][hex.terrain] = (gainsByPlayer[owner.id][hex.terrain] || 0) + amount;
+          productionEvents.push({
+            hexId: hex.id,
+            vertexId: vid,
+            playerId: owner.id,
+            playerName: owner.name,
+            playerColor: owner.color.hex,
+            resource: hex.terrain,
+            amount
+          });
+        }
       }
     }
 
@@ -708,12 +889,37 @@ class CatanGame {
     });
     if (summary.length > 0) {
       this.addLog(`Recursos producidos: ${summary.join(' · ')}`, 'resource');
-    } else {
+    } else if (Object.keys(this.pendingGoldPicks).length === 0) {
       this.addLog('Nadie produjo recursos en esta tirada.', 'info');
     }
 
-    this.phase = 'main';
+    if (Object.keys(this.pendingGoldPicks).length > 0) {
+      this.phase = 'gold_pick';
+      this.addLog('✨ ¡Río de Oro! Los jugadores con oro deben elegir su recurso libre.', 'bonus');
+    } else {
+      this.phase = 'main';
+    }
     return this.lastDice;
+  }
+
+  pickGoldResource(playerId, resourcesList) {
+    if (this.phase !== 'gold_pick') throw new Error('No es momento de elegir recursos de oro.');
+    const needed = this.pendingGoldPicks[playerId];
+    if (!needed) throw new Error('No tienes oro pendiente por elegir.');
+    if (!Array.isArray(resourcesList) || resourcesList.length !== needed) {
+      throw new Error(`Debes elegir exactamente ${needed} recurso(s).`);
+    }
+    const p = this.getPlayer(playerId);
+    for (const r of resourcesList) {
+      if (!RESOURCES.includes(r)) throw new Error('Recurso inválido.');
+      p.resources[r]++;
+    }
+    delete this.pendingGoldPicks[playerId];
+    this.addLog(`✨ ${p.name} eligió ${resourcesList.map(resourceNameEs).join(', ')} del Río de Oro.`, 'resource');
+
+    if (Object.keys(this.pendingGoldPicks).length === 0) {
+      this.phase = 'main';
+    }
   }
 
   discardResources(playerId, cards) {
@@ -739,7 +945,7 @@ class CatanGame {
 
     if (Object.keys(this.pendingDiscards).length === 0) {
       this.phase = 'move_robber';
-      this.addLog(`${this.currentPlayer.name} debe mover al ladrón.`, 'robber');
+      this.addLog(`${this.currentPlayer.name} debe mover al ${this.isSeafarers ? 'Ladrón o al Pirata' : 'Ladrón'}.`, 'robber');
     }
   }
 
@@ -748,19 +954,49 @@ class CatanGame {
     if (this.phase !== 'move_robber') throw new Error('No puedes mover al ladrón ahora.');
     const hex = this.hexes[hexId];
     if (!hex) throw new Error('Hexágono inválido.');
-    if (hexId === this.robberHex) throw new Error('Debes mover al ladrón a un hexágono distinto.');
 
-    this.robberHex = hexId;
-    this.addLog(`🏴‍☠️ ${this.currentPlayer.name} movió al ladrón.`, 'robber');
-
-    // Find opponent victims on this hex who have >= 1 card
     const victims = new Set();
-    for (const vid of hex.vertices) {
-      const b = this.vertices[vid].building;
-      if (b && b.playerId !== playerId) {
-        const opp = this.getPlayer(b.playerId);
-        if (totalResources(opp.resources) > 0) {
-          victims.add(opp.id);
+
+    if (hex.terrain === 'sea') {
+      if (!this.isSeafarers) throw new Error('No puedes mover al ladrón al mar en modo clásico.');
+      if (hexId === this.pirateHex) throw new Error('Debes mover al Pirata a un hexágono de mar distinto.');
+      this.pirateHex = hexId;
+      this.addLog(`☠️ ${this.currentPlayer.name} movió al Pirata por el mar.`, 'robber');
+
+      // Find opponents with ships bordering this sea hex
+      for (const eid of hex.edges) {
+        const shipOwner = this.edges[eid].ship;
+        if (shipOwner && shipOwner !== playerId) {
+          const opp = this.getPlayer(shipOwner);
+          if (totalResources(opp.resources) > 0 && (!this.friendlyRobber || this.getPublicVP(opp.id) > 2)) {
+            victims.add(opp.id);
+          }
+        }
+      }
+    } else {
+      if (hexId === this.robberHex) throw new Error('Debes mover al ladrón a un hexágono distinto.');
+      if (this.friendlyRobber) {
+        // Check if hex only affects players with <= 2 VP
+        const affectedOpps = new Set();
+        for (const vid of hex.vertices) {
+          const b = this.vertices[vid].building;
+          if (b && b.playerId !== playerId) affectedOpps.add(b.playerId);
+        }
+        if (affectedOpps.size > 0 && [...affectedOpps].every((oid) => this.getPublicVP(oid) <= 2)) {
+          throw new Error('Ladrón amistoso activo: no puedes bloquear a jugadores con 2 PV o menos.');
+        }
+      }
+
+      this.robberHex = hexId;
+      this.addLog(`🏴‍☠️ ${this.currentPlayer.name} movió al ladrón.`, 'robber');
+
+      for (const vid of hex.vertices) {
+        const b = this.vertices[vid].building;
+        if (b && b.playerId !== playerId) {
+          const opp = this.getPlayer(b.playerId);
+          if (totalResources(opp.resources) > 0 && (!this.friendlyRobber || this.getPublicVP(opp.id) > 2)) {
+            victims.add(opp.id);
+          }
         }
       }
     }
@@ -811,7 +1047,7 @@ class CatanGame {
       this.addLog(`🛣️ ${p.name} construyó un camino gratis.`, 'build');
       this.updateLongestRoad();
       if (this.checkVictory()) return;
-      if (this.roadBuildingRemaining <= 0 || this.getValidRoads(playerId).length === 0) {
+      if (this.roadBuildingRemaining <= 0 || (this.getValidRoads(playerId).length === 0 && this.getValidShips(playerId).length === 0)) {
         this.roadBuildingRemaining = 0;
         this.phase = this.lastDice ? 'main' : 'roll';
       }
@@ -831,6 +1067,39 @@ class CatanGame {
     this.checkVictory();
   }
 
+  buildShip(playerId, edgeId) {
+    this.assertTurn(playerId);
+    if (!this.isSeafarers) throw new Error('Los barcos solo están disponibles en Navegantes.');
+
+    if (this.phase === 'road_building') {
+      if (!this.canPlaceShip(playerId, edgeId)) throw new Error('No puedes construir un barco ahí.');
+      const p = this.currentPlayer;
+      this.edges[edgeId].ship = playerId;
+      p.shipsLeft--;
+      this.roadBuildingRemaining--;
+      this.addLog(`⛵ ${p.name} botó un barco gratis.`, 'build');
+      this.updateLongestRoad();
+      if (this.checkVictory()) return;
+      if (this.roadBuildingRemaining <= 0 || (this.getValidRoads(playerId).length === 0 && this.getValidShips(playerId).length === 0)) {
+        this.roadBuildingRemaining = 0;
+        this.phase = this.lastDice ? 'main' : 'roll';
+      }
+      return;
+    }
+
+    if (this.phase !== 'main') throw new Error('Solo puedes construir barcos en tu fase principal.');
+    const p = this.currentPlayer;
+    if (!hasResources(p.resources, BUILD_COSTS.ship)) throw new Error('Recursos insuficientes para barco (1 Madera, 1 Oveja).');
+    if (!this.canPlaceShip(playerId, edgeId)) throw new Error('Posición inválida para barco.');
+
+    deductResources(p.resources, BUILD_COSTS.ship);
+    this.edges[edgeId].ship = playerId;
+    p.shipsLeft--;
+    this.addLog(`⛵ ${p.name} construyó un barco.`, 'build');
+    this.updateLongestRoad();
+    this.checkVictory();
+  }
+
   buildSettlement(playerId, vertexId) {
     this.assertTurn(playerId);
     if (this.phase !== 'main') throw new Error('Solo puedes construir durante tu fase principal.');
@@ -842,7 +1111,18 @@ class CatanGame {
     this.vertices[vertexId].building = { playerId, type: 'settlement' };
     p.settlementsLeft--;
     this.addLog(`🏠 ${p.name} construyó un poblado.`, 'build');
-    // Settlement might split an opponent's longest road!
+
+    // Seafarers: +1 VP Island Discovery bonus when colonizing a new outer island
+    if (this.isSeafarers) {
+      for (const hid of this.vertices[vertexId].hexes) {
+        const grp = this.hexes[hid].islandGroup;
+        if (grp && grp > 0 && !p.discoveredIslands.has(grp)) {
+          p.discoveredIslands.add(grp);
+          this.addLog(`🏝️ ¡${p.name} colonizó una nueva isla y gana +1 PV de Descubrimiento!`, 'bonus');
+        }
+      }
+    }
+
     this.updateLongestRoad();
     this.checkVictory();
   }
@@ -913,11 +1193,11 @@ class CatanGame {
     }
 
     if (card.type === 'road_building') {
-      const canBuild = Math.min(2, p.roadsLeft);
-      if (canBuild > 0 && this.getValidRoads(playerId).length > 0) {
+      const canBuild = Math.min(2, p.roadsLeft + (this.isSeafarers ? p.shipsLeft : 0));
+      if (canBuild > 0 && (this.getValidRoads(playerId).length > 0 || this.getValidShips(playerId).length > 0)) {
         this.roadBuildingRemaining = canBuild;
         this.phase = 'road_building';
-        this.addLog(`🛣️ ${p.name} jugó Construcción de Caminos (${canBuild} caminos gratis).`, 'dev');
+        this.addLog(`🛣️ ${p.name} jugó Construcción de Caminos (${canBuild} gratis).`, 'dev');
       } else {
         this.addLog(`🛣️ ${p.name} jugó Construcción de Caminos pero no tiene espacios válidos.`, 'dev');
       }
@@ -927,7 +1207,6 @@ class CatanGame {
     if (card.type === 'year_of_plenty') {
       const { res1, res2 } = payload;
       if (!RESOURCES.includes(res1) || !RESOURCES.includes(res2)) {
-        // Restore card on invalid payload
         p.devCards.push(card);
         this.playedDevCardThisTurn = false;
         throw new Error('Selecciona 2 recursos válidos para Año de la Abundancia.');
@@ -1011,7 +1290,8 @@ class CatanGame {
       fromId: playerId,
       give: cleanGive,
       want: cleanWant,
-      responses
+      responses,
+      createdAt: Date.now()
     };
 
     const gStr = formatResList(cleanGive);
@@ -1049,7 +1329,6 @@ class CatanGame {
       throw new Error('El ofertante ya no tiene esos recursos.');
     }
 
-    // Execute trade
     for (const r of RESOURCES) {
       proposer.resources[r] -= this.activeTrade.give[r];
       responder.resources[r] += this.activeTrade.give[r];
@@ -1080,10 +1359,6 @@ class CatanGame {
     this.addLog(`➡️ Turno de ${this.currentPlayer.name}.`, 'turn');
   }
 
-  /**
-   * Returns a personalized view of the game state for a specific player
-   * (hiding opponents' private resources and unplayed development cards).
-   */
   getStateFor(viewerId) {
     const isFinished = this.phase === 'finished';
     const isMyTurn = this.currentPlayer.id === viewerId;
@@ -1092,16 +1367,22 @@ class CatanGame {
       setupSettlements: isMyTurn && this.phase === 'setup_settlement' ? this.getValidSetupSettlements() : [],
       setupRoads: isMyTurn && this.phase === 'setup_road' ? this.getValidSetupRoads() : [],
       roads: isMyTurn && (this.phase === 'main' || this.phase === 'road_building') ? this.getValidRoads(viewerId) : [],
+      ships: isMyTurn && (this.phase === 'main' || this.phase === 'road_building') ? this.getValidShips(viewerId) : [],
       settlements: isMyTurn && this.phase === 'main' ? this.getValidSettlements(viewerId) : [],
       cities: isMyTurn && this.phase === 'main' ? this.getValidCities(viewerId) : []
     };
 
     return {
+      mode: this.mode,
+      isSeafarers: this.isSeafarers,
+      victoryTarget: this.victoryTarget,
+      friendlyRobber: this.friendlyRobber,
       hexes: this.hexes,
       vertices: this.vertices,
       edges: this.edges,
       ports: this.ports,
       robberHex: this.robberHex,
+      pirateHex: this.pirateHex,
       phase: this.phase,
       turnNumber: this.turnNumber,
       currentPlayerId: this.currentPlayer.id,
@@ -1111,6 +1392,7 @@ class CatanGame {
       playedDevCardThisTurn: this.playedDevCardThisTurn,
       roadBuildingRemaining: this.roadBuildingRemaining,
       pendingDiscards: this.pendingDiscards,
+      pendingGoldPicks: this.pendingGoldPicks,
       stealCandidates: isMyTurn && this.phase === 'steal' ? this.stealCandidates : [],
       activeTrade: this.activeTrade,
       longestRoadOwner: this.longestRoadOwner,
@@ -1118,7 +1400,7 @@ class CatanGame {
       largestArmyOwner: this.largestArmyOwner,
       largestArmySize: this.largestArmySize,
       winnerId: this.winnerId,
-      logs: this.logs.slice(-30),
+      logs: this.logs.slice(-35),
       validActions,
       bankRates: RESOURCES.reduce((acc, r) => {
         acc[r] = this.getBankTradeRate(viewerId, r);
@@ -1137,8 +1419,10 @@ class CatanGame {
           devCards: isSelf || isFinished ? p.devCards : null,
           knightsPlayed: p.knightsPlayed,
           roadsLeft: p.roadsLeft,
+          shipsLeft: p.shipsLeft,
           settlementsLeft: p.settlementsLeft,
           citiesLeft: p.citiesLeft,
+          discoveredIslands: p.discoveredIslands.size,
           publicVP: this.getPublicVP(p.id),
           totalVP: isSelf || isFinished ? this.getTotalVP(p.id) : null
         };
@@ -1153,7 +1437,8 @@ function resourceNameEs(r) {
     brick: 'Ladrillo',
     sheep: 'Oveja',
     wheat: 'Trigo',
-    ore: 'Piedra'
+    ore: 'Piedra',
+    gold: 'Oro'
   };
   return map[r] || r;
 }

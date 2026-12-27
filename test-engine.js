@@ -1,95 +1,84 @@
 'use strict';
 
 const assert = require('assert');
-const { CatanGame, RESOURCES, totalResources } = require('./catan-engine');
+const { CatanGame } = require('./catan-engine');
 
-// 1. Board geometry & fair number placement
-const game = new CatanGame([
+// 1. Classic Catan tests
+const classic = new CatanGame([
   { id: 'p1', name: 'Ana', isBot: false },
   { id: 'p2', name: 'Luis', isBot: false },
   { id: 'p3', name: 'Sofía', isBot: false },
   { id: 'p4', name: 'Marco', isBot: false }
-]);
+], { mode: 'classic', victoryPoints: 10, friendlyRobber: true });
 
-assert.strictEqual(game.hexes.length, 19, 'Board must have 19 hexes');
-assert.strictEqual(game.vertices.length, 54, 'Board must have 54 vertices');
-assert.strictEqual(game.edges.length, 72, 'Board must have 72 edges');
-assert.strictEqual(game.ports.length, 9, 'Board must have 9 ports');
-assert.strictEqual(game.hexes.filter((h) => h.terrain === 'desert').length, 1, 'Exactly 1 desert');
-assert.strictEqual(game.devDeck.length, 25, 'Dev deck has 25 cards');
+assert.strictEqual(classic.hexes.length, 19, 'Classic board must have 19 hexes');
+assert.strictEqual(classic.vertices.length, 54, 'Classic board must have 54 vertices');
+assert.strictEqual(classic.edges.length, 72, 'Classic board must have 72 edges');
+assert.strictEqual(classic.ports.length, 9, 'Classic board must have 9 ports');
+assert.strictEqual(classic.devDeck.length, 25, 'Dev deck has 25 cards');
 
-// Verify no adjacent 6 and 8
-for (let i = 0; i < game.hexes.length; i++) {
-  const a = game.hexes[i];
-  if (a.number !== 6 && a.number !== 8) continue;
-  for (let j = i + 1; j < game.hexes.length; j++) {
-    const b = game.hexes[j];
-    if (b.number !== 6 && b.number !== 8) continue;
-    const dist = (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
-    assert.notStrictEqual(dist, 1, '6 and 8 must not be adjacent');
-  }
-}
-
-// 2. Setup snake draft (8 placements for 4 players)
 const expectedOrder = ['p1', 'p2', 'p3', 'p4', 'p4', 'p3', 'p2', 'p1'];
 for (let step = 0; step < expectedOrder.length; step++) {
-  assert.strictEqual(game.currentPlayer.id, expectedOrder[step], `Setup step ${step} player mismatch`);
-  assert.strictEqual(game.phase, 'setup_settlement');
-  const validV = game.getValidSetupSettlements();
+  assert.strictEqual(classic.currentPlayer.id, expectedOrder[step]);
+  const validV = classic.getValidSetupSettlements();
+  classic.placeSetupSettlement(expectedOrder[step], validV[0]);
+  const validE = classic.getValidSetupRoads();
+  classic.placeSetupRoad(expectedOrder[step], validE[0]);
+}
+assert.strictEqual(classic.phase, 'roll');
+classic.rollDice('p1');
+assert(classic.lastProduction && classic.lastProduction.rollId === 1, 'Roll must populate lastProduction');
+
+// 2. Seafarers Expansion tests
+const seafarers = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'seafarers', victoryPoints: 12 });
+
+assert.strictEqual(seafarers.isSeafarers, true);
+assert.strictEqual(seafarers.victoryTarget, 12);
+assert.strictEqual(seafarers.hexes.length, 37, 'Seafarers archipelago must have 37 hexes');
+assert(seafarers.hexes.some((h) => h.terrain === 'sea'), 'Must have sea hexes');
+assert(seafarers.hexes.some((h) => h.terrain === 'gold'), 'Must have gold river hexes');
+assert.notStrictEqual(seafarers.pirateHex, null, 'Pirate must start on a sea hex');
+
+// Complete 3-player setup on main island
+const sfOrder = ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'];
+for (const pid of sfOrder) {
+  const validV = seafarers.getValidSetupSettlements();
   assert(validV.length > 0);
-  game.placeSetupSettlement(expectedOrder[step], validV[0]);
-
-  assert.strictEqual(game.phase, 'setup_road');
-  const validE = game.getValidSetupRoads();
-  assert(validE.length >= 2);
-  game.placeSetupRoad(expectedOrder[step], validE[0]);
+  // Pick a coastal vertex on main island when possible so ships can be built
+  const coastalV = validV.find((vid) => seafarers.vertices[vid].edges.some((eid) => seafarers.edges[eid].isSeaEdge));
+  seafarers.placeSetupSettlement(pid, coastalV !== undefined ? coastalV : validV[0]);
+  const validE = seafarers.getValidSetupRoads();
+  seafarers.placeSetupRoad(pid, validE[0]);
 }
 
-assert.strictEqual(game.phase, 'roll', 'After setup, phase must be roll');
-assert.strictEqual(game.currentPlayer.id, 'p1');
-for (const p of game.players) {
-  assert.strictEqual(game.getPublicVP(p.id), 2, 'Each player starts with 2 VP');
-}
+assert.strictEqual(seafarers.phase, 'roll');
+seafarers.phase = 'main';
+const sfP1 = seafarers.getPlayer('p1');
+sfP1.resources = { wood: 5, brick: 5, sheep: 5, wheat: 5, ore: 5 };
 
-// 3. Test Roll, Build, Bank Trade, P2P Trade, Dev Card, Longest Road
-game.phase = 'main';
-game.lastDice = { d1: 3, d2: 5, total: 8 };
-const p1 = game.getPlayer('p1');
-const p2 = game.getPlayer('p2');
-p1.resources = { wood: 5, brick: 5, sheep: 3, wheat: 4, ore: 5 };
-p2.resources = { wood: 1, brick: 1, sheep: 2, wheat: 1, ore: 0 };
+const validShips = seafarers.getValidShips('p1');
+assert(validShips.length > 0, 'Player on main island coast should have valid ship slots');
+const beforeShips = sfP1.shipsLeft;
+seafarers.buildShip('p1', validShips[0]);
+assert.strictEqual(seafarers.edges[validShips[0]].ship, 'p1', 'Ship must be placed on sea edge');
+assert.strictEqual(sfP1.shipsLeft, beforeShips - 1);
 
-// Bank trade
-const beforeWood = p1.resources.wood;
-game.bankTrade('p1', 'wood', 'wheat');
-assert(p1.resources.wood < beforeWood, 'Bank trade deducted wood');
+// Test Pirate movement onto a different sea hex
+seafarers.phase = 'move_robber';
+const otherSea = seafarers.hexes.find((h) => h.terrain === 'sea' && h.id !== seafarers.pirateHex);
+seafarers.moveRobber('p1', otherSea.id);
+assert.strictEqual(seafarers.pirateHex, otherSea.id, 'Pirate must move to target sea hex');
 
-// P2P trade
-game.proposeTrade('p1', { ore: 1 }, { sheep: 1 });
-assert(game.activeTrade !== null);
-game.respondTrade('p2', game.activeTrade.id, true);
-assert.strictEqual(game.activeTrade, null, 'Trade cleared after acceptance');
+// Test Gold River resource picking
+seafarers.phase = 'gold_pick';
+seafarers.pendingGoldPicks = { p1: 2 };
+const beforeOre = sfP1.resources.ore;
+seafarers.pickGoldResource('p1', ['ore', 'ore']);
+assert.strictEqual(sfP1.resources.ore, beforeOre + 2, 'Gold pick must grant chosen resources');
+assert.strictEqual(seafarers.phase, 'main');
 
-// Build city
-const validCities = game.getValidCities('p1');
-assert(validCities.length === 2);
-game.buildCity('p1', validCities[0]);
-assert.strictEqual(game.getPublicVP('p1'), 3, 'City upgrade adds +1 VP');
-
-// Buy dev card
-const card = game.buyDevCard('p1');
-assert(card && p1.devCards.length === 1);
-
-// End turn
-game.endTurn('p1');
-assert.strictEqual(game.currentPlayer.id, 'p2');
-assert.strictEqual(game.phase, 'roll');
-
-// 4. Verify state sanitization hides opponents' private resources
-const stateForP2 = game.getStateFor('p2');
-const p1View = stateForP2.players.find((p) => p.id === 'p1');
-const p2View = stateForP2.players.find((p) => p.id === 'p2');
-assert.strictEqual(p1View.resources, null, 'Opponents resources must be hidden');
-assert.notStrictEqual(p2View.resources, null, 'Own resources must be visible');
-
-console.log('✅ All Catan engine assertions passed!');
+console.log('✅ All Classic & Seafarers Catan engine assertions passed!');

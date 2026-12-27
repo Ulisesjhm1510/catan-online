@@ -23,8 +23,19 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', rooms: rooms.size });
 });
 
-// Room storage: code -> Room
 const rooms = new Map();
+
+function defaultSettings() {
+  return {
+    mode: 'classic', // 'classic' | 'seafarers'
+    victoryPoints: 10,
+    timersEnabled: true,
+    diceSeconds: 5,
+    turnSeconds: 90,
+    friendlyRobber: false,
+    botDelayMs: 2000
+  };
+}
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -48,7 +59,35 @@ function sendJson(ws, payload) {
   }
 }
 
+function syncRoomTimers(room) {
+  const g = room.game;
+  if (!g || g.phase === 'finished' || !room.settings.timersEnabled) {
+    room.turnDeadline = null;
+    room.diceDeadline = null;
+    return;
+  }
+
+  const turnKey = `${g.turnNumber}:${g.setupStep}:${g.currentPlayer.id}`;
+  if (room.lastTurnKey !== turnKey) {
+    room.lastTurnKey = turnKey;
+    room.botOfferedTradeThisTurn = false;
+    room.turnDeadline = g.currentPlayer.isBot
+      ? null
+      : Date.now() + room.settings.turnSeconds * 1000;
+  }
+
+  if (g.phase === 'roll' && !g.currentPlayer.isBot) {
+    if (!room.diceDeadline) {
+      room.diceDeadline = Date.now() + room.settings.diceSeconds * 1000;
+    }
+  } else {
+    room.diceDeadline = null;
+  }
+}
+
 function broadcastRoom(room) {
+  syncRoomTimers(room);
+
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -58,27 +97,185 @@ function broadcastRoom(room) {
     color: PLAYER_COLORS[idx]
   }));
 
+  const now = Date.now();
+  const timersPayload = {
+    enabled: Boolean(room.settings.timersEnabled),
+    diceDeadline: room.diceDeadline,
+    turnDeadline: room.turnDeadline,
+    diceSeconds: room.settings.diceSeconds,
+    turnSeconds: room.settings.turnSeconds,
+    serverNow: now
+  };
+
   for (const p of room.players) {
     if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
-    const payload = {
+    sendJson(p.ws, {
       type: 'state',
       room: {
         code: room.code,
         hostId: room.hostId,
         started: Boolean(room.game),
+        settings: room.settings,
         players: lobbyPlayers,
         chat: room.chat.slice(-40)
       },
+      timers: timersPayload,
       youId: p.id,
       game: room.game ? room.game.getStateFor(p.id) : null
-    };
-    sendJson(p.ws, payload);
+    });
   }
 
   scheduleBotTurn(room);
 }
 
-// --- Smart Bot AI for optional solo/fill play ---
+// --- Auto-Resolution Helpers for Turn / Dice Timeouts ---
+
+function autoResolveDiscard(game, playerId) {
+  const pl = game.getPlayer(playerId);
+  let need = game.pendingDiscards[playerId];
+  const toDiscard = { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
+  while (need > 0) {
+    const sorted = [...RESOURCES].sort((a, b) => (pl.resources[b] - toDiscard[b]) - (pl.resources[a] - toDiscard[a]));
+    toDiscard[sorted[0]]++;
+    need--;
+  }
+  game.discardResources(playerId, toDiscard);
+}
+
+function autoResolveGoldPick(game, playerId) {
+  const pl = game.getPlayer(playerId);
+  const need = game.pendingGoldPicks[playerId];
+  const picks = [];
+  for (let i = 0; i < need; i++) {
+    const sorted = [...RESOURCES].sort((a, b) => pl.resources[a] - pl.resources[b]);
+    picks.push(sorted[0]);
+  }
+  game.pickGoldResource(playerId, picks);
+}
+
+function pickBestRobberHex(game, moverId) {
+  const candidates = game.hexes
+    .filter((h) => {
+      if (h.terrain === 'sea') {
+        if (!game.isSeafarers || h.id === game.pirateHex) return false;
+        return true;
+      }
+      if (h.id === game.robberHex) return false;
+      if (game.friendlyRobber) {
+        const opps = new Set();
+        for (const vid of h.vertices) {
+          const b = game.vertices[vid].building;
+          if (b && b.playerId !== moverId) opps.add(b.playerId);
+        }
+        if (opps.size > 0 && [...opps].every((oid) => game.getPublicVP(oid) <= 2)) return false;
+      }
+      return true;
+    })
+    .map((h) => {
+      let score = pipScore(h.number);
+      let oppCount = 0;
+      let ownCount = 0;
+      if (h.terrain === 'sea') {
+        for (const eid of h.edges) {
+          const s = game.edges[eid].ship;
+          if (!s) continue;
+          if (s === moverId) ownCount++;
+          else oppCount++;
+        }
+      } else {
+        for (const vid of h.vertices) {
+          const b = game.vertices[vid].building;
+          if (!b) continue;
+          if (b.playerId === moverId) ownCount++;
+          else oppCount++;
+        }
+      }
+      return { id: h.id, rank: oppCount * 10 + score - ownCount * 15 };
+    })
+    .sort((a, b) => b.rank - a.rank);
+  return candidates.length > 0 ? candidates[0].id : game.hexes.find((h) => h.id !== game.robberHex && h.terrain !== 'sea').id;
+}
+
+function handleTimeoutTick() {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    const g = room.game;
+    if (!g || g.phase === 'finished' || !room.settings.timersEnabled) continue;
+
+    // 1. 5-second dice timeout
+    if (room.diceDeadline && now >= room.diceDeadline && g.phase === 'roll' && !g.currentPlayer.isBot) {
+      room.diceDeadline = null;
+      try {
+        g.addLog(`⏱️ Tiempo de dados agotado para ${g.currentPlayer.name} — tirada automática.`, 'dice');
+        g.rollDice(g.currentPlayer.id);
+        broadcastRoom(room);
+      } catch (_e) { /* ignore */ }
+      continue;
+    }
+
+    // 2. 90-second turn timeout
+    if (room.turnDeadline && now >= room.turnDeadline && !g.currentPlayer.isBot) {
+      const pid = g.currentPlayer.id;
+      try {
+        g.addLog(`⏱️ Tiempo de turno agotado para ${g.currentPlayer.name}.`, 'turn');
+        if (g.phase === 'setup_settlement') {
+          const valid = g.getValidSetupSettlements();
+          if (valid.length) g.placeSetupSettlement(pid, valid[0]);
+          const validR = g.getValidSetupRoads();
+          if (g.phase === 'setup_road' && validR.length) g.placeSetupRoad(pid, validR[0]);
+        } else if (g.phase === 'setup_road') {
+          const validR = g.getValidSetupRoads();
+          if (validR.length) g.placeSetupRoad(pid, validR[0]);
+        } else if (g.phase === 'roll') {
+          g.rollDice(pid);
+          if (g.phase === 'main') g.endTurn(pid);
+        } else if (g.phase === 'discard') {
+          for (const dPid of Object.keys(g.pendingDiscards)) {
+            autoResolveDiscard(g, dPid);
+          }
+          if (g.phase === 'move_robber') {
+            g.moveRobber(pid, pickBestRobberHex(g, pid));
+          }
+          if (g.phase === 'steal' && g.stealCandidates.length) {
+            g.stealFrom(pid, g.stealCandidates[0]);
+          }
+          if (g.phase === 'main') g.endTurn(pid);
+        } else if (g.phase === 'gold_pick') {
+          for (const gPid of Object.keys(g.pendingGoldPicks)) {
+            autoResolveGoldPick(g, gPid);
+          }
+          if (g.phase === 'main') g.endTurn(pid);
+        } else if (g.phase === 'move_robber') {
+          g.moveRobber(pid, pickBestRobberHex(g, pid));
+          if (g.phase === 'steal' && g.stealCandidates.length) g.stealFrom(pid, g.stealCandidates[0]);
+          if (g.phase === 'main') g.endTurn(pid);
+        } else if (g.phase === 'steal') {
+          if (g.stealCandidates.length) g.stealFrom(pid, g.stealCandidates[0]);
+          if (g.phase === 'main') g.endTurn(pid);
+        } else if (g.phase === 'road_building') {
+          while (g.phase === 'road_building') {
+            const vr = g.getValidRoads(pid);
+            const vs = g.getValidShips(pid);
+            if (vr.length) g.buildRoad(pid, vr[0]);
+            else if (vs.length) g.buildShip(pid, vs[0]);
+            else {
+              g.roadBuildingRemaining = 0;
+              g.phase = 'main';
+            }
+          }
+          if (g.phase === 'main') g.endTurn(pid);
+        } else if (g.phase === 'main') {
+          g.endTurn(pid);
+        }
+        broadcastRoom(room);
+      } catch (_e) { /* ignore */ }
+    }
+  }
+}
+
+setInterval(handleTimeoutTick, 1000);
+
+// --- Smart, Naturally-Paced Bot AI (with Player-to-Player Trade Offers) ---
 
 function scheduleBotTurn(room) {
   if (!room.game || room.game.phase === 'finished') return;
@@ -88,8 +285,9 @@ function scheduleBotTurn(room) {
   }
 
   const game = room.game;
+  const delay = Math.max(900, Number(room.settings.botDelayMs) || 2000);
 
-  // Check if any bot needs to discard
+  // 1. Bot discard
   if (game.phase === 'discard') {
     const botId = Object.keys(game.pendingDiscards).find((pid) => {
       const pl = game.getPlayer(pid);
@@ -98,24 +296,32 @@ function scheduleBotTurn(room) {
     if (botId) {
       room.botTimer = setTimeout(() => {
         try {
-          const pl = game.getPlayer(botId);
-          let need = game.pendingDiscards[botId];
-          const toDiscard = { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
-          // Discard from most abundant resources
-          while (need > 0) {
-            const sorted = [...RESOURCES].sort((a, b) => (pl.resources[b] - toDiscard[b]) - (pl.resources[a] - toDiscard[a]));
-            toDiscard[sorted[0]]++;
-            need--;
-          }
-          game.discardResources(botId, toDiscard);
+          autoResolveDiscard(game, botId);
           broadcastRoom(room);
         } catch (_err) { /* ignore */ }
-      }, 650);
+      }, Math.round(delay * 0.7));
       return;
     }
   }
 
-  // Auto-respond to human trade offers if bot has pending response
+  // 2. Bot Gold River pick (Seafarers)
+  if (game.phase === 'gold_pick') {
+    const botId = Object.keys(game.pendingGoldPicks).find((pid) => {
+      const pl = game.getPlayer(pid);
+      return pl && pl.isBot;
+    });
+    if (botId) {
+      room.botTimer = setTimeout(() => {
+        try {
+          autoResolveGoldPick(game, botId);
+          broadcastRoom(room);
+        } catch (_err) { /* ignore */ }
+      }, Math.round(delay * 0.7));
+      return;
+    }
+  }
+
+  // 3. Bot responding to someone else's trade offer
   if (game.activeTrade) {
     const pendingBotId = Object.keys(game.activeTrade.responses).find((pid) => {
       const pl = game.getPlayer(pid);
@@ -128,12 +334,27 @@ function scheduleBotTurn(room) {
           const bot = game.getPlayer(pendingBotId);
           const giveTotal = RESOURCES.reduce((s, r) => s + game.activeTrade.give[r], 0);
           const wantTotal = RESOURCES.reduce((s, r) => s + game.activeTrade.want[r], 0);
-          // Accept if bot has resources and gets at least as many cards as it gives
           const accept = hasResources(bot.resources, game.activeTrade.want) && giveTotal >= wantTotal;
           game.respondTrade(pendingBotId, game.activeTrade.id, accept);
           broadcastRoom(room);
         } catch (_err) { /* ignore */ }
-      }, 900);
+      }, Math.round(delay * 0.8));
+      return;
+    }
+
+    // If the active trade was proposed BY the current bot, give human players 6.5s to accept/decline
+    if (game.activeTrade.fromId === game.currentPlayer.id && game.currentPlayer.isBot) {
+      const elapsed = Date.now() - (game.activeTrade.createdAt || Date.now());
+      const waitLeft = Math.max(500, 6500 - elapsed);
+      room.botTimer = setTimeout(() => {
+        try {
+          if (game.activeTrade && game.activeTrade.fromId === game.currentPlayer.id) {
+            game.addLog(`${game.currentPlayer.name} retiró su oferta de intercambio.`, 'trade');
+            game.cancelTrade(game.currentPlayer.id);
+            broadcastRoom(room);
+          }
+        } catch (_err) { /* ignore */ }
+      }, waitLeft);
       return;
     }
   }
@@ -146,7 +367,6 @@ function scheduleBotTurn(room) {
       executeBotStep(room, current.id);
       broadcastRoom(room);
     } catch (_err) {
-      // Fallback: try to end turn so bot never stalls
       try {
         if (game.phase === 'main') {
           game.endTurn(current.id);
@@ -154,7 +374,7 @@ function scheduleBotTurn(room) {
         }
       } catch (_e) { /* ignore */ }
     }
-  }, 750);
+  }, delay);
 }
 
 function pipScore(num) {
@@ -168,7 +388,6 @@ function executeBotStep(room, botId) {
 
   if (game.phase === 'setup_settlement') {
     const valid = game.getValidSetupSettlements();
-    // Pick vertex with highest total pip score
     valid.sort((a, b) => {
       const sa = game.vertices[a].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
       const sb = game.vertices[b].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
@@ -190,23 +409,7 @@ function executeBotStep(room, botId) {
   }
 
   if (game.phase === 'move_robber') {
-    // Pick hex with highest pip score that has opponent buildings and not bot's own
-    const candidates = game.hexes
-      .filter((h) => h.id !== game.robberHex)
-      .map((h) => {
-        let score = pipScore(h.number);
-        let oppCount = 0;
-        let ownCount = 0;
-        for (const vid of h.vertices) {
-          const b = game.vertices[vid].building;
-          if (!b) continue;
-          if (b.playerId === botId) ownCount++;
-          else oppCount++;
-        }
-        return { id: h.id, rank: oppCount * 10 + score - ownCount * 15 };
-      })
-      .sort((a, b) => b.rank - a.rank);
-    game.moveRobber(botId, candidates[0].id);
+    game.moveRobber(botId, pickBestRobberHex(game, botId));
     return;
   }
 
@@ -216,15 +419,15 @@ function executeBotStep(room, botId) {
   }
 
   if (game.phase === 'road_building') {
-    const valid = game.getValidRoads(botId);
-    if (valid.length > 0) {
-      game.buildRoad(botId, valid[0]);
-    }
+    const vr = game.getValidRoads(botId);
+    const vs = game.getValidShips(botId);
+    if (vr.length > 0) game.buildRoad(botId, vr[0]);
+    else if (vs.length > 0) game.buildShip(botId, vs[0]);
     return;
   }
 
   if (game.phase === 'main') {
-    // 1. Upgrade city if possible
+    // 1. Upgrade city
     if (hasResources(bot.resources, BUILD_COSTS.city)) {
       const cities = game.getValidCities(botId);
       if (cities.length > 0) {
@@ -232,7 +435,7 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 2. Build settlement if possible
+    // 2. Build settlement
     if (hasResources(bot.resources, BUILD_COSTS.settlement)) {
       const settlements = game.getValidSettlements(botId);
       if (settlements.length > 0) {
@@ -240,7 +443,15 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 3. Build road if possible and we have room
+    // 3. In Seafarers, build a ship to explore islands if possible
+    if (game.isSeafarers && hasResources(bot.resources, BUILD_COSTS.ship)) {
+      const ships = game.getValidShips(botId);
+      if (ships.length > 0 && bot.shipsLeft > 5 && Math.random() < 0.65) {
+        game.buildShip(botId, ships[Math.floor(Math.random() * ships.length)]);
+        return;
+      }
+    }
+    // 4. Build road
     if (hasResources(bot.resources, BUILD_COSTS.road)) {
       const roads = game.getValidRoads(botId);
       if (roads.length > 0 && bot.roadsLeft > 4) {
@@ -248,19 +459,30 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 4. Buy dev card if possible
+    // 5. Propose a player-to-player trade to humans!
+    const hasHumans = game.players.some((p) => !p.isBot && p.id !== botId);
+    if (hasHumans && !room.botOfferedTradeThisTurn && !game.activeTrade) {
+      const surplus = RESOURCES.find((r) => bot.resources[r] >= 2);
+      const needed = RESOURCES.find((r) => bot.resources[r] === 0 && r !== surplus);
+      if (surplus && needed) {
+        room.botOfferedTradeThisTurn = true;
+        game.proposeTrade(botId, { [surplus]: 1 }, { [needed]: 1 });
+        return;
+      }
+    }
+    // 6. Buy dev card
     if (hasResources(bot.resources, BUILD_COSTS.devCard) && game.devDeck.length > 0) {
       game.buyDevCard(botId);
       return;
     }
-    // 5. Bank trade if holding >= 4 of one resource and 0 of another
+    // 7. Bank trade
     const abundant = RESOURCES.find((r) => bot.resources[r] >= game.getBankTradeRate(botId, r));
     const scarce = RESOURCES.find((r) => bot.resources[r] === 0 && r !== abundant);
     if (abundant && scarce) {
       game.bankTrade(botId, abundant, scarce);
       return;
     }
-    // 6. Play knight if holding one from previous turn
+    // 8. Play knight if holding one
     if (!game.playedDevCardThisTurn) {
       const knight = bot.devCards.find((c) => c.type === 'knight' && c.boughtTurn < game.turnNumber);
       if (knight) {
@@ -268,7 +490,7 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 7. End turn
+    // 9. End turn
     game.endTurn(botId);
   }
 }
@@ -303,9 +525,14 @@ wss.on('connection', (ws) => {
             code,
             hostId: player.id,
             players: [player],
+            settings: defaultSettings(),
             game: null,
             chat: [],
             botTimer: null,
+            turnDeadline: null,
+            diceDeadline: null,
+            lastTurnKey: null,
+            botOfferedTradeThisTurn: false,
             createdAt: Date.now()
           };
           rooms.set(code, room);
@@ -323,7 +550,6 @@ wss.on('connection', (ws) => {
           const room = rooms.get(code);
           if (!room) throw new Error(`No existe la sala "${code}".`);
 
-          // Reconnect via token
           if (token) {
             const existing = room.players.find((p) => p.token === token && !p.isBot);
             if (existing) {
@@ -351,6 +577,34 @@ wss.on('connection', (ws) => {
           currentPlayer = player;
           sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
           broadcastRoom(room);
+          break;
+        }
+
+        case 'update_settings': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede cambiar las reglas.');
+          if (currentRoom.game) throw new Error('No puedes cambiar reglas con la partida iniciada.');
+
+          const s = msg.settings || {};
+          if (s.mode === 'classic' || s.mode === 'seafarers') {
+            if (s.mode !== currentRoom.settings.mode && s.victoryPoints === undefined) {
+              currentRoom.settings.victoryPoints = s.mode === 'seafarers' ? 12 : 10;
+            }
+            currentRoom.settings.mode = s.mode;
+          }
+          if ([8, 10, 12, 14].includes(Number(s.victoryPoints))) {
+            currentRoom.settings.victoryPoints = Number(s.victoryPoints);
+          }
+          if (typeof s.timersEnabled === 'boolean') {
+            currentRoom.settings.timersEnabled = s.timersEnabled;
+          }
+          if (typeof s.friendlyRobber === 'boolean') {
+            currentRoom.settings.friendlyRobber = s.friendlyRobber;
+          }
+          if ([1200, 2000, 2800].includes(Number(s.botDelayMs))) {
+            currentRoom.settings.botDelayMs = Number(s.botDelayMs);
+          }
+          broadcastRoom(currentRoom);
           break;
         }
 
@@ -392,8 +646,10 @@ wss.on('connection', (ws) => {
           if (currentRoom.players.length < 3 || currentRoom.players.length > 4) {
             throw new Error('Se necesitan 3 o 4 jugadores para empezar.');
           }
+          currentRoom.lastTurnKey = null;
           currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }))
+            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot })),
+            currentRoom.settings
           );
           broadcastRoom(currentRoom);
           break;
@@ -402,8 +658,10 @@ wss.on('connection', (ws) => {
         case 'restart_game': {
           if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede reiniciar.');
+          currentRoom.lastTurnKey = null;
           currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }))
+            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot })),
+            currentRoom.settings
           );
           broadcastRoom(currentRoom);
           break;
@@ -425,7 +683,6 @@ wss.on('connection', (ws) => {
           break;
         }
 
-        // --- Game Actions ---
         case 'action': {
           if (!currentRoom || !currentRoom.game || !currentPlayer) {
             throw new Error('No hay partida activa.');
@@ -443,6 +700,9 @@ wss.on('connection', (ws) => {
             case 'roll_dice':
               g.rollDice(pid);
               break;
+            case 'pick_gold':
+              g.pickGoldResource(pid, msg.resources || []);
+              break;
             case 'discard':
               g.discardResources(pid, msg.cards || {});
               break;
@@ -454,6 +714,9 @@ wss.on('connection', (ws) => {
               break;
             case 'build_road':
               g.buildRoad(pid, Number(msg.edgeId));
+              break;
+            case 'build_ship':
+              g.buildShip(pid, Number(msg.edgeId));
               break;
             case 'build_settlement':
               g.buildSettlement(pid, Number(msg.vertexId));
@@ -499,15 +762,12 @@ wss.on('connection', (ws) => {
 
   ws.on('close', () => {
     if (currentRoom && currentPlayer) {
-      if (currentPlayer.ws === ws) {
-        currentPlayer.ws = null;
-      }
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
       broadcastRoom(currentRoom);
     }
   });
 });
 
-// Clean up stale empty rooms older than 4 hours
 setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms.entries()) {

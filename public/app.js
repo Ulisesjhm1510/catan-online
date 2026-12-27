@@ -4,102 +4,115 @@
   const RESOURCES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
   const RES_META = {
     wood: {
-      label: 'Madera',
-      icon: '🌲',
-      grad: 'url(#terr-wood)',
-      badgeBg: '#166534',
-      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <polygon points="16,3 25,16 19,16 26,25 6,25 13,16 7,16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
-        <rect x="14" y="25" width="4" height="4" fill="#92400e"/>
-      </svg>`
+      label: 'Madera', icon: '🌲', grad: 'url(#terr-wood)', badgeBg: '#166534',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="16,3 25,16 19,16 26,25 6,25 13,16 7,16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/><rect x="14" y="25" width="4" height="4" fill="#92400e"/></svg>`
     },
     brick: {
-      label: 'Ladrillo',
-      icon: '🧱',
-      grad: 'url(#terr-brick)',
-      badgeBg: '#9a3412',
-      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <rect x="4" y="8" width="11" height="6" rx="1" fill="#fb923c" stroke="#7c2d12" stroke-width="1.3"/>
-        <rect x="17" y="8" width="11" height="6" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/>
-        <rect x="9" y="16" width="14" height="6" rx="1" fill="#f97316" stroke="#7c2d12" stroke-width="1.3"/>
-        <rect x="4" y="22" width="10" height="5" rx="1" fill="#c2410c" stroke="#7c2d12" stroke-width="1.3"/>
-        <rect x="16" y="22" width="12" height="5" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/>
-      </svg>`
+      label: 'Ladrillo', icon: '🧱', grad: 'url(#terr-brick)', badgeBg: '#9a3412',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="4" y="8" width="11" height="6" rx="1" fill="#fb923c" stroke="#7c2d12" stroke-width="1.3"/><rect x="17" y="8" width="11" height="6" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/><rect x="9" y="16" width="14" height="6" rx="1" fill="#f97316" stroke="#7c2d12" stroke-width="1.3"/><rect x="4" y="22" width="10" height="5" rx="1" fill="#c2410c" stroke="#7c2d12" stroke-width="1.3"/><rect x="16" y="22" width="12" height="5" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/></svg>`
     },
     sheep: {
-      label: 'Oveja',
-      icon: '🐑',
-      grad: 'url(#terr-sheep)',
-      badgeBg: '#4d7c0f',
-      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <circle cx="13" cy="17" r="6" fill="#f8fafc"/>
-        <circle cx="19" cy="16" r="6" fill="#f8fafc"/>
-        <circle cx="16" cy="12" r="5" fill="#f8fafc"/>
-        <circle cx="24" cy="15" r="3.5" fill="#334155"/>
-        <line x1="11" y1="22" x2="11" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
-        <line x1="20" y1="22" x2="20" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
-      </svg>`
+      label: 'Oveja', icon: '🐑', grad: 'url(#terr-sheep)', badgeBg: '#4d7c0f',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="13" cy="17" r="6" fill="#f8fafc"/><circle cx="19" cy="16" r="6" fill="#f8fafc"/><circle cx="16" cy="12" r="5" fill="#f8fafc"/><circle cx="24" cy="15" r="3.5" fill="#334155"/><line x1="11" y1="22" x2="11" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/><line x1="20" y1="22" x2="20" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/></svg>`
     },
     wheat: {
-      label: 'Trigo',
-      icon: '🌾',
-      grad: 'url(#terr-wheat)',
-      badgeBg: '#a16207',
-      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <path d="M16 28 L16 6" stroke="#fef9c3" stroke-width="2" stroke-linecap="round"/>
-        <ellipse cx="12" cy="11" rx="3.5" ry="2" transform="rotate(-35 12 11)" fill="#fef08a"/>
-        <ellipse cx="20" cy="11" rx="3.5" ry="2" transform="rotate(35 20 11)" fill="#fef08a"/>
-        <ellipse cx="12" cy="17" rx="3.8" ry="2.1" transform="rotate(-35 12 17)" fill="#fde047"/>
-        <ellipse cx="20" cy="17" rx="3.8" ry="2.1" transform="rotate(35 20 17)" fill="#fde047"/>
-        <ellipse cx="16" cy="7" rx="2.3" ry="3.5" fill="#fef9c3"/>
-      </svg>`
+      label: 'Trigo', icon: '🌾', grad: 'url(#terr-wheat)', badgeBg: '#a16207',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 28 L16 6" stroke="#fef9c3" stroke-width="2" stroke-linecap="round"/><ellipse cx="12" cy="11" rx="3.5" ry="2" transform="rotate(-35 12 11)" fill="#fef08a"/><ellipse cx="20" cy="11" rx="3.5" ry="2" transform="rotate(35 20 11)" fill="#fef08a"/><ellipse cx="12" cy="17" rx="3.8" ry="2.1" transform="rotate(-35 12 17)" fill="#fde047"/><ellipse cx="20" cy="17" rx="3.8" ry="2.1" transform="rotate(35 20 17)" fill="#fde047"/><ellipse cx="16" cy="7" rx="2.3" ry="3.5" fill="#fef9c3"/></svg>`
     },
     ore: {
-      label: 'Piedra',
-      icon: '⛰️',
-      grad: 'url(#terr-ore)',
-      badgeBg: '#475569',
-      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <polygon points="4,26 14,7 22,26" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/>
-        <polygon points="15,26 22,12 29,26" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.4"/>
-        <polygon points="14,7 17,13 14,12 11,13" fill="#f8fafc"/>
-      </svg>`
+      label: 'Piedra', icon: '⛰️', grad: 'url(#terr-ore)', badgeBg: '#475569',
+      svg: `<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><polygon points="4,26 14,7 22,26" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/><polygon points="15,26 22,12 29,26" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.4"/><polygon points="14,7 17,13 14,12 11,13" fill="#f8fafc"/></svg>`
     },
-    desert: { label: 'Desierto', icon: '🏜️', grad: 'url(#terr-desert)', badgeBg: '#b45309' }
+    desert: { label: 'Desierto', icon: '🏜️', grad: 'url(#terr-desert)', badgeBg: '#b45309' },
+    gold: { label: 'Oro', icon: '✨', grad: 'url(#terr-gold)', badgeBg: '#b45309' },
+    sea: { label: 'Mar', icon: '🌊', grad: 'url(#terr-sea)', badgeBg: '#0369a1' }
   };
 
   const DEV_META = {
-    knight: { name: 'Caballero ⚔️', desc: 'Mueve al ladrón y roba 1 carta. Cuenta para Ejército Más Grande.' },
+    knight: { name: 'Caballero ⚔️', desc: 'Mueve al ladrón (o pirata) y roba 1 carta. Cuenta para Ejército Más Grande.' },
     vp: { name: 'Punto de Victoria ⭐', desc: '+1 PV secreto (se cuenta automáticamente).' },
-    road_building: { name: 'Construcción de Caminos 🛣️', desc: 'Construye 2 caminos gratis inmediatamente.' },
+    road_building: { name: 'Construcción de Caminos 🛣️', desc: 'Construye 2 caminos (o barcos en Navegantes) gratis inmediatamente.' },
     year_of_plenty: { name: 'Año de la Abundancia 🌾', desc: 'Toma 2 recursos cualesquiera de la banca.' },
     monopoly: { name: 'Monopolio 💰', desc: 'Elige un recurso y toma todas las cartas de ese tipo de los demás.' }
   };
 
   const BUILD_COSTS = {
     road: { wood: 1, brick: 1 },
+    ship: { wood: 1, sheep: 1 },
     settlement: { wood: 1, brick: 1, sheep: 1, wheat: 1 },
     city: { wheat: 2, ore: 3 },
     devCard: { sheep: 1, wheat: 1, ore: 1 }
   };
 
+  const TUTORIALS = {
+    classic: [
+      {
+        title: '1. La Isla y tus Recursos 🏝️',
+        body: 'Cada hexágono produce un recurso distinto (Madera, Ladrillo, Oveja, Trigo o Piedra) cuando los dados coinciden con su número. Los números 6 y 8 en rojo son los más frecuentes.'
+      },
+      {
+        title: '2. Colocación Inicial (Serpiente) 🏠',
+        body: 'Al empezar, cada jugador coloca 2 poblados y 2 caminos en orden ida y vuelta. Tu segundo poblado te regala 1 recurso de cada hexágono adyacente para arrancar.'
+      },
+      {
+        title: '3. Tu Turno y Temporizadores ⏱️',
+        body: 'Tienes 5 segundos para tocar los dados animados (o se tiran solos) y 1:30 por turno completo. Si sale 7, quienes tengan más de 7 cartas descartan la mitad y mueves al Ladrón para bloquear un hexágono y robar 1 carta.'
+      },
+      {
+        title: '4. Construir y Comerciar 🤝',
+        body: 'Usa tus mazos de recursos para construir Caminos, Poblados (respetando la distancia de 2 vértices), Ciudades (producen x2) o Cartas de Desarrollo. Puedes negociar con otros jugadores, con los Bots o usar tus Puertos (3:1 / 2:1).'
+      },
+      {
+        title: '5. ¡Alcanza la Meta de Victoria! 🏆',
+        body: 'Cada Poblado da 1 PV, cada Ciudad 2 PV, el Camino Más Largo (≥5) da +2 PV y el Ejército Más Grande (≥3 caballeros) da +2 PV. ¡El primero en llegar a la meta (10 PV por defecto) gana!'
+      }
+    ],
+    seafarers: [
+      {
+        title: '1. El Archipiélago de Navegantes ⛵',
+        body: 'Todos comienzan en la Isla Principal, pero alrededor del mar hay islas exteriores ricas en recursos y oro. ¡Deberás construir flotas para cruzar el océano!'
+      },
+      {
+        title: '2. Barcos y Rutas Marítimas 🌊',
+        body: 'Un Barco cuesta 1 Madera + 1 Oveja y se coloca en las aristas de mar conectadas a tus poblados costeros u otros barcos. Tus caminos y barcos conectados suman para la Ruta Comercial Más Larga (+2 PV).'
+      },
+      {
+        title: '3. Los Ríos de Oro ✨',
+        body: 'Las islas exteriores esconden hexágonos dorados de Río de Oro. Cuando sale su número, ¡puedes elegir libremente el recurso que quieras (2 si tienes ciudad)!'
+      },
+      {
+        title: '4. El Pirata y el Ladrón ☠️',
+        body: 'Al sacar 7 o jugar un Caballero, tú decides: toca una casilla de tierra para mover al Ladrón, o toca una casilla de mar para mover al Pirata, bloquear barcos nuevos ahí y robar a un capitán rival.'
+      },
+      {
+        title: '5. Bono de Descubrimiento (+1 PV) 🏆',
+        body: 'La primera vez que fundes un poblado en cada isla exterior recibes +1 PV de Descubrimiento automáticamente. La meta estándar de Navegantes es de 12 PV.'
+      }
+    ]
+  };
+
   let ws = null;
-  let state = { room: null, youId: null, game: null };
-  let buildMode = null;
+  let state = { room: null, youId: null, game: null, timers: null };
+  let serverClockOffset = 0;
+  let buildMode = null; // null | 'road' | 'ship' | 'settlement' | 'city'
   let toastTimer = null;
   let victoryShownForTurn = null;
 
-  // Animation state
+  // Animation & Tutorial state
   let lastAnimatedRollId = 0;
   let activeHighlightHexIds = new Set();
   let activeGainEvents = [];
-  let recentMyGains = {}; // resource -> amount
+  let recentMyGains = {};
   let productionTimer = null;
   let lastSeenChatCount = 0;
+  let diceBtnRollInterval = null;
+  let activeTutMode = 'classic';
+  let activeTutStep = 0;
 
   let p2pGive = emptyRes();
   let p2pWant = emptyRes();
   let discardSelection = emptyRes();
+  let goldPicks = [];
 
   function emptyRes() {
     return { wood: 0, brick: 0, sheep: 0, wheat: 0, ore: 0 };
@@ -129,7 +142,7 @@
     }
   }
 
-  for (const id of ['discard-dialog', 'steal-dialog']) {
+  for (const id of ['discard-dialog', 'steal-dialog', 'gold-dialog']) {
     $(id).addEventListener('cancel', (e) => e.preventDefault());
   }
 
@@ -140,7 +153,7 @@
     });
   });
 
-  // Mobile Drawer Controls
+  // Mobile Drawer
   function openDrawer() {
     $('right-drawer').classList.add('drawer-open');
     $('drawer-backdrop').classList.remove('hidden');
@@ -173,6 +186,44 @@
   function clearLobbyError() {
     $('lobby-error').classList.add('hidden');
   }
+
+  // --- Interactive Tutorials ---
+
+  function openTutorial(mode = 'classic') {
+    activeTutMode = mode === 'seafarers' ? 'seafarers' : 'classic';
+    activeTutStep = 0;
+    renderTutorial();
+    $('rules-dialog').showModal();
+  }
+
+  function renderTutorial() {
+    const steps = TUTORIALS[activeTutMode];
+    const step = steps[activeTutStep];
+    $('tut-tab-classic').classList.toggle('active', activeTutMode === 'classic');
+    $('tut-tab-seafarers').classList.toggle('active', activeTutMode === 'seafarers');
+
+    $('tutorial-card').innerHTML = `
+      <div class="tutorial-step-head">${step.title}</div>
+      <p class="tutorial-step-body">${step.body}</p>
+    `;
+
+    $('tutorial-dots').innerHTML = steps
+      .map((_, i) => `<span class="tut-dot ${i === activeTutStep ? 'active' : ''}"></span>`)
+      .join('');
+
+    $('btn-tut-prev').disabled = activeTutStep === 0;
+    $('btn-tut-next').disabled = activeTutStep === steps.length - 1;
+  }
+
+  $('tut-tab-classic').addEventListener('click', () => { activeTutMode = 'classic'; activeTutStep = 0; renderTutorial(); });
+  $('tut-tab-seafarers').addEventListener('click', () => { activeTutMode = 'seafarers'; activeTutStep = 0; renderTutorial(); });
+  $('btn-tut-prev').addEventListener('click', () => { if (activeTutStep > 0) { activeTutStep--; renderTutorial(); } });
+  $('btn-tut-next').addEventListener('click', () => { if (activeTutStep < TUTORIALS[activeTutMode].length - 1) { activeTutStep++; renderTutorial(); } });
+
+  $('btn-lobby-tut-classic').addEventListener('click', () => openTutorial('classic'));
+  $('btn-lobby-tut-seafarers').addEventListener('click', () => openTutorial('seafarers'));
+  $('btn-settings-tutorial').addEventListener('click', () => openTutorial(state.room?.settings?.mode || 'classic'));
+  $('btn-open-rules').addEventListener('click', () => openTutorial(state.game?.mode || 'classic'));
 
   // --- WebSocket Connection ---
 
@@ -208,6 +259,10 @@
         state.room = msg.room;
         state.youId = msg.youId;
         state.game = msg.game;
+        state.timers = msg.timers || null;
+        if (msg.timers && msg.timers.serverNow) {
+          serverClockOffset = msg.timers.serverNow - Date.now();
+        }
         if (msg.room && msg.room.chat.length > lastSeenChatCount) {
           if (!$('right-drawer').classList.contains('drawer-open') && lastSeenChatCount > 0) {
             $('chat-unread-dot').classList.remove('hidden');
@@ -242,7 +297,48 @@
     send({ type: 'action', action, ...extra });
   }
 
-  // --- Lobby Events ---
+  // --- Live Synchronized Timer Ticker (5s dice + 1:30 turn) ---
+
+  function updateTimersUI() {
+    const turnPill = $('turn-timer-pill');
+    const diceBadge = $('dice-timer-badge');
+    const t = state.timers;
+    const g = state.game;
+
+    if (!g || g.phase === 'finished' || !t || !t.enabled) {
+      turnPill.classList.add('hidden');
+      diceBadge.classList.add('hidden');
+      return;
+    }
+
+    const now = Date.now() + serverClockOffset;
+
+    if (t.turnDeadline) {
+      const remSec = Math.max(0, Math.ceil((t.turnDeadline - now) / 1000));
+      const m = Math.floor(remSec / 60);
+      const s = String(remSec % 60).padStart(2, '0');
+      turnPill.textContent = `⏱️ ${m}:${s}`;
+      turnPill.classList.remove('hidden', 'warn', 'danger');
+      if (remSec <= 10) turnPill.classList.add('danger');
+      else if (remSec <= 25) turnPill.classList.add('warn');
+    } else {
+      turnPill.classList.add('hidden');
+    }
+
+    const isMyRoll = g.currentPlayerId === state.youId && g.phase === 'roll';
+    if (isMyRoll && t.diceDeadline) {
+      const remDice = Math.max(0, Math.ceil((t.diceDeadline - now) / 1000));
+      diceBadge.textContent = `${remDice}s`;
+      diceBadge.classList.remove('hidden');
+      diceBadge.classList.toggle('urgent', remDice <= 2);
+    } else {
+      diceBadge.classList.add('hidden');
+    }
+  }
+
+  setInterval(updateTimersUI, 250);
+
+  // --- Lobby Events & Live Room Settings ---
 
   $('btn-create-room').addEventListener('click', () => {
     clearLobbyError();
@@ -257,6 +353,16 @@
     if (code.length < 4) return showLobbyError('Ingresa el código de 4 letras de la sala.');
     connectWS(() => send({ type: 'join_room', code, name }));
   });
+
+  function pushSettingsChange(partial) {
+    send({ type: 'update_settings', settings: partial });
+  }
+
+  $('set-mode').addEventListener('change', (e) => pushSettingsChange({ mode: e.target.value }));
+  $('set-vp').addEventListener('change', (e) => pushSettingsChange({ victoryPoints: Number(e.target.value) }));
+  $('set-bot-speed').addEventListener('change', (e) => pushSettingsChange({ botDelayMs: Number(e.target.value) }));
+  $('set-timers').addEventListener('change', (e) => pushSettingsChange({ timersEnabled: e.target.checked }));
+  $('set-friendly-robber').addEventListener('change', (e) => pushSettingsChange({ friendlyRobber: e.target.checked }));
 
   $('btn-add-bot').addEventListener('click', () => send({ type: 'add_bot' }));
   $('btn-start-game').addEventListener('click', () => send({ type: 'start_game' }));
@@ -313,15 +419,60 @@
     input.value = '';
   });
 
-  // --- Action Dock Buttons ---
+  // --- Action Dock & Animated Dual-Dice Button ---
+
+  let pendingDiceTarget = null;
+
+  function animateDiceButton(finalD1, finalD2) {
+    const btn = $('btn-roll-dice');
+    const d1El = $('btn-die-1');
+    const d2El = $('btn-die-2');
+    if (!btn || !d1El || !d2El) return;
+
+    if (finalD1 && finalD2) {
+      pendingDiceTarget = { d1: finalD1, d2: finalD2 };
+    }
+
+    // If already mid-roll from user click, just let it finish and land on pendingDiceTarget!
+    if (diceBtnRollInterval) return;
+
+    btn.classList.remove('is-rolling');
+    void btn.offsetWidth;
+    btn.classList.add('is-rolling');
+
+    let ticks = 0;
+    diceBtnRollInterval = setInterval(() => {
+      ticks++;
+      renderDieFace(d1El, Math.floor(Math.random() * 6) + 1);
+      renderDieFace(d2El, Math.floor(Math.random() * 6) + 1);
+      if (ticks >= 6) {
+        clearInterval(diceBtnRollInterval);
+        diceBtnRollInterval = null;
+        const target = pendingDiceTarget || (state.game && state.game.lastDice);
+        pendingDiceTarget = null;
+        if (target) {
+          renderDieFace(d1El, target.d1);
+          renderDieFace(d2El, target.d2);
+        }
+        btn.classList.remove('is-rolling');
+      }
+    }, 65);
+  }
 
   $('btn-roll-dice').addEventListener('click', () => {
     buildMode = null;
+    pendingDiceTarget = null;
+    animateDiceButton();
     sendAction('roll_dice');
   });
 
   $('btn-build-road').addEventListener('click', () => {
     buildMode = buildMode === 'road' ? null : 'road';
+    renderGame();
+  });
+
+  $('btn-build-ship').addEventListener('click', () => {
+    buildMode = buildMode === 'ship' ? null : 'ship';
     renderGame();
   });
 
@@ -345,15 +496,23 @@
     sendAction('end_turn');
   });
 
-  $('btn-open-rules').addEventListener('click', () => $('rules-dialog').showModal());
+  // --- Visual Card-Based Trade Dialog (Zero Dropdowns) ---
 
-  // --- Trade Dialog ---
+  let bankGiveSelected = null;
+  let bankReceiveSelected = null;
 
   $('btn-open-trade').addEventListener('click', () => {
     buildMode = null;
     p2pGive = emptyRes();
     p2pWant = emptyRes();
-    populateTradeDialog();
+    bankGiveSelected = null;
+    bankReceiveSelected = null;
+    // Default to Player-to-Player tab
+    $('trade-tab-player').classList.add('active');
+    $('trade-tab-bank').classList.remove('active');
+    $('trade-player-panel').classList.remove('hidden');
+    $('trade-bank-panel').classList.add('hidden');
+    renderTradeModal();
     $('trade-dialog').showModal();
   });
 
@@ -362,6 +521,7 @@
     $('trade-tab-player').classList.remove('active');
     $('trade-bank-panel').classList.remove('hidden');
     $('trade-player-panel').classList.add('hidden');
+    renderTradeModal();
   });
 
   $('trade-tab-player').addEventListener('click', () => {
@@ -369,23 +529,144 @@
     $('trade-tab-bank').classList.remove('active');
     $('trade-player-panel').classList.remove('hidden');
     $('trade-bank-panel').classList.add('hidden');
+    renderTradeModal();
   });
 
-  function populateTradeDialog() {
-    const g = state.game;
-    const me = g.players.find((p) => p.id === state.youId);
-    const giveSel = $('bank-give-select');
-    giveSel.innerHTML = '';
+  $('btn-clear-p2p').addEventListener('click', () => {
+    p2pGive = emptyRes();
+    p2pWant = emptyRes();
+    renderTradeModal();
+  });
+
+  function renderTradeTray(container, mapObj) {
+    container.innerHTML = '';
+    let total = 0;
     for (const r of RESOURCES) {
-      const rate = g.bankRates[r] || 4;
-      const opt = document.createElement('option');
-      opt.value = r;
-      opt.textContent = `${RES_META[r].icon} ${RES_META[r].label} (${rate}:1 · tienes ${me.resources[r]})`;
-      giveSel.appendChild(opt);
+      for (let i = 0; i < (mapObj[r] || 0); i++) {
+        total++;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `trade-chip-card card-${r}`;
+        chip.title = `Quitar 1 ${RES_META[r].label}`;
+        chip.innerHTML = RES_META[r].svg;
+        chip.addEventListener('click', () => {
+          mapObj[r] = Math.max(0, mapObj[r] - 1);
+          renderTradeModal();
+        });
+        container.appendChild(chip);
+      }
+    }
+    if (total === 0) {
+      container.innerHTML = '<span class="tray-empty-hint">Vacío</span>';
+    }
+    return total;
+  }
+
+  function renderTradeModal() {
+    const g = state.game;
+    if (!g) return;
+    const me = g.players.find((p) => p.id === state.youId);
+
+    // 1. Player-to-Player Trays & Visual Card Pickers
+    const giveTotal = renderTradeTray($('p2p-give-tray'), p2pGive);
+    const wantTotal = renderTradeTray($('p2p-want-tray'), p2pWant);
+    $('btn-send-trade-offer').disabled = !(giveTotal > 0 && wantTotal > 0);
+
+    const givePicker = $('p2p-give-picker');
+    givePicker.innerHTML = '';
+    for (const r of RESOURCES) {
+      const remaining = (me.resources[r] || 0) - (p2pGive[r] || 0);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `trade-pick-card card-${r}`;
+      btn.disabled = remaining <= 0;
+      btn.innerHTML = `
+        ${RES_META[r].svg}
+        <span class="pick-lbl">${RES_META[r].label}</span>
+        <span class="trade-avail-pill">${remaining}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (remaining > 0) {
+          p2pGive[r]++;
+          renderTradeModal();
+        }
+      });
+      givePicker.appendChild(btn);
     }
 
-    renderStepperList($('p2p-give-controls'), p2pGive, (r) => me.resources[r]);
-    renderStepperList($('p2p-want-controls'), p2pWant, () => 9);
+    const wantPicker = $('p2p-want-picker');
+    wantPicker.innerHTML = '';
+    for (const r of RESOURCES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `trade-pick-card card-${r}`;
+      btn.innerHTML = `
+        ${RES_META[r].svg}
+        <span class="pick-lbl">${RES_META[r].label}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (p2pWant[r] < 9) {
+          p2pWant[r]++;
+          renderTradeModal();
+        }
+      });
+      wantPicker.appendChild(btn);
+    }
+
+    // 2. Bank / Port Visual Card Pickers
+    const bankGivePicker = $('bank-give-picker');
+    bankGivePicker.innerHTML = '';
+    for (const r of RESOURCES) {
+      const rate = g.bankRates[r] || 4;
+      const have = me.resources[r] || 0;
+      const canAfford = have >= rate;
+      if (bankGiveSelected === r && !canAfford) bankGiveSelected = null;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `trade-pick-card card-${r} ${bankGiveSelected === r ? 'selected' : ''}`;
+      btn.disabled = !canAfford;
+      btn.innerHTML = `
+        <span class="trade-rate-pill">${rate}:1</span>
+        ${RES_META[r].svg}
+        <span class="pick-lbl">${RES_META[r].label}</span>
+        <span class="trade-avail-pill">${have}</span>
+      `;
+      btn.addEventListener('click', () => {
+        bankGiveSelected = r;
+        if (bankReceiveSelected === r) bankReceiveSelected = null;
+        renderTradeModal();
+      });
+      bankGivePicker.appendChild(btn);
+    }
+
+    const bankRecPicker = $('bank-receive-picker');
+    bankRecPicker.innerHTML = '';
+    for (const r of RESOURCES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `trade-pick-card card-${r} ${bankReceiveSelected === r ? 'selected' : ''}`;
+      btn.disabled = bankGiveSelected === r;
+      btn.innerHTML = `
+        ${RES_META[r].svg}
+        <span class="pick-lbl">${RES_META[r].label}</span>
+      `;
+      btn.addEventListener('click', () => {
+        bankReceiveSelected = r;
+        renderTradeModal();
+      });
+      bankRecPicker.appendChild(btn);
+    }
+
+    const summaryEl = $('bank-trade-summary');
+    const validBank = Boolean(bankGiveSelected && bankReceiveSelected && bankGiveSelected !== bankReceiveSelected);
+    $('btn-confirm-bank-trade').disabled = !validBank;
+    if (validBank) {
+      const rate = g.bankRates[bankGiveSelected] || 4;
+      summaryEl.textContent = `⚓ Entregas ${rate} ${RES_META[bankGiveSelected].icon} ${RES_META[bankGiveSelected].label}  ➔  Recibes 1 ${RES_META[bankReceiveSelected].icon} ${RES_META[bankReceiveSelected].label}`;
+    } else {
+      summaryEl.textContent = 'Toca una carta que puedas entregar y luego la carta que deseas recibir.';
+    }
   }
 
   function renderStepperList(container, mapObj, maxFn, onChange) {
@@ -416,10 +697,8 @@
   }
 
   $('btn-confirm-bank-trade').addEventListener('click', () => {
-    const give = $('bank-give-select').value;
-    const receive = $('bank-receive-select').value;
-    if (give === receive) return showToast('Elige un recurso distinto para recibir.');
-    sendAction('bank_trade', { give, receive });
+    if (!bankGiveSelected || !bankReceiveSelected) return;
+    sendAction('bank_trade', { give: bankGiveSelected, receive: bankReceiveSelected });
     $('trade-dialog').close();
   });
 
@@ -428,12 +707,7 @@
     $('trade-dialog').close();
   });
 
-  // --- Development Cards Dialog ---
-
-  $('btn-open-dev').addEventListener('click', () => {
-    renderDevDialog();
-    $('dev-dialog').showModal();
-  });
+  // --- Development Cards (Rendered Directly in Hand + Modal Picker for Year of Plenty / Monopoly) ---
 
   function renderDevDialog() {
     const g = state.game;
@@ -528,37 +802,92 @@
     $('discard-dialog').close();
   });
 
-  // --- Roll & Resource Gain Animations ---
+  $('btn-clear-gold').addEventListener('click', () => {
+    goldPicks = [];
+    updateGoldDialogUI();
+  });
+
+  $('btn-confirm-gold').addEventListener('click', () => {
+    sendAction('pick_gold', { resources: goldPicks });
+    goldPicks = [];
+    $('gold-dialog').close();
+  });
+
+  function updateGoldDialogUI() {
+    const need = state.game?.pendingGoldPicks?.[state.youId] || 0;
+    $('gold-required-count').textContent = need;
+    $('gold-chosen-list').textContent = goldPicks.length
+      ? goldPicks.map((r) => `${RES_META[r].icon} ${RES_META[r].label}`).join(', ')
+      : '—';
+    $('btn-confirm-gold').disabled = goldPicks.length !== need;
+  }
+
+  // --- One-Shot Roll & Resource Gain Animations (Never Replayed on Re-Render) ---
 
   function triggerRollAnimations(prod) {
-    // 1. Dice tumble animation
     const diceEl = $('dice-display');
     diceEl.classList.remove('dice-rolling');
-    void diceEl.offsetWidth; // reflow to restart CSS animation
+    void diceEl.offsetWidth;
     diceEl.classList.add('dice-rolling');
+    setTimeout(() => diceEl.classList.remove('dice-rolling'), 650);
 
-    // 2. Highlight producing hexes and spawn SVG floating badges
-    activeHighlightHexIds = new Set(prod.hexIds || []);
-    activeGainEvents = prod.events || [];
+    animateDiceButton(prod.dice.d1, prod.dice.d2);
 
-    // 3. Track viewer's own gained resources to bounce their card decks
+    const events = prod.events || [];
     recentMyGains = {};
-    for (const ev of activeGainEvents) {
-      if (ev.playerId === state.youId) {
+    for (const ev of events) {
+      if (ev.playerId === state.youId && RESOURCES.includes(ev.resource)) {
         recentMyGains[ev.resource] = (recentMyGains[ev.resource] || 0) + ev.amount;
       }
     }
 
-    // 4. Show animated Production Banner
+    // Spawn one-shot hex halos & floating gain badges in the independent FX SVG overlay
+    const fxSvg = $('catan-fx-overlay');
+    const g = state.game;
+    if (fxSvg && g) {
+      fxSvg.setAttribute('viewBox', g.isSeafarers ? '-345 -320 690 640' : '-325 -300 650 600');
+      fxSvg.innerHTML = '';
+
+      for (const hid of (prod.hexIds || [])) {
+        const hex = g.hexes[hid];
+        if (!hex) continue;
+        const pts = hex.vertices.map((vid) => `${g.vertices[vid].x},${g.vertices[vid].y}`).join(' ');
+        fxSvg.appendChild(svgEl('polygon', { points: pts, class: 'fx-hex-halo' }));
+      }
+
+      const offsetByVertex = {};
+      for (const ev of events) {
+        const v = g.vertices[ev.vertexId];
+        if (!v) continue;
+        const idx = offsetByVertex[ev.vertexId] || 0;
+        offsetByVertex[ev.vertexId] = idx + 1;
+
+        const px = v.x;
+        const py = v.y - 20 - idx * 23;
+        const popGrp = svgEl('g', { class: 'svg-gain-pop' });
+        popGrp.appendChild(svgEl('rect', {
+          x: px - 36, y: py - 11, width: 72, height: 21, rx: 10.5,
+          fill: '#0b192b', stroke: ev.playerColor, 'stroke-width': 2
+        }));
+        const label = svgEl('text', {
+          x: px, y: py,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+          fill: '#fef3c7', 'font-size': '11', 'font-weight': '800'
+        });
+        label.textContent = `+${ev.amount}${RES_META[ev.resource].icon} ${ev.playerName.slice(0, 6)}`;
+        popGrp.appendChild(label);
+        fxSvg.appendChild(popGrp);
+      }
+    }
+
     const banner = $('production-banner');
     if (prod.dice.total === 7) {
       banner.innerHTML = `<span class="prod-chip">🎲 7 · 🏴‍☠️ ¡El Ladrón entra en acción!</span>`;
-    } else if (activeGainEvents.length === 0) {
+    } else if (events.length === 0) {
       banner.innerHTML = `<span class="prod-chip">🎲 ${prod.dice.total} · Nadie recibe recursos</span>`;
     } else {
-      // Group by player
       const byPlayer = new Map();
-      for (const ev of activeGainEvents) {
+      for (const ev of events) {
         if (!byPlayer.has(ev.playerId)) {
           byPlayer.set(ev.playerId, { name: ev.playerName, color: ev.playerColor, gains: {} });
         }
@@ -577,14 +906,9 @@
 
     clearTimeout(productionTimer);
     productionTimer = setTimeout(() => {
-      activeHighlightHexIds = new Set();
-      activeGainEvents = [];
-      recentMyGains = {};
+      if (fxSvg) fxSvg.innerHTML = '';
       banner.classList.add('hidden');
-      if (state.game) {
-        renderBoardSVG(state.game, state.game.currentPlayerId === state.youId);
-      }
-    }, 3200);
+    }, 2600);
   }
 
   // --- Visual Fanned Card Deck Helpers ---
@@ -615,7 +939,6 @@
       stack.className = `card-stack ${count === 0 ? 'empty' : ''} ${gained > 0 ? 'card-gained' : ''}`;
       stack.title = `${meta.label}: ${count}`;
 
-      // Render layered fanned card backs underneath (up to 4 extra layers for thickness)
       const backLayers = Math.min(Math.max(count - 1, 0), 4);
       for (let i = backLayers; i >= 1; i--) {
         const layer = document.createElement('div');
@@ -628,22 +951,16 @@
         stack.appendChild(layer);
       }
 
-      // Top illustrated card face
       const face = document.createElement('div');
       face.className = `card-face card-${r}`;
-      face.innerHTML = `
-        ${meta.svg}
-        <span class="card-label">${meta.label}</span>
-      `;
+      face.innerHTML = `${meta.svg}<span class="card-label">${meta.label}</span>`;
       stack.appendChild(face);
 
-      // Corner badge showing total cards in this deck
       const badge = document.createElement('span');
       badge.className = 'card-count-badge';
       badge.textContent = count;
       stack.appendChild(badge);
 
-      // Floating "+N" popup when viewer just received this resource
       if (gained > 0) {
         const pop = document.createElement('span');
         pop.className = 'card-gain-float';
@@ -653,9 +970,10 @@
 
       container.appendChild(stack);
     }
-  }
 
-  // --- SVG Die Face Renderer ---
+    // Consume gains immediately so subsequent clicks/renders NEVER replay the bounce or +N float
+    recentMyGains = {};
+  }
 
   function renderDieFace(container, value) {
     const pipCoords = {
@@ -667,7 +985,7 @@
       6: [[8, 7], [20, 7], [8, 14], [20, 14], [8, 21], [20, 21]]
     };
     const dots = (pipCoords[value] || pipCoords[1])
-      .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${value === 1 ? '#b91c1c' : '#0f172a'}"/>`)
+      .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="2.8" fill="${value === 1 ? '#dc2626' : '#0f172a'}"/>`)
       .join('');
     container.innerHTML = `<svg viewBox="0 0 28 28" width="26" height="26">${dots}</svg>`;
   }
@@ -685,6 +1003,7 @@
       $('game-view').classList.remove('hidden');
       renderGame();
     }
+    updateTimersUI();
   }
 
   function renderLobby() {
@@ -693,9 +1012,22 @@
     $('lobby-room-code').textContent = state.room.code;
     $('seat-count').textContent = state.room.players.length;
 
+    const amHost = state.room.hostId === state.youId;
+    const s = state.room.settings || {};
+
+    // Sync settings controls (host editable, guests read-only)
+    $('set-mode').value = s.mode || 'classic';
+    $('set-vp').value = String(s.victoryPoints || 10);
+    $('set-bot-speed').value = String(s.botDelayMs || 2000);
+    $('set-timers').checked = Boolean(s.timersEnabled);
+    $('set-friendly-robber').checked = Boolean(s.friendlyRobber);
+
+    for (const id of ['set-mode', 'set-vp', 'set-bot-speed', 'set-timers', 'set-friendly-robber']) {
+      $(id).disabled = !amHost;
+    }
+
     const list = $('lobby-player-list');
     list.innerHTML = '';
-    const amHost = state.room.hostId === state.youId;
 
     for (const p of state.room.players) {
       const li = document.createElement('li');
@@ -742,27 +1074,43 @@
       buildMode = null;
     }
 
-    // Trigger roll & resource production animations once per new rollId
     if (g.lastProduction && g.lastProduction.rollId > lastAnimatedRollId) {
       lastAnimatedRollId = g.lastProduction.rollId;
       triggerRollAnimations(g.lastProduction);
     }
 
+    $('hud-brand').textContent = g.isSeafarers ? '⛵ Navegantes' : '⬡ Catán';
     $('hud-room-code').textContent = state.room.code;
     $('hud-turn-banner').textContent = isMyTurn ? '⭐ ¡Tu turno!' : `Turno: ${current.name}`;
+    $('scoreboard-title').textContent = `Colonos · Meta ${g.victoryTarget} PV`;
+    $('award-road-label').textContent = g.isSeafarers ? '⛵ Ruta Más Larga' : '🛣️ Camino Más Largo';
     $('phase-prompt').textContent = getPhasePrompt(g, isMyTurn, current);
 
-    // Dice
+    // Toggle Seafarers Ship button
+    $('btn-build-ship').classList.toggle('hidden', !g.isSeafarers);
+
+    // Dice button wiggle when it's YOUR turn to roll
+    const isMyRoll = isMyTurn && g.phase === 'roll';
+    $('btn-roll-dice').classList.toggle('dice-my-turn', isMyRoll);
+
     if (g.lastDice) {
       $('dice-display').classList.remove('hidden');
       renderDieFace($('die-1'), g.lastDice.d1);
       renderDieFace($('die-2'), g.lastDice.d2);
       $('die-total').textContent = g.lastDice.total;
+      if (!diceBtnRollInterval) {
+        renderDieFace($('btn-die-1'), g.lastDice.d1);
+        renderDieFace($('btn-die-2'), g.lastDice.d2);
+      }
     } else {
       $('dice-display').classList.add('hidden');
+      if (!diceBtnRollInterval) {
+        renderDieFace($('btn-die-1'), 5);
+        renderDieFace($('btn-die-2'), 2);
+      }
     }
 
-    // Desktop Scoreboard + Mobile Compact Strip
+    // Scoreboard + Mobile Strip
     const sb = $('scoreboard');
     const mobileStrip = $('mobile-players-strip');
     sb.innerHTML = '';
@@ -773,7 +1121,6 @@
         ? `${p.publicVP}(+${p.totalVP - p.publicVP}) PV`
         : `${p.publicVP} PV`;
 
-      // Desktop card
       const card = document.createElement('div');
       card.className = `player-card ${p.id === g.currentPlayerId ? 'active-turn' : ''}`;
       card.innerHTML = `
@@ -787,12 +1134,12 @@
         <div class="player-decks-row">
           <span class="mini-fan-group" title="Cartas de recurso">${renderMiniFan(p.resourceCount, 'res-back')}</span>
           <span class="mini-fan-group" title="Cartas de desarrollo">${renderMiniFan(p.devCardCount, 'dev-back')}</span>
-          <span class="mini-fan-group" title="Caballeros jugados">⚔️ <strong>${p.knightsPlayed}</strong></span>
+          <span class="mini-fan-group" title="Caballeros">⚔️ <strong>${p.knightsPlayed}</strong></span>
+          ${g.isSeafarers && p.discoveredIslands > 0 ? `<span class="mini-fan-group" title="Islas descubiertas">🏝️<strong>+${p.discoveredIslands}</strong></span>` : ''}
         </div>
       `;
       sb.appendChild(card);
 
-      // Mobile horizontal pill
       const pill = document.createElement('div');
       pill.className = `mobile-player-pill ${p.id === g.currentPlayerId ? 'active-turn' : ''}`;
       pill.innerHTML = `
@@ -809,13 +1156,13 @@
     const laOwner = g.players.find((p) => p.id === g.largestArmyOwner);
     $('award-army-owner').textContent = laOwner ? `${laOwner.name} (${g.largestArmySize})` : 'Nadie (3+)';
 
-    // Fanned Card Decks for Viewer's Hand
     renderMyCardHand(me.resources);
+    renderMyDevHand(me, g, isMyTurn);
     $('dev-deck-count').textContent = g.devDeckCount;
-    $('my-dev-count').textContent = me.devCards.length;
 
-    $('btn-roll-dice').disabled = !(isMyTurn && g.phase === 'roll');
+    $('btn-roll-dice').disabled = !isMyRoll;
     $('btn-build-road').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.road) && g.validActions.roads.length > 0);
+    $('btn-build-ship').disabled = !(isMyTurn && g.isSeafarers && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.ship) && g.validActions.ships.length > 0);
     $('btn-build-settlement').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.settlement) && g.validActions.settlements.length > 0);
     $('btn-build-city').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.city) && g.validActions.cities.length > 0);
     $('btn-buy-dev').disabled = !(isMyTurn && g.phase === 'main' && g.devDeckCount > 0 && hasRes(me.resources, BUILD_COSTS.devCard));
@@ -823,6 +1170,7 @@
     $('btn-end-turn').disabled = !(isMyTurn && g.phase === 'main');
 
     $('btn-build-road').classList.toggle('active-mode', buildMode === 'road');
+    $('btn-build-ship').classList.toggle('active-mode', buildMode === 'ship');
     $('btn-build-settlement').classList.toggle('active-mode', buildMode === 'settlement');
     $('btn-build-city').classList.toggle('active-mode', buildMode === 'city');
 
@@ -854,22 +1202,93 @@
         ? `¡Salió 7! Debes descartar ${g.pendingDiscards[state.youId]} cartas.`
         : 'Esperando a que los jugadores descarten cartas...';
     }
+    if (g.phase === 'gold_pick') {
+      return g.pendingGoldPicks[state.youId]
+        ? `✨ ¡Río de Oro! Elige ${g.pendingGoldPicks[state.youId]} recurso(s) libre(s).`
+        : 'Esperando elección de Río de Oro...';
+    }
     if (!isMyTurn) return `Esperando a ${current.name}...`;
 
     switch (g.phase) {
       case 'setup_settlement': return 'Toca una intersección dorada para tu poblado inicial';
       case 'setup_road': return 'Toca una arista dorada para tu camino inicial';
-      case 'roll': return 'Tira los dados para comenzar tu turno';
-      case 'move_robber': return 'Toca un hexágono para mover al ladrón';
+      case 'roll': return '¡Toca los dados para tirar!';
+      case 'move_robber': return g.isSeafarers
+        ? 'Toca tierra para mover al Ladrón o mar para mover al Pirata'
+        : 'Toca un hexágono para mover al ladrón';
       case 'steal': return 'Elige a qué jugador robar 1 carta';
-      case 'road_building': return `Coloca ${g.roadBuildingRemaining} camino(s) gratis`;
+      case 'road_building': return `Coloca ${g.roadBuildingRemaining} camino(s)/barco(s) gratis`;
       case 'main':
-        if (buildMode === 'road') return 'Toca una arista dorada para construir camino';
+        if (buildMode === 'road') return 'Toca una arista dorada en tierra para construir camino';
+        if (buildMode === 'ship') return 'Toca una arista dorada en el mar para construir barco';
         if (buildMode === 'settlement') return 'Toca un vértice dorado para construir poblado';
         if (buildMode === 'city') return 'Toca uno de tus poblados para mejorarlo a ciudad';
         return 'Construye, comercia o termina tu turno';
       default: return '';
     }
+  }
+
+  function renderMyDevHand(me, g, isMyTurn) {
+    const container = $('my-dev-hand');
+    container.innerHTML = '';
+    const cards = me.devCards || [];
+    if (cards.length === 0) {
+      container.classList.add('hidden');
+      return;
+    }
+    container.classList.remove('hidden');
+
+    const shortMeta = {
+      knight: { ico: '⚔️', lbl: 'Caballero' },
+      vp: { ico: '⭐', lbl: '+1 PV' },
+      road_building: { ico: '🛣️', lbl: '2 Caminos' },
+      year_of_plenty: { ico: '🌾', lbl: 'Abundancia' },
+      monopoly: { ico: '💰', lbl: 'Monopolio' }
+    };
+
+    for (const card of cards) {
+      const m = shortMeta[card.type] || { ico: '🃏', lbl: card.type };
+      const isNew = card.boughtTurn === g.turnNumber;
+      const canPlay =
+        isMyTurn &&
+        !g.playedDevCardThisTurn &&
+        card.type !== 'vp' &&
+        !isNew &&
+        (g.phase === 'main' || (g.phase === 'roll' && card.type === 'knight'));
+
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `dev-hand-card ${card.type === 'vp' ? 'dev-vp' : ''} ${canPlay ? 'playable' : 'locked'}`;
+      el.title = `${DEV_META[card.type].name} — ${DEV_META[card.type].desc}`;
+      el.innerHTML = `
+        <span class="dev-card-ico">${m.ico}</span>
+        <span class="dev-card-lbl">${m.lbl}</span>
+        ${card.type === 'vp' ? '<span class="dev-card-tag">PV</span>' : (isNew ? '<span class="dev-card-tag">Próx.</span>' : '')}
+      `;
+
+      if (canPlay) {
+        el.addEventListener('click', () => {
+          if (card.type === 'knight' || card.type === 'road_building') {
+            sendAction('play_dev_card', { cardId: card.id });
+          } else {
+            renderDevDialog();
+            handlePlayDevCard(card);
+            $('dev-dialog').showModal();
+          }
+        });
+      }
+      container.appendChild(el);
+    }
+  }
+
+  function renderInlineMiniCards(resMap) {
+    let html = '<span class="banner-cards-inline">';
+    for (const r of RESOURCES) {
+      for (let i = 0; i < (resMap[r] || 0); i++) {
+        html += `<span class="banner-mini-card card-${r}" title="${RES_META[r].label}">${RES_META[r].svg}</span>`;
+      }
+    }
+    return html + '</span>';
   }
 
   function renderTradeBanner(g, me) {
@@ -880,12 +1299,10 @@
     }
     banner.classList.remove('hidden');
     const proposer = g.players.find((p) => p.id === g.activeTrade.fromId);
-    const giveStr = RESOURCES.filter((r) => g.activeTrade.give[r] > 0)
-      .map((r) => `${g.activeTrade.give[r]} ${RES_META[r].icon}`).join(' ');
-    const wantStr = RESOURCES.filter((r) => g.activeTrade.want[r] > 0)
-      .map((r) => `${g.activeTrade.want[r]} ${RES_META[r].icon}`).join(' ');
-
-    $('trade-offer-text').textContent = `🤝 ${proposer.name} ofrece ${giveStr} por ${wantStr}`;
+    $('trade-offer-text').innerHTML = `
+      <span class="color-dot" style="display:inline-block;vertical-align:middle;background:${proposer.color.hex}"></span>
+      <strong>${escapeHtml(proposer.name)}</strong> ofrece ${renderInlineMiniCards(g.activeTrade.give)} por ${renderInlineMiniCards(g.activeTrade.want)}
+    `;
     const actions = $('trade-offer-actions');
     actions.innerHTML = '';
 
@@ -919,6 +1336,7 @@
   }
 
   function handleForcedModals(g, me, isMyTurn) {
+    // 1. Discard modal
     const discDlg = $('discard-dialog');
     const needDiscard = g.phase === 'discard' ? g.pendingDiscards[state.youId] : 0;
     if (needDiscard > 0) {
@@ -939,6 +1357,35 @@
       discDlg.close();
     }
 
+    // 2. Gold River picker modal (Seafarers)
+    const goldDlg = $('gold-dialog');
+    const needGold = g.phase === 'gold_pick' ? g.pendingGoldPicks[state.youId] : 0;
+    if (needGold > 0) {
+      if (!goldDlg.open) {
+        goldPicks = [];
+        const wrap = $('gold-picker-buttons');
+        wrap.innerHTML = '';
+        for (const r of RESOURCES) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'gold-res-btn';
+          btn.innerHTML = `${RES_META[r].svg}<span>${RES_META[r].label}</span>`;
+          btn.addEventListener('click', () => {
+            if (goldPicks.length < needGold) {
+              goldPicks.push(r);
+              updateGoldDialogUI();
+            }
+          });
+          wrap.appendChild(btn);
+        }
+        updateGoldDialogUI();
+        goldDlg.showModal();
+      }
+    } else if (goldDlg.open) {
+      goldDlg.close();
+    }
+
+    // 3. Steal modal
     const stealDlg = $('steal-dialog');
     if (isMyTurn && g.phase === 'steal' && g.stealCandidates.length > 0) {
       const wrap = $('steal-targets');
@@ -960,6 +1407,7 @@
       stealDlg.close();
     }
 
+    // 4. Victory modal
     if (g.phase === 'finished' && victoryShownForTurn !== g.turnNumber) {
       victoryShownForTurn = g.turnNumber;
       const winner = g.players.find((p) => p.id === g.winnerId);
@@ -982,7 +1430,7 @@
     }
   }
 
-  // --- Deluxe Illustrated SVG Board Renderer ---
+  // --- Deluxe Illustrated SVG Board Renderer (Classic + Seafarers) ---
 
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -1000,6 +1448,15 @@
         <stop offset="68%" stop-color="#0f4c75" stop-opacity="0.58"/>
         <stop offset="100%" stop-color="#08243b" stop-opacity="0.25"/>
       </radialGradient>
+      <linearGradient id="terr-sea" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.45"/>
+        <stop offset="100%" stop-color="#0369a1" stop-opacity="0.65"/>
+      </linearGradient>
+      <linearGradient id="terr-gold" x1="0" y1="0" x2="0.9" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="50%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#b45309"/>
+      </linearGradient>
       <linearGradient id="terr-wood" x1="0" y1="0" x2="0.8" y2="1">
         <stop offset="0%" stop-color="#2f855a"/>
         <stop offset="55%" stop-color="#1e5c40"/>
@@ -1039,23 +1496,33 @@
     return defs;
   }
 
-  function drawTerrainArtwork(grp, hex) {
+  function drawTerrainArtwork(grp, hex, scale = 1) {
     const x = hex.x;
     const y = hex.y;
-    const art = svgEl('g', { opacity: '0.94', 'pointer-events': 'none' });
+    const art = svgEl('g', {
+      opacity: '0.94',
+      'pointer-events': 'none',
+      transform: scale !== 1 ? `translate(${x},${y}) scale(${scale}) translate(${-x},${-y})` : ''
+    });
 
-    if (hex.terrain === 'wood') {
+    if (hex.terrain === 'sea') {
+      art.innerHTML += `
+        <path d="M ${x - 22} ${y - 6} Q ${x - 11} ${y - 12} ${x} ${y - 6} T ${x + 22} ${y - 6}" fill="none" stroke="#bae6fd" stroke-width="1.6" opacity="0.4"/>
+        <path d="M ${x - 16} ${y + 10} Q ${x - 6} ${y + 4} ${x + 4} ${y + 10} T ${x + 20} ${y + 10}" fill="none" stroke="#bae6fd" stroke-width="1.4" opacity="0.32"/>
+      `;
+    } else if (hex.terrain === 'gold') {
+      art.innerHTML += `
+        <path d="M ${x - 36} ${y - 8} Q ${x - 8} ${y - 26} ${x + 12} ${y - 8} T ${x + 36} ${y - 12}" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+        <circle cx="${x - 16}" cy="${y - 22}" r="4.5" fill="#fef08a" stroke="#92400e" stroke-width="1.2"/>
+        <circle cx="${x + 18}" cy="${y - 20}" r="5" fill="#fde047" stroke="#92400e" stroke-width="1.2"/>
+        <circle cx="${x}" cy="${y - 29}" r="3.5" fill="#fffbeb"/>
+      `;
+    } else if (hex.terrain === 'wood') {
       const trees = [
-        { dx: -24, dy: -16, s: 0.9 },
-        { dx: 0, dy: -28, s: 1.05 },
-        { dx: 24, dy: -15, s: 0.92 },
-        { dx: -27, dy: 16, s: 0.85 },
-        { dx: 27, dy: 16, s: 0.85 }
+        { dx: -22, dy: -15, s: 0.88 }, { dx: 0, dy: -26, s: 1.0 }, { dx: 22, dy: -14, s: 0.88 }
       ];
       for (const t of trees) {
-        const tx = x + t.dx;
-        const ty = y + t.dy;
-        const s = t.s;
+        const tx = x + t.dx, ty = y + t.dy, s = t.s;
         art.innerHTML += `
           <rect x="${tx - 2 * s}" y="${ty + 7 * s}" width="${4 * s}" height="${6 * s}" fill="#5c3a21"/>
           <polygon points="${tx},${ty - 11 * s} ${tx + 10 * s},${ty + 3 * s} ${tx - 10 * s},${ty + 3 * s}" fill="#22c55e" stroke="#0f3d26" stroke-width="1"/>
@@ -1064,66 +1531,45 @@
       }
     } else if (hex.terrain === 'brick') {
       art.innerHTML += `
-        <path d="M ${x - 42} ${y - 6} Q ${x - 18} ${y - 34} ${x + 8} ${y - 10} T ${x + 42} ${y - 14}" fill="none" stroke="#fed7aa" stroke-width="2" opacity="0.45"/>
-        <g transform="translate(${x - 16}, ${y - 34})">
+        <path d="M ${x - 38} ${y - 6} Q ${x - 16} ${y - 32} ${x + 8} ${y - 10} T ${x + 38} ${y - 14}" fill="none" stroke="#fed7aa" stroke-width="2" opacity="0.45"/>
+        <g transform="translate(${x - 15}, ${y - 32})">
           <rect x="0" y="0" width="13" height="6" rx="1" fill="#f97316" stroke="#431407" stroke-width="1"/>
           <rect x="15" y="0" width="13" height="6" rx="1" fill="#ea580c" stroke="#431407" stroke-width="1"/>
           <rect x="7" y="7" width="14" height="6" rx="1" fill="#fb923c" stroke="#431407" stroke-width="1"/>
         </g>
-        <path d="M ${x - 36} ${y + 24} Q ${x} ${y + 8} ${x + 36} ${y + 24}" fill="#9a3412" opacity="0.5"/>
       `;
     } else if (hex.terrain === 'sheep') {
-      art.innerHTML += `
-        <path d="M ${x - 42} ${y - 12} Q ${x - 10} ${y - 32} ${x + 42} ${y - 14}" fill="#bef264" opacity="0.28"/>
-        <path d="M ${x - 38} ${y + 22} Q ${x + 5} ${y + 6} ${x + 38} ${y + 22}" fill="#4d7c0f" opacity="0.4"/>
-      `;
-      const sheepList = [
-        { dx: -16, dy: -24, flip: 1 },
-        { dx: 18, dy: -22, flip: -1 },
-        { dx: -24, dy: 18, flip: 1 }
-      ];
-      for (const sh of sheepList) {
-        const sx = x + sh.dx;
-        const sy = y + sh.dy;
+      art.innerHTML += `<path d="M ${x - 40} ${y - 12} Q ${x - 10} ${y - 30} ${x + 40} ${y - 14}" fill="#bef264" opacity="0.28"/>`;
+      for (const sh of [{ dx: -15, dy: -22, flip: 1 }, { dx: 17, dy: -20, flip: -1 }]) {
+        const sx = x + sh.dx, sy = y + sh.dy;
         art.innerHTML += `
           <g transform="translate(${sx},${sy}) scale(${sh.flip},1)">
-            <circle cx="-3" cy="0" r="4.2" fill="#ffffff"/>
-            <circle cx="2" cy="-1" r="4.5" fill="#f8fafc"/>
-            <circle cx="0" cy="-4" r="3.5" fill="#ffffff"/>
-            <circle cx="6.5" cy="-1.5" r="2.6" fill="#1e293b"/>
-            <line x1="-3" y1="4" x2="-3" y2="7.5" stroke="#1e293b" stroke-width="1.3"/>
-            <line x1="3" y1="4" x2="3" y2="7.5" stroke="#1e293b" stroke-width="1.3"/>
+            <circle cx="-3" cy="0" r="4" fill="#ffffff"/><circle cx="2" cy="-1" r="4.3" fill="#f8fafc"/>
+            <circle cx="0" cy="-4" r="3.3" fill="#ffffff"/><circle cx="6.2" cy="-1.5" r="2.4" fill="#1e293b"/>
           </g>
         `;
       }
     } else if (hex.terrain === 'wheat') {
-      const stalks = [-24, -12, 0, 12, 24];
-      for (const dx of stalks) {
-        const sx = x + dx;
-        const sy = y - 16 - (Math.abs(dx) === 12 ? 5 : 0);
+      for (const dx of [-20, -7, 7, 20]) {
+        const sx = x + dx, sy = y - 16;
         art.innerHTML += `
-          <path d="M ${sx} ${sy + 14} Q ${sx + 2} ${sy + 4} ${sx} ${sy - 10}" stroke="#fef9c3" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-          <ellipse cx="${sx - 3}" cy="${sy - 4}" rx="3" ry="1.6" transform="rotate(-35 ${sx - 3} ${sy - 4})" fill="#fef08a"/>
-          <ellipse cx="${sx + 3}" cy="${sy - 4}" rx="3" ry="1.6" transform="rotate(35 ${sx + 3} ${sy - 4})" fill="#fef08a"/>
-          <ellipse cx="${sx - 3}" cy="${sy + 2}" rx="3" ry="1.6" transform="rotate(-35 ${sx - 3} ${sy + 2})" fill="#fde047"/>
-          <ellipse cx="${sx + 3}" cy="${sy + 2}" rx="3" ry="1.6" transform="rotate(35 ${sx + 3} ${sy + 2})" fill="#fde047"/>
+          <path d="M ${sx} ${sy + 12} L ${sx} ${sy - 9}" stroke="#fef9c3" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse cx="${sx - 3}" cy="${sy - 3}" rx="2.8" ry="1.5" transform="rotate(-35 ${sx - 3} ${sy - 3})" fill="#fef08a"/>
+          <ellipse cx="${sx + 3}" cy="${sy - 3}" rx="2.8" ry="1.5" transform="rotate(35 ${sx + 3} ${sy - 3})" fill="#fef08a"/>
         `;
       }
     } else if (hex.terrain === 'ore') {
       art.innerHTML += `
-        <polygon points="${x - 36},${y + 4} ${x - 12},${y - 36} ${x + 12},${y + 4}" fill="#475569" stroke="#1e293b" stroke-width="1.4"/>
-        <polygon points="${x - 12},${y - 36} ${x - 4},${y - 22} ${x - 12},${y - 25} ${x - 19},${y - 22}" fill="#f8fafc"/>
-        <polygon points="${x - 6},${y + 6} ${x + 16},${y - 30} ${x + 38},${y + 6}" fill="#64748b" stroke="#1e293b" stroke-width="1.4"/>
-        <polygon points="${x + 16},${y - 30} ${x + 22},${y - 19} ${x + 16},${y - 21} ${x + 10},${y - 19}" fill="#e2e8f0"/>
+        <polygon points="${x - 34},${y + 4} ${x - 11},${y - 34} ${x + 11},${y + 4}" fill="#475569" stroke="#1e293b" stroke-width="1.4"/>
+        <polygon points="${x - 11},${y - 34} ${x - 4},${y - 21} ${x - 11},${y - 24} ${x - 18},${y - 21}" fill="#f8fafc"/>
+        <polygon points="${x - 5},${y + 6} ${x + 15},${y - 28} ${x + 36},${y + 6}" fill="#64748b" stroke="#1e293b" stroke-width="1.4"/>
       `;
     } else if (hex.terrain === 'desert') {
       art.innerHTML += `
-        <path d="M ${x - 42} ${y + 12} Q ${x - 12} ${y - 14} ${x + 16} ${y + 10} T ${x + 42} ${y + 4}" fill="#c28e5c" opacity="0.55"/>
-        <path d="M ${x - 34} ${y - 8} Q ${x} ${y - 28} ${x + 34} ${y - 8}" fill="none" stroke="#fef3c7" stroke-width="2" opacity="0.55"/>
-        <g transform="translate(${x - 18}, ${y - 4})">
-          <rect x="-2.5" y="-12" width="5" height="19" rx="2.5" fill="#15803d" stroke="#14532d" stroke-width="1"/>
-          <path d="M -2.5 -4 H -7 V -9" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M 2.5 -1 H 7 V -7" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M ${x - 38} ${y + 10} Q ${x - 10} ${y - 12} ${x + 16} ${y + 8} T ${x + 38} ${y + 4}" fill="#c28e5c" opacity="0.55"/>
+        <g transform="translate(${x - 16}, ${y - 3})">
+          <rect x="-2.5" y="-11" width="5" height="18" rx="2.5" fill="#15803d"/>
+          <path d="M -2.5 -4 H -7 V -9" fill="none" stroke="#15803d" stroke-width="3.2" stroke-linecap="round"/>
         </g>
       `;
     }
@@ -1133,67 +1579,33 @@
 
   function renderBoardSVG(g, isMyTurn) {
     const svg = $('catan-board');
+    svg.setAttribute('viewBox', g.isSeafarers ? '-345 -320 690 640' : '-325 -300 650 600');
     svg.innerHTML = '';
     svg.appendChild(buildBoardDefs());
 
+    const artScale = g.isSeafarers ? 0.78 : 1;
     const playerColorMap = {};
     for (const p of g.players) playerColorMap[p.id] = p.color.hex;
 
     // 1. Ocean Ring
     const oceanLayer = svgEl('g');
     oceanLayer.appendChild(svgEl('circle', {
-      cx: 0, cy: 0, r: 292,
+      cx: 0, cy: 0, r: g.isSeafarers ? 314 : 292,
       fill: 'url(#sea-ring)',
       stroke: 'rgba(252, 211, 77, 0.25)',
       'stroke-width': 2
     }));
-    oceanLayer.appendChild(svgEl('circle', {
-      cx: 0, cy: 0, r: 278,
-      fill: 'none',
-      stroke: 'rgba(186, 230, 253, 0.16)',
-      'stroke-width': 1,
-      'stroke-dasharray': '6 6'
-    }));
     svg.appendChild(oceanLayer);
 
-    // 2. Ports
-    const portsLayer = svgEl('g');
-    for (const port of g.ports) {
-      const v1 = g.vertices[port.v1];
-      const v2 = g.vertices[port.v2];
-      for (const v of [v1, v2]) {
-        portsLayer.appendChild(svgEl('line', {
-          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
-          stroke: '#5c3a21', 'stroke-width': 5.5, 'stroke-linecap': 'round'
-        }));
-        portsLayer.appendChild(svgEl('line', {
-          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
-          stroke: '#d4a373', 'stroke-width': 2.6, 'stroke-dasharray': '4 3'
-        }));
-      }
-
-      const bgFill = port.type === '3:1' ? '#1e293b' : RES_META[port.type].badgeBg;
-      portsLayer.appendChild(svgEl('circle', {
-        cx: port.x, cy: port.y, r: 19,
-        fill: bgFill, stroke: '#fcd34d', 'stroke-width': 2.2
-      }));
-      const txt = svgEl('text', {
-        x: port.x, y: port.y,
-        'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: '#fffbeb', 'font-size': '10.5', 'font-weight': '800'
-      });
-      txt.textContent = port.type === '3:1' ? '⚓3:1' : `${RES_META[port.type].icon}2:1`;
-      portsLayer.appendChild(txt);
-    }
-    svg.appendChild(portsLayer);
-
-    // 3. Illustrated Hexes
+    // 2. Illustrated Hexes
     const hexLayer = svgEl('g');
     const canMoveRobber = isMyTurn && g.phase === 'move_robber';
     for (const hex of g.hexes) {
-      const isProducing = activeHighlightHexIds.has(hex.id);
+      const canTarget = canMoveRobber && (
+        hex.terrain === 'sea' ? (g.isSeafarers && hex.id !== g.pirateHex) : hex.id !== g.robberHex
+      );
       const grp = svgEl('g', {
-        class: `hex-group ${canMoveRobber && hex.id !== g.robberHex ? 'robber-target' : ''} ${isProducing ? 'hex-producing' : ''}`
+        class: `hex-group ${canTarget ? 'robber-target' : ''}`
       });
       const pts = hex.vertices.map((vid) => `${g.vertices[vid].x},${g.vertices[vid].y}`).join(' ');
       const meta = RES_META[hex.terrain];
@@ -1201,65 +1613,247 @@
       grp.appendChild(svgEl('polygon', {
         points: pts,
         fill: meta.grad,
-        class: 'hex-poly'
+        class: 'hex-poly',
+        style: hex.terrain === 'sea' ? 'stroke: rgba(125,211,252,0.28); stroke-width: 1.5;' : ''
       }));
 
-      drawTerrainArtwork(grp, hex);
+      drawTerrainArtwork(grp, hex, artScale);
 
       if (hex.number) {
         const isHot = hex.number === 6 || hex.number === 8;
-        grp.appendChild(svgEl('circle', {
-          cx: hex.x, cy: hex.y + 13, r: 19.5,
-          class: 'number-token'
-        }));
-        grp.appendChild(svgEl('circle', {
-          cx: hex.x, cy: hex.y + 13, r: 16.5,
-          fill: 'none', stroke: 'rgba(133, 77, 14, 0.35)', 'stroke-width': 1
-        }));
+        const tokR = g.isSeafarers ? 16 : 19.5;
+        const tokY = hex.y + (g.isSeafarers ? 10 : 13);
+        grp.appendChild(svgEl('circle', { cx: hex.x, cy: tokY, r: tokR, class: 'number-token' }));
         const numText = svgEl('text', {
-          x: hex.x, y: hex.y + 10,
-          class: `number-text ${isHot ? 'hot-num' : ''}`
+          x: hex.x, y: tokY - 2.5,
+          class: `number-text ${isHot ? 'hot-num' : ''}`,
+          style: g.isSeafarers ? 'font-size:14px;' : ''
         });
         numText.textContent = hex.number;
         grp.appendChild(numText);
 
         const pipsCount = 6 - Math.abs(7 - hex.number);
         const pips = svgEl('text', {
-          x: hex.x, y: hex.y + 23,
+          x: hex.x, y: tokY + 8.5,
           class: `pips-text ${isHot ? 'hot-num' : ''}`
         });
         pips.textContent = '•'.repeat(pipsCount);
         grp.appendChild(pips);
       }
 
+      // Robber Pawn (Land)
       if (hex.id === g.robberHex) {
-        const rx = hex.x + 23;
+        const rx = hex.x + (g.isSeafarers ? 17 : 23);
         const ry = hex.y - 4;
-        grp.appendChild(svgEl('ellipse', { cx: rx, cy: ry + 14, rx: 10, ry: 4.5, fill: 'rgba(0,0,0,0.45)' }));
+        grp.appendChild(svgEl('ellipse', { cx: rx, cy: ry + 13, rx: 9, ry: 4, fill: 'rgba(0,0,0,0.45)' }));
         grp.appendChild(svgEl('path', {
-          d: `M ${rx - 10} ${ry + 13} Q ${rx - 8} ${ry - 2} ${rx} ${ry - 5} Q ${rx + 8} ${ry - 2} ${rx + 10} ${ry + 13} Z`,
-          fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.6
+          d: `M ${rx - 9} ${ry + 12} Q ${rx - 7} ${ry - 2} ${rx} ${ry - 5} Q ${rx + 7} ${ry - 2} ${rx + 9} ${ry + 12} Z`,
+          fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.5
         }));
-        grp.appendChild(svgEl('circle', {
-          cx: rx, cy: ry - 11, r: 7.2,
-          fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.6
-        }));
+        grp.appendChild(svgEl('circle', { cx: rx, cy: ry - 10, r: 6.5, fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.5 }));
       }
 
-      if (canMoveRobber && hex.id !== g.robberHex) {
+      // Pirate Ship Pawn (Sea - Seafarers)
+      if (g.isSeafarers && hex.id === g.pirateHex) {
+        const px = hex.x, py = hex.y;
+        grp.appendChild(svgEl('path', {
+          d: `M ${px - 14} ${py + 4} L ${px + 14} ${py + 4} L ${px + 9} ${py + 12} L ${px - 9} ${py + 12} Z`,
+          fill: '#111827', stroke: '#f8fafc', 'stroke-width': 1.3
+        }));
+        grp.appendChild(svgEl('polygon', {
+          points: `${px - 2},${py + 3} ${px - 2},${py - 15} ${px + 11},${py - 4}`,
+          fill: '#1f2937', stroke: '#f8fafc', 'stroke-width': 1.2
+        }));
+        const skull = svgEl('text', { x: px + 2, y: py - 3, 'text-anchor': 'middle', 'font-size': '9' });
+        skull.textContent = '☠️';
+        grp.appendChild(skull);
+      }
+
+      if (canTarget) {
         grp.addEventListener('click', () => sendAction('move_robber', { hexId: hex.id }));
       }
       hexLayer.appendChild(grp);
     }
     svg.appendChild(hexLayer);
 
-    // 4. Edges
+    // 3. Deluxe Wooden Harbor Ports (jetties, pilings, vector emblems & 2:1 / 3:1 ribbons)
+    const portsLayer = svgEl('g');
+
+    function miniPortIcon(type, cx, cy, s) {
+      if (type === '3:1') {
+        // Miniature merchant sailboat
+        return `
+          <g transform="translate(${cx},${cy - 2 * s}) scale(${s})">
+            <path d="M -9 3 L 9 3 L 6 8 L -6 8 Z" fill="#b45309" stroke="#fef3c7" stroke-width="0.9"/>
+            <line x1="-1" y1="3" x2="-1" y2="-10" stroke="#fef3c7" stroke-width="1.3"/>
+            <polygon points="-1,-9 8,1 -1,1" fill="#fffbeb"/>
+            <polygon points="-2,-7 -8,1 -2,1" fill="#fde68a"/>
+          </g>
+        `;
+      }
+      if (type === 'wood') {
+        return `
+          <g transform="translate(${cx},${cy - 2 * s}) scale(${s})">
+            <rect x="-1.6" y="4" width="3.2" height="4" fill="#78350f"/>
+            <polygon points="0,-9 7,0 3,0 8,5 -8,5 -3,0 -7,0" fill="#4ade80" stroke="#14532d" stroke-width="1"/>
+          </g>
+        `;
+      }
+      if (type === 'brick') {
+        return `
+          <g transform="translate(${cx},${cy - 2 * s}) scale(${s})">
+            <rect x="-8" y="-5" width="7" height="4" rx="0.8" fill="#fb923c" stroke="#431407" stroke-width="0.9"/>
+            <rect x="1" y="-5" width="7" height="4" rx="0.8" fill="#ea580c" stroke="#431407" stroke-width="0.9"/>
+            <rect x="-4" y="0" width="8" height="4" rx="0.8" fill="#f97316" stroke="#431407" stroke-width="0.9"/>
+            <rect x="-8" y="4" width="7" height="3.5" rx="0.8" fill="#c2410c" stroke="#431407" stroke-width="0.9"/>
+            <rect x="1" y="4" width="7" height="3.5" rx="0.8" fill="#ea580c" stroke="#431407" stroke-width="0.9"/>
+          </g>
+        `;
+      }
+      if (type === 'sheep') {
+        return `
+          <g transform="translate(${cx},${cy - 2 * s}) scale(${s})">
+            <circle cx="-3" cy="1" r="4" fill="#ffffff"/>
+            <circle cx="2" cy="0" r="4.2" fill="#f8fafc"/>
+            <circle cx="-0.5" cy="-3" r="3.4" fill="#ffffff"/>
+            <circle cx="6.2" cy="-0.8" r="2.4" fill="#1e293b"/>
+            <line x1="-3.5" y1="4.5" x2="-3.5" y2="7.5" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="2.5" y1="4.5" x2="2.5" y2="7.5" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+        `;
+      }
+      if (type === 'wheat') {
+        return `
+          <g transform="translate(${cx},${cy - 2 * s}) scale(${s})">
+            <line x1="0" y1="7" x2="0" y2="-8" stroke="#fef9c3" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse cx="-3.2" cy="-3" rx="3" ry="1.6" transform="rotate(-35 -3.2 -3)" fill="#fef08a"/>
+            <ellipse cx="3.2" cy="-3" rx="3" ry="1.6" transform="rotate(35 3.2 -3)" fill="#fef08a"/>
+            <ellipse cx="-3.4" cy="2" rx="3" ry="1.6" transform="rotate(-35 -3.4 2)" fill="#fde047"/>
+            <ellipse cx="3.4" cy="2" rx="3" ry="1.6" transform="rotate(35 3.4 2)" fill="#fde047"/>
+          </g>
+        `;
+      }
+      // ore
+      return `
+        <g transform="translate(${cx},${cy - 2 * s}) scale(${s})">
+          <polygon points="-9,6 -2,-8 5,6" fill="#cbd5e1" stroke="#0f172a" stroke-width="1"/>
+          <polygon points="0,6 5,-4 10,6" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>
+          <polygon points="-2,-8 0.5,-3 -2,-4 -4.5,-3" fill="#ffffff"/>
+        </g>
+      `;
+    }
+
+    const portScale = g.isSeafarers ? 0.82 : 1;
+    for (const port of g.ports) {
+      const v1 = g.vertices[port.v1];
+      const v2 = g.vertices[port.v2];
+      const ownedByMe =
+        (v1.building && v1.building.playerId === state.youId) ||
+        (v2.building && v2.building.playerId === state.youId);
+
+      const pGrp = svgEl('g');
+      const titleEl = svgEl('title');
+      titleEl.textContent = port.type === '3:1'
+        ? 'Puerto Genérico (3:1)'
+        : `Puerto de ${RES_META[port.type].label} (2:1)`;
+      pGrp.appendChild(titleEl);
+
+      // Wooden jetties + shore pilings
+      for (const v of [v1, v2]) {
+        pGrp.appendChild(svgEl('line', {
+          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
+          stroke: '#3b210e', 'stroke-width': 6 * portScale, 'stroke-linecap': 'round'
+        }));
+        pGrp.appendChild(svgEl('line', {
+          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
+          stroke: '#b07d4f', 'stroke-width': 3.4 * portScale, 'stroke-linecap': 'round'
+        }));
+        pGrp.appendChild(svgEl('line', {
+          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
+          stroke: '#e6c298', 'stroke-width': 1.4 * portScale, 'stroke-dasharray': '2.5 3.5'
+        }));
+        // Wooden pier post near shore vertex
+        const postX = v.x + (port.x - v.x) * 0.22;
+        const postY = v.y + (port.y - v.y) * 0.22;
+        pGrp.appendChild(svgEl('circle', {
+          cx: postX, cy: postY, r: 3.2 * portScale,
+          fill: '#d4a373', stroke: '#3b210e', 'stroke-width': 1.2
+        }));
+      }
+
+      const r = 18.5 * portScale;
+      // Subtle water ripple ring around harbor
+      pGrp.appendChild(svgEl('circle', {
+        cx: port.x, cy: port.y, r: r + 4.5,
+        fill: ownedByMe ? 'rgba(253, 224, 71, 0.24)' : 'rgba(186, 230, 253, 0.14)',
+        stroke: ownedByMe ? '#fde047' : 'rgba(186, 230, 253, 0.3)',
+        'stroke-width': ownedByMe ? 1.8 : 1,
+        'stroke-dasharray': ownedByMe ? 'none' : '3 3'
+      }));
+
+      // Medallion disc
+      const bgFill = port.type === '3:1' ? '#1e3a5f' : RES_META[port.type].badgeBg;
+      pGrp.appendChild(svgEl('circle', {
+        cx: port.x, cy: port.y, r,
+        fill: bgFill,
+        stroke: ownedByMe ? '#fde047' : '#d4a373',
+        'stroke-width': 2.6 * portScale
+      }));
+      pGrp.appendChild(svgEl('circle', {
+        cx: port.x, cy: port.y, r: r - 2.6 * portScale,
+        fill: 'none',
+        stroke: 'rgba(254, 243, 199, 0.35)',
+        'stroke-width': 0.9
+      }));
+
+      // Bespoke vector resource / ship icon
+      const iconGrp = svgEl('g');
+      iconGrp.innerHTML = miniPortIcon(port.type, port.x, port.y - 1 * portScale, 0.88 * portScale);
+      pGrp.appendChild(iconGrp);
+
+      // Parchment ratio ribbon pill at bottom of crest ("2:1" or "3:1")
+      const pillW = 24 * portScale;
+      const pillH = 11.5 * portScale;
+      const pillY = port.y + r - 4.5 * portScale;
+      pGrp.appendChild(svgEl('rect', {
+        x: port.x - pillW / 2,
+        y: pillY - pillH / 2,
+        width: pillW,
+        height: pillH,
+        rx: pillH / 2,
+        fill: '#fef3c7',
+        stroke: '#78350f',
+        'stroke-width': 1.2
+      }));
+      const ratioTxt = svgEl('text', {
+        x: port.x,
+        y: pillY + 0.5,
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        fill: '#451a03',
+        'font-size': 8.8 * portScale,
+        'font-weight': '900'
+      });
+      ratioTxt.textContent = port.type === '3:1' ? '3:1' : '2:1';
+      pGrp.appendChild(ratioTxt);
+
+      portsLayer.appendChild(pGrp);
+    }
+    svg.appendChild(portsLayer);
+
+    // 4. Edges (Roads + Seafarers Ships + Clickable Slots)
     const edgeLayer = svgEl('g');
-    const validEdgeSet = new Set();
+    const validRoadSet = new Set();
+    const validShipSet = new Set();
     if (isMyTurn) {
-      if (g.phase === 'setup_road') g.validActions.setupRoads.forEach((id) => validEdgeSet.add(id));
-      else if (g.phase === 'road_building' || (g.phase === 'main' && buildMode === 'road')) {
-        g.validActions.roads.forEach((id) => validEdgeSet.add(id));
+      if (g.phase === 'setup_road') g.validActions.setupRoads.forEach((id) => validRoadSet.add(id));
+      else if (g.phase === 'road_building') {
+        g.validActions.roads.forEach((id) => validRoadSet.add(id));
+        g.validActions.ships.forEach((id) => validShipSet.add(id));
+      } else if (g.phase === 'main' && buildMode === 'road') {
+        g.validActions.roads.forEach((id) => validRoadSet.add(id));
+      } else if (g.phase === 'main' && buildMode === 'ship') {
+        g.validActions.ships.forEach((id) => validShipSet.add(id));
       }
     }
 
@@ -1270,24 +1864,41 @@
       if (edge.road) {
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: '#09121e', 'stroke-width': 10.5, 'stroke-linecap': 'round'
+          stroke: '#09121e', 'stroke-width': 9.5, 'stroke-linecap': 'round'
         }));
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: playerColorMap[edge.road], 'stroke-width': 6.5, 'stroke-linecap': 'round'
+          stroke: playerColorMap[edge.road], 'stroke-width': 5.8, 'stroke-linecap': 'round'
         }));
+      } else if (edge.ship) {
+        // Render wooden sailboat hull + player-colored sail along sea edge
+        const mx = (v1.x + v2.x) / 2;
+        const my = (v1.y + v2.y) / 2;
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: 'rgba(255,255,255,0.35)', 'stroke-width': 1.8, 'stroke-linecap': 'round'
+          stroke: playerColorMap[edge.ship], 'stroke-width': 3.5, 'stroke-dasharray': '5 4', opacity: '0.75'
         }));
-      } else if (validEdgeSet.has(edge.id)) {
+        edgeLayer.appendChild(svgEl('path', {
+          d: `M ${mx - 9} ${my + 2} L ${mx + 9} ${my + 2} L ${mx + 6} ${my + 7} L ${mx - 6} ${my + 7} Z`,
+          fill: '#78350f', stroke: '#0f172a', 'stroke-width': 1.2
+        }));
+        edgeLayer.appendChild(svgEl('polygon', {
+          points: `${mx - 1},${my + 1} ${mx - 1},${my - 11} ${mx + 8},${my - 2}`,
+          fill: playerColorMap[edge.ship], stroke: '#0f172a', 'stroke-width': 1.2
+        }));
+      } else if (validRoadSet.has(edge.id) || validShipSet.has(edge.id)) {
+        const isShipClick = validShipSet.has(edge.id) && !validRoadSet.has(edge.id);
         const validLine = svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          class: 'edge-valid'
+          class: 'edge-valid',
+          style: isShipClick ? 'stroke: rgba(56, 189, 248, 0.92);' : ''
         });
         validLine.addEventListener('click', () => {
           if (g.phase === 'setup_road') sendAction('place_setup_road', { edgeId: edge.id });
-          else {
+          else if (isShipClick || buildMode === 'ship') {
+            sendAction('build_ship', { edgeId: edge.id });
+            buildMode = null;
+          } else {
             sendAction('build_road', { edgeId: edge.id });
             buildMode = null;
           }
@@ -1297,7 +1908,7 @@
     }
     svg.appendChild(edgeLayer);
 
-    // 5. Vertices
+    // 5. Vertices (Settlements & Cities)
     const vertexLayer = svgEl('g');
     const validVertexSet = new Set();
     if (isMyTurn) {
@@ -1314,33 +1925,22 @@
 
         if (isUpgradeTarget) {
           bGrp.appendChild(svgEl('circle', {
-            cx: v.x, cy: v.y, r: 17,
+            cx: v.x, cy: v.y, r: 16,
             fill: 'rgba(253, 224, 71, 0.35)', stroke: '#fde047', 'stroke-width': 2.2
           }));
         }
 
-        bGrp.appendChild(svgEl('ellipse', {
-          cx: v.x, cy: v.y + 10, rx: 11, ry: 4,
-          fill: 'rgba(0,0,0,0.42)'
-        }));
+        bGrp.appendChild(svgEl('ellipse', { cx: v.x, cy: v.y + 9, rx: 10, ry: 3.5, fill: 'rgba(0,0,0,0.42)' }));
 
         if (v.building.type === 'settlement') {
           bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x},${v.y - 12} ${v.x + 11},${v.y - 2} ${v.x + 9},${v.y + 10} ${v.x - 9},${v.y + 10} ${v.x - 11},${v.y - 2}`,
-            fill: color, stroke: '#0f172a', 'stroke-width': 2.2, 'stroke-linejoin': 'round'
-          }));
-          bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x},${v.y - 11} ${v.x + 10},${v.y - 2} ${v.x},${v.y - 2}`,
-            fill: 'rgba(255,255,255,0.28)'
+            points: `${v.x},${v.y - 11} ${v.x + 10},${v.y - 2} ${v.x + 8},${v.y + 9} ${v.x - 8},${v.y + 9} ${v.x - 10},${v.y - 2}`,
+            fill: color, stroke: '#0f172a', 'stroke-width': 2, 'stroke-linejoin': 'round'
           }));
         } else {
           bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x - 13},${v.y + 11} ${v.x - 13},${v.y - 3} ${v.x - 5},${v.y - 3} ${v.x - 5},${v.y - 14} ${v.x + 5},${v.y - 14} ${v.x + 5},${v.y - 6} ${v.x + 13},${v.y - 6} ${v.x + 13},${v.y + 11}`,
-            fill: color, stroke: '#0f172a', 'stroke-width': 2.3, 'stroke-linejoin': 'round'
-          }));
-          bGrp.appendChild(svgEl('rect', {
-            x: v.x - 2, y: v.y - 11, width: 4, height: 6, rx: 1,
-            fill: 'rgba(255,255,255,0.45)'
+            points: `${v.x - 12},${v.y + 10} ${v.x - 12},${v.y - 3} ${v.x - 4},${v.y - 3} ${v.x - 4},${v.y - 13} ${v.x + 5},${v.y - 13} ${v.x + 5},${v.y - 6} ${v.x + 12},${v.y - 6} ${v.x + 12},${v.y + 10}`,
+            fill: color, stroke: '#0f172a', 'stroke-width': 2.2, 'stroke-linejoin': 'round'
           }));
         }
 
@@ -1353,7 +1953,7 @@
         vertexLayer.appendChild(bGrp);
       } else if (validVertexSet.has(v.id)) {
         const dot = svgEl('circle', {
-          cx: v.x, cy: v.y, r: 9.5,
+          cx: v.x, cy: v.y, r: g.isSeafarers ? 8.5 : 9.5,
           class: 'vertex-valid'
         });
         dot.addEventListener('click', () => {
@@ -1367,36 +1967,6 @@
       }
     }
     svg.appendChild(vertexLayer);
-
-    // 6. Floating Animated Resource Gain Badges on Producing Vertices
-    if (activeGainEvents.length > 0) {
-      const fxLayer = svgEl('g');
-      const offsetByVertex = {};
-      for (const ev of activeGainEvents) {
-        const v = g.vertices[ev.vertexId];
-        if (!v) continue;
-        const idx = offsetByVertex[ev.vertexId] || 0;
-        offsetByVertex[ev.vertexId] = idx + 1;
-
-        const px = v.x;
-        const py = v.y - 22 - idx * 24;
-        const popGrp = svgEl('g', { class: 'svg-gain-pop' });
-        popGrp.appendChild(svgEl('rect', {
-          x: px - 36, y: py - 12, width: 72, height: 22, rx: 11,
-          fill: '#0b192b', stroke: ev.playerColor, 'stroke-width': 2
-        }));
-        const label = svgEl('text', {
-          x: px, y: py,
-          'text-anchor': 'middle', 'dominant-baseline': 'central',
-          fill: '#fef3c7', 'font-size': '11.5', 'font-weight': '800'
-        });
-        const shortName = ev.playerName.slice(0, 6);
-        label.textContent = `+${ev.amount}${RES_META[ev.resource].icon} ${shortName}`;
-        popGrp.appendChild(label);
-        fxLayer.appendChild(popGrp);
-      }
-      svg.appendChild(fxLayer);
-    }
   }
 
   function escapeHtml(str) {
