@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "starlit-axis-m8spf",
+    "production": "starlit-axis-m8spf"
+  }
+}

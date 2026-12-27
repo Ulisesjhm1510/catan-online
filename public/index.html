@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catán Online — 3 a 4 Jugadores</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Landing / Lobby View -->
+  <main id="lobby-view" class="lobby-shell">
+    <section class="lobby-card">
+      <header class="brand-header">
+        <div class="brand-emblem" aria-hidden="true">⬡</div>
+        <div>
+          <h1>Catán Online</h1>
+          <p class="subtitle">Construye, comercia y conquista la isla con 3 o 4 jugadores en tiempo real</p>
+        </div>
+      </header>
+
+      <!-- Step 1: Enter Name & Create/Join -->
+      <div id="entry-panel" class="entry-panel">
+        <div class="field-group">
+          <label for="player-name">Tu nombre</label>
+          <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises" autocomplete="nickname">
+        </div>
+
+        <div class="entry-actions">
+          <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">
+            Crear nueva sala
+          </button>
+
+          <div class="divider"><span>o únete con un código</span></div>
+
+          <div class="join-row">
+            <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Código de sala">
+            <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Waiting Room -->
+      <div id="waiting-panel" class="waiting-panel hidden">
+        <div class="room-banner">
+          <div>
+            <span class="room-label">Código de sala</span>
+            <strong id="lobby-room-code" class="room-code">----</strong>
+          </div>
+          <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">
+            Copiar enlace de invitación
+          </button>
+        </div>
+
+        <div class="seats-header">
+          <h2>Jugadores en la sala (<span id="seat-count">0</span>/4)</h2>
+          <span class="seats-hint">Se requieren 3 o 4 jugadores</span>
+        </div>
+
+        <ul id="lobby-player-list" class="player-seat-list"></ul>
+
+        <div id="host-controls" class="host-controls hidden">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">
+            + Añadir Bot IA
+          </button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>
+            Iniciar Partida
+          </button>
+        </div>
+        <p id="guest-wait-msg" class="guest-wait-msg hidden">
+          Esperando a que el anfitrión inicie la partida...
+        </p>
+      </div>
+
+      <p id="lobby-error" class="error-banner hidden" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- Active Game View -->
+  <div id="game-view" class="game-shell hidden">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <span class="top-brand">⬡ Catán</span>
+        <span class="pill-code" title="Código de sala">Sala <strong id="hud-room-code">----</strong></span>
+        <span id="hud-turn-banner" class="turn-banner">Fase inicial</span>
+      </div>
+      <div class="top-right">
+        <button id="btn-open-rules" type="button" class="btn btn-ghost btn-sm">Costes y Reglas</button>
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+      </div>
+    </header>
+
+    <!-- Main 3-column Tabletop Layout -->
+    <div class="tabletop-grid">
+      <!-- Left Sidebar: Players & Scoreboard -->
+      <aside class="sidebar sidebar-left" aria-label="Jugadores y puntuación">
+        <h2 class="panel-title">Jugadores (Meta: 10 PV)</h2>
+        <div id="scoreboard" class="scoreboard"></div>
+
+        <div class="special-awards">
+          <div class="award-chip" id="award-road">
+            <span>🛣️ Camino Más Largo</span>
+            <strong id="award-road-owner">—</strong>
+          </div>
+          <div class="award-chip" id="award-army">
+            <span>⚔️ Ejército Más Grande</span>
+            <strong id="award-army-owner">—</strong>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Interactive SVG Board -->
+      <main class="board-stage">
+        <!-- Incoming Player Trade Offer Banner -->
+        <div id="trade-offer-banner" class="trade-banner hidden" role="status">
+          <div id="trade-offer-text" class="trade-banner-text"></div>
+          <div id="trade-offer-actions" class="trade-banner-actions"></div>
+        </div>
+
+        <!-- Contextual Action Prompt -->
+        <div id="phase-prompt" class="phase-prompt"></div>
+
+        <!-- Board SVG -->
+        <div class="board-container">
+          <svg id="catan-board" viewBox="-310 -290 620 580" aria-label="Tablero de Catán"></svg>
+        </div>
+
+        <!-- Dice Overlay Chip -->
+        <div id="dice-display" class="dice-display hidden" aria-live="polite">
+          <span class="die" id="die-1">1</span>
+          <span class="die" id="die-2">1</span>
+          <span class="dice-total" id="die-total">= 2</span>
+        </div>
+      </main>
+
+      <!-- Right Sidebar: Game Log & Chat -->
+      <aside class="sidebar sidebar-right" aria-label="Historial y chat">
+        <div class="tabs-bar">
+          <button id="tab-log" type="button" class="tab-btn active">Historial</button>
+          <button id="tab-chat" type="button" class="tab-btn">Chat</button>
+        </div>
+        <div id="panel-log" class="feed-panel">
+          <ul id="game-log-list" class="log-list"></ul>
+        </div>
+        <div id="panel-chat" class="feed-panel hidden">
+          <ul id="chat-list" class="chat-list"></ul>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Player Dock: Resources & Actions -->
+    <footer class="player-dock">
+      <div class="dock-resources" aria-label="Tus recursos">
+        <div class="res-card res-wood" title="Madera">
+          <span class="res-icon">🌲</span>
+          <span class="res-name">Madera</span>
+          <strong id="my-wood">0</strong>
+        </div>
+        <div class="res-card res-brick" title="Ladrillo">
+          <span class="res-icon">🧱</span>
+          <span class="res-name">Ladrillo</span>
+          <strong id="my-brick">0</strong>
+        </div>
+        <div class="res-card res-sheep" title="Oveja">
+          <span class="res-icon">🐑</span>
+          <span class="res-name">Oveja</span>
+          <strong id="my-sheep">0</strong>
+        </div>
+        <div class="res-card res-wheat" title="Trigo">
+          <span class="res-icon">🌾</span>
+          <span class="res-name">Trigo</span>
+          <strong id="my-wheat">0</strong>
+        </div>
+        <div class="res-card res-ore" title="Piedra">
+          <span class="res-icon">⛰️</span>
+          <span class="res-name">Piedra</span>
+          <strong id="my-ore">0</strong>
+        </div>
+      </div>
+
+      <div class="dock-actions">
+        <button id="btn-roll-dice" type="button" class="btn btn-accent">🎲 Tirar Dados</button>
+
+        <div class="build-group">
+          <button id="btn-build-road" type="button" class="btn btn-tool" title="1 Madera, 1 Ladrillo">
+            🛣️ Camino
+          </button>
+          <button id="btn-build-settlement" type="button" class="btn btn-tool" title="1 Madera, 1 Ladrillo, 1 Oveja, 1 Trigo">
+            🏠 Poblado
+          </button>
+          <button id="btn-build-city" type="button" class="btn btn-tool" title="2 Trigo, 3 Piedra">
+            🏰 Ciudad
+          </button>
+          <button id="btn-buy-dev" type="button" class="btn btn-tool" title="1 Oveja, 1 Trigo, 1 Piedra">
+            🃏 Comprar Carta (<span id="dev-deck-count">25</span>)
+          </button>
+        </div>
+
+        <div class="utility-group">
+          <button id="btn-open-dev" type="button" class="btn btn-secondary">
+            Mis Cartas (<span id="my-dev-count">0</span>)
+          </button>
+          <button id="btn-open-trade" type="button" class="btn btn-secondary">
+            🤝 Comerciar
+          </button>
+          <button id="btn-end-turn" type="button" class="btn btn-primary">
+            Terminar Turno ➔
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Native Modal Dialogs (Modern Web Guidance compliant) -->
+
+  <!-- 1. Trade Dialog (Bank/Ports + Player-to-Player) -->
+  <dialog id="trade-dialog" closedby="any" aria-labelledby="trade-dialog-title">
+    <div class="dialog-header">
+      <h1 id="trade-dialog-title">Comerciar Recursos</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="trade-dialog" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="dialog-tabs">
+      <button id="trade-tab-bank" type="button" class="tab-btn active">Banca / Puertos</button>
+      <button id="trade-tab-player" type="button" class="tab-btn">Entre Jugadores</button>
+    </div>
+
+    <div id="trade-bank-panel" class="dialog-body">
+      <p class="helper-text">Cambia recursos con la banca (4:1 por defecto, 3:1 o 2:1 si tienes puerto).</p>
+      <div class="trade-bank-grid">
+        <div>
+          <label for="bank-give-select">Entregas</label>
+          <select id="bank-give-select"></select>
+        </div>
+        <div class="trade-arrow">➔</div>
+        <div>
+          <label for="bank-receive-select">Recibes (1)</label>
+          <select id="bank-receive-select">
+            <option value="wood">🌲 Madera</option>
+            <option value="brick">🧱 Ladrillo</option>
+            <option value="sheep">🐑 Oveja</option>
+            <option value="wheat">🌾 Trigo</option>
+            <option value="ore">⛰️ Piedra</option>
+          </select>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="trade-dialog">Cancelar</button>
+        <button id="btn-confirm-bank-trade" type="button" class="btn btn-primary" autofocus>Realizar Cambio</button>
+      </div>
+    </div>
+
+    <div id="trade-player-panel" class="dialog-body hidden">
+      <p class="helper-text">Propón un intercambio al resto de la mesa. El primero que acepte cierra el trato.</p>
+      <div class="p2p-columns">
+        <div>
+          <h2>Ofreces</h2>
+          <div id="p2p-give-controls" class="res-stepper-list"></div>
+        </div>
+        <div>
+          <h2>Pides</h2>
+          <div id="p2p-want-controls" class="res-stepper-list"></div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="trade-dialog">Cancelar</button>
+        <button id="btn-send-trade-offer" type="button" class="btn btn-primary">Enviar Oferta</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 2. Development Cards Dialog -->
+  <dialog id="dev-dialog" closedby="any" aria-labelledby="dev-dialog-title">
+    <div class="dialog-header">
+      <h1 id="dev-dialog-title">Tus Cartas de Desarrollo</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="dev-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dialog-body">
+      <div id="dev-cards-list" class="dev-cards-list"></div>
+      <div id="dev-extra-picker" class="dev-extra-picker hidden"></div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="dev-dialog" autofocus>Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- 3. Robber Discard Dialog (mandatory when >7 cards on roll of 7) -->
+  <dialog id="discard-dialog" closedby="none" aria-labelledby="discard-dialog-title">
+    <div class="dialog-header">
+      <h1 id="discard-dialog-title">¡Salió 7! Descarta Cartas</h1>
+    </div>
+    <div class="dialog-body">
+      <p class="helper-text">Tienes más de 7 cartas. Debes descartar <strong id="discard-required-count">0</strong> cartas.</p>
+      <div id="discard-controls" class="res-stepper-list"></div>
+      <p class="discard-progress">Seleccionadas: <strong id="discard-selected-count">0</strong> / <span id="discard-target-count">0</span></p>
+    </div>
+    <div class="dialog-footer">
+      <button id="btn-confirm-discard" type="button" class="btn btn-primary" disabled autofocus>Confirmar Descarte</button>
+    </div>
+  </dialog>
+
+  <!-- 4. Steal Victim Dialog -->
+  <dialog id="steal-dialog" closedby="none" aria-labelledby="steal-dialog-title">
+    <div class="dialog-header">
+      <h1 id="steal-dialog-title">Elige a quién robar 1 carta</h1>
+    </div>
+    <div class="dialog-body">
+      <div id="steal-targets" class="steal-targets"></div>
+    </div>
+  </dialog>
+
+  <!-- 5. Rules & Costs Reference Dialog -->
+  <dialog id="rules-dialog" closedby="any" aria-labelledby="rules-dialog-title">
+    <div class="dialog-header">
+      <h1 id="rules-dialog-title">Costes de Construcción y Reglas</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="rules-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dialog-body rules-body">
+      <div class="cost-grid">
+        <div class="cost-item"><strong>🛣️ Camino (0 PV)</strong><span>1 Madera · 1 Ladrillo</span></div>
+        <div class="cost-item"><strong>🏠 Poblado (1 PV)</strong><span>1 Madera · 1 Ladrillo · 1 Oveja · 1 Trigo</span></div>
+        <div class="cost-item"><strong>🏰 Ciudad (2 PV)</strong><span>2 Trigo · 3 Piedra</span></div>
+        <div class="cost-item"><strong>🃏 Carta Desarrollo</strong><span>1 Oveja · 1 Trigo · 1 Piedra</span></div>
+      </div>
+      <ul class="rules-list">
+        <li><strong>Objetivo:</strong> Sé el primero en alcanzar <strong>10 Puntos de Victoria</strong> en tu turno.</li>
+        <li><strong>Regla de distancia:</strong> Ningún poblado puede construirse adyacente a otro poblado o ciudad.</li>
+        <li><strong>El 7 y el Ladrón:</strong> Si sale 7, quienes tengan más de 7 cartas descartan la mitad; luego el jugador mueve al ladrón y roba 1 carta al azar.</li>
+        <li><strong>Bonificaciones:</strong> Camino Más Largo (≥ 5 caminos seguidos, +2 PV) y Ejército Más Grande (≥ 3 caballeros, +2 PV).</li>
+        <li><strong>Puertos:</strong> Construye en un puerto 3:1 o 2:1 para mejorar tus intercambios con la banca.</li>
+      </ul>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-primary" data-close-dialog="rules-dialog" autofocus>Entendido</button>
+    </div>
+  </dialog>
+
+  <!-- 6. Victory Dialog -->
+  <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-dialog-title">
+    <div class="dialog-header">
+      <h1 id="victory-dialog-title">🏆 ¡Fin de la Partida!</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="victory-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p id="victory-winner-text" class="victory-winner"></p>
+      <div id="victory-scoreboard" class="victory-scoreboard"></div>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn-secondary" data-close-dialog="victory-dialog">Ver Tablero</button>
+      <button id="btn-restart-game" type="button" class="btn btn-primary hidden" autofocus>Jugar Otra Vez</button>
+    </div>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

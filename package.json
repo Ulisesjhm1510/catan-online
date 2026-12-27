@@ -1,0 +1,14 @@
+{
+  "name": "catan-online",
+  "version": "1.0.0",
+  "description": "Juego de Catan multijugador online para 3-4 personas",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-engine.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
