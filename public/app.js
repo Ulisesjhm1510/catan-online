@@ -603,10 +603,12 @@
     const heads = [
       ['tile-head-road', UI_ICONS.road, 'Camino'],
       ['tile-head-ship', UI_ICONS.ship, 'Barco'],
+      ['tile-head-move-ship', UI_ICONS.ship, 'Mover Barco'],
       ['tile-head-settlement', UI_ICONS.settlement, 'Poblado'],
       ['tile-head-city', UI_ICONS.city, 'Ciudad'],
       ['tile-head-knight', UI_ICONS.knight, 'Caballero'],
-      ['tile-head-activate', UI_ICONS.bolt, 'Activar']
+      ['tile-head-activate', UI_ICONS.bolt, 'Activar'],
+      ['tile-head-upgrade-knight', UI_ICONS.knight, 'Subir Cab.']
     ];
     for (const [id, ico, label] of heads) {
       const el = $(id);
@@ -622,6 +624,7 @@
       ['tile-cost-city', BUILD_COSTS.city],
       ['tile-cost-knight', BUILD_COSTS.knight],
       ['tile-cost-activate', BUILD_COSTS.activateKnight],
+      ['tile-cost-upgrade-knight', BUILD_COSTS.knight],
       ['tile-cost-dev', BUILD_COSTS.devCard]
     ];
     for (const [id, costMap] of costs) {
@@ -1170,8 +1173,27 @@
     renderGame();
   });
 
+  let moveShipFromEdgeId = null;
+  let isCounterOfferMode = false;
+
+  $('btn-move-ship').addEventListener('click', () => {
+    if (buildMode === 'move_ship_from' || buildMode === 'move_ship_to') {
+      buildMode = null;
+      moveShipFromEdgeId = null;
+    } else {
+      buildMode = 'move_ship_from';
+      moveShipFromEdgeId = null;
+    }
+    renderGame();
+  });
+
   $('btn-activate-knight').addEventListener('click', () => {
     buildMode = buildMode === 'activate_knight' ? null : 'activate_knight';
+    renderGame();
+  });
+
+  $('btn-upgrade-knight').addEventListener('click', () => {
+    buildMode = buildMode === 'upgrade_knight' ? null : 'upgrade_knight';
     renderGame();
   });
 
@@ -1286,15 +1308,25 @@
     const wantPicker = $('p2p-want-picker');
     wantPicker.innerHTML = '';
     for (const r of RESOURCES) {
+      const bankRem = g.bankSupply ? g.bankSupply[r] : 0;
+      const othersHold = Math.max(0, 19 - bankRem - (me.resources[r] || 0));
+      if (p2pWant[r] > othersHold) p2pWant[r] = othersHold;
+      const canAskMore = othersHold > 0 && p2pWant[r] < Math.min(9, othersHold);
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `trade-pick-card card-${r}`;
+      btn.disabled = !canAskMore;
+      btn.title = othersHold === 0
+        ? `Banca llena (19/19) — nadie más tiene ${RES_META[r].label}`
+        : `En manos rivales: ${othersHold} · Banca: ${bankRem}/19`;
       btn.innerHTML = `
         ${RES_META[r].svg}
         <span class="pick-lbl">${RES_META[r].label}</span>
+        <span class="trade-avail-pill">${othersHold}</span>
       `;
       btn.addEventListener('click', () => {
-        if (p2pWant[r] < 9) {
+        if (canAskMore) {
           p2pWant[r]++;
           renderTradeModal();
         }
@@ -1392,7 +1424,12 @@
   });
 
   $('btn-send-trade-offer').addEventListener('click', () => {
-    sendAction('propose_trade', { give: p2pGive, want: p2pWant });
+    if (isCounterOfferMode) {
+      sendAction('counter_trade', { give: p2pGive, want: p2pWant });
+      isCounterOfferMode = false;
+    } else {
+      sendAction('propose_trade', { give: p2pGive, want: p2pWant });
+    }
     $('trade-dialog').close();
   });
 
@@ -1827,8 +1864,10 @@
 
     // Toggle expansion-specific controls
     $('btn-build-ship').classList.toggle('hidden', !g.isSeafarers);
+    $('btn-move-ship').classList.toggle('hidden', !g.isSeafarers);
     $('btn-recruit-knight').classList.toggle('hidden', !g.isKnights);
     $('btn-activate-knight').classList.toggle('hidden', !g.isKnights);
+    $('btn-upgrade-knight').classList.toggle('hidden', !g.isKnights);
     $('knights-hud-bar').classList.toggle('hidden', !g.isKnights);
     $('award-harbor').classList.toggle('hidden', !g.isTraders);
 
@@ -1913,6 +1952,22 @@
         const pip = document.createElement('span');
         pip.className = `barb-pip ${i <= g.barbarianPos ? 'filled' : ''} ${i === 7 ? 'danger' : ''}`;
         pipsWrap.appendChild(pip);
+      }
+
+      const strPill = $('barbarian-strength-pill');
+      if (strPill) {
+        let totalCities = 0;
+        let activeStrength = 0;
+        for (const v of g.vertices) {
+          if (v.building && v.building.type === 'city') totalCities++;
+          if (v.knight && v.knight.active) activeStrength += (v.knight.level || 1);
+        }
+        const isSafe = activeStrength >= totalCities;
+        strPill.className = `barb-strength-pill ${isSafe ? 'is-safe' : 'is-danger'}`;
+        strPill.textContent = `⚔️ ${activeStrength} vs 🏰 ${totalCities}`;
+        strPill.title = isSafe
+          ? `Catán resiste: ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`
+          : `¡Peligro! ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`;
       }
 
       const evBadge = $('event-die-badge');
@@ -2041,20 +2096,24 @@
     $('btn-roll-dice').disabled = !isMyRoll;
     $('btn-build-road').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.road) && g.validActions.roads.length > 0);
     $('btn-build-ship').disabled = !(isMyTurn && g.isSeafarers && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.ship) && g.validActions.ships.length > 0);
+    $('btn-move-ship').disabled = !(isMyTurn && g.isSeafarers && g.phase === 'main' && (g.validActions.movableShips || []).length > 0 && g.validActions.ships.length > 0);
     $('btn-build-settlement').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.settlement) && g.validActions.settlements.length > 0);
     $('btn-build-city').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.city) && g.validActions.cities.length > 0);
     $('btn-recruit-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.knight) && (g.validActions.knightSpots || []).length > 0);
     $('btn-activate-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.activateKnight) && (g.validActions.activateKnights || []).length > 0);
+    $('btn-upgrade-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.knight) && (g.validActions.upgradeKnights || []).length > 0);
     $('btn-buy-dev').disabled = !(isMyTurn && g.phase === 'main' && g.devDeckCount > 0 && hasRes(me.resources, BUILD_COSTS.devCard));
     $('btn-open-trade').disabled = !(isMyTurn && g.phase === 'main');
     $('btn-end-turn').disabled = !(isMyTurn && g.phase === 'main');
 
     $('btn-build-road').classList.toggle('active-mode', buildMode === 'road');
     $('btn-build-ship').classList.toggle('active-mode', buildMode === 'ship');
+    $('btn-move-ship').classList.toggle('active-mode', buildMode === 'move_ship_from' || buildMode === 'move_ship_to');
     $('btn-build-settlement').classList.toggle('active-mode', buildMode === 'settlement');
     $('btn-build-city').classList.toggle('active-mode', buildMode === 'city');
     $('btn-recruit-knight').classList.toggle('active-mode', buildMode === 'recruit_knight');
     $('btn-activate-knight').classList.toggle('active-mode', buildMode === 'activate_knight');
+    $('btn-upgrade-knight').classList.toggle('active-mode', buildMode === 'upgrade_knight');
 
     renderTradeBanner(g, me);
 
@@ -2107,10 +2166,13 @@
       case 'main':
         if (buildMode === 'road') return 'Toca una arista dorada en tierra para construir camino';
         if (buildMode === 'ship') return 'Toca una arista dorada en el mar para construir barco';
+        if (buildMode === 'move_ship_from') return 'Paso 1/2: Toca uno de tus barcos abiertos (resaltado) para moverlo';
+        if (buildMode === 'move_ship_to') return 'Paso 2/2: Toca una arista azul de mar donde reubicar el barco';
         if (buildMode === 'settlement') return 'Toca un vértice dorado para construir poblado';
         if (buildMode === 'city') return 'Toca uno de tus poblados para mejorarlo a ciudad';
         if (buildMode === 'recruit_knight') return 'Toca un vértice dorado conectado a tu camino para reclutar un Caballero';
         if (buildMode === 'activate_knight') return 'Toca uno de tus Caballeros inactivos para activarlo con 1 Trigo';
+        if (buildMode === 'upgrade_knight') return 'Toca uno de tus Caballeros (Nv 1 o 2) para subirlo de nivel (1 Oveja + 1 Piedra)';
         return 'Construye, comercia o termina tu turno';
       default: return '';
     }
@@ -2226,10 +2288,19 @@
     $('incoming-trade-proposer').innerHTML = `
       <span class="color-dot" style="background:${proposer.color.hex}"></span>
       <strong style="color:${proposer.color.hex}">${escapeHtml(proposer.name)}</strong>
-      <span>te propone un intercambio:</span>
+      <span>${t.isCounterOffer ? 'te envía una contraoferta:' : 'te propone un intercambio:'}</span>
     `;
     renderIncomingBigCards($('incoming-give-cards'), t.give);
     renderIncomingBigCards($('incoming-want-cards'), t.want);
+
+    const myHandEl = $('incoming-my-hand');
+    if (myHandEl) {
+      myHandEl.innerHTML = RESOURCES.map((r) => {
+        const count = me.resources[r] || 0;
+        const needed = (t.want[r] || 0) > 0;
+        return `<span class="incoming-hand-chip ${count === 0 ? 'is-zero' : ''} ${needed ? 'is-needed' : ''}" title="${RES_META[r].label}: ${count}">${RES_META[r].svg}<span>${count}</span></span>`;
+      }).join('');
+    }
 
     const hintEl = $('incoming-trade-hint');
     if (!canAccept) {
@@ -2244,6 +2315,11 @@
     }
 
     $('btn-incoming-accept').disabled = !canAccept;
+    const counterBtn = $('btn-incoming-counter');
+    if (counterBtn) {
+      const canCounter = !t.isCounterOffer && g.currentPlayerId !== state.youId;
+      counterBtn.classList.toggle('hidden', !canCounter);
+    }
     const dlg = $('incoming-trade-dialog');
     if (!dlg.open) dlg.showModal();
   }
@@ -2253,6 +2329,18 @@
     if (!t) return;
     sendAction('respond_trade', { tradeId: t.id, accept: true });
     $('incoming-trade-dialog').close();
+  });
+
+  $('btn-incoming-counter').addEventListener('click', () => {
+    const t = state.game && state.game.activeTrade;
+    if (!t) return;
+    $('incoming-trade-dialog').close();
+    isCounterOfferMode = true;
+    p2pGive = emptyRes();
+    p2pWant = emptyRes();
+    $('trade-tab-player').click();
+    renderTradeDialog();
+    $('trade-dialog').showModal();
   });
 
   $('btn-incoming-decline').addEventListener('click', () => {
@@ -2950,6 +3038,7 @@
     const edgeLayer = svgEl('g');
     const validRoadSet = new Set();
     const validShipSet = new Set();
+    const validMovableShipSet = new Set();
     if (isMyTurn) {
       if (g.phase === 'setup_road') g.validActions.setupRoads.forEach((id) => validRoadSet.add(id));
       else if (g.phase === 'road_building') {
@@ -2958,6 +3047,10 @@
       } else if (g.phase === 'main' && buildMode === 'road') {
         g.validActions.roads.forEach((id) => validRoadSet.add(id));
       } else if (g.phase === 'main' && buildMode === 'ship') {
+        g.validActions.ships.forEach((id) => validShipSet.add(id));
+      } else if (g.phase === 'main' && buildMode === 'move_ship_from') {
+        (g.validActions.movableShips || []).forEach((id) => validMovableShipSet.add(id));
+      } else if (g.phase === 'main' && buildMode === 'move_ship_to') {
         g.validActions.ships.forEach((id) => validShipSet.add(id));
       }
     }
@@ -2992,12 +3085,21 @@
         const my = (v1.y + v2.y) / 2;
         const col = playerColorMap[edge.ship];
         const sScale = g.isSeafarers ? 0.92 : 1;
+        const isMovableTarget = validMovableShipSet.has(edge.id);
+        const isSelectedOrigin = buildMode === 'move_ship_to' && moveShipFromEdgeId === edge.id;
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: col, 'stroke-width': 3.2, 'stroke-dasharray': '4 5', opacity: '0.68', 'stroke-linecap': 'round'
+          stroke: isSelectedOrigin ? '#fde047' : col,
+          'stroke-width': isSelectedOrigin ? 4.4 : 3.2,
+          'stroke-dasharray': '4 5', opacity: isSelectedOrigin ? '0.95' : '0.68', 'stroke-linecap': 'round'
         }));
-        const sGrp = svgEl('g', { transform: `translate(${mx},${my}) scale(${sScale})` });
+        const sGrp = svgEl('g', {
+          transform: `translate(${mx},${my}) scale(${sScale})`,
+          style: isMovableTarget ? 'cursor:pointer;' : ''
+        });
         sGrp.innerHTML = `
+          ${isMovableTarget ? '<circle cx="0" cy="-2" r="16" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2.2"/>' : ''}
+          ${isSelectedOrigin ? '<circle cx="0" cy="-2" r="16" fill="rgba(253,224,71,0.28)" stroke="#fde047" stroke-width="2.2"/>' : ''}
           <ellipse cx="0" cy="8.5" rx="13" ry="3.2" fill="rgba(186,230,253,0.28)"/>
           <path d="M -12 2.5 Q 0 5.5 12 2.5 L 8.5 8.5 H -8.5 Z" fill="#78350f" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>
           <path d="M -11 3 Q 0 5.6 11 3" fill="none" stroke="#fde68a" stroke-width="1.1" opacity="0.85"/>
@@ -3009,6 +3111,13 @@
           <path d="M -2 -9.5 Q -8.5 -5 -7 1.2 L -2 1.2 Z" fill="${col}" stroke="#0f172a" stroke-width="1" opacity="0.9"/>
           <path d="M -1 -14.5 L 6.5 -13 L -1 -11.5 Z" fill="${col}" stroke="#0f172a" stroke-width="0.8"/>
         `;
+        if (isMovableTarget) {
+          sGrp.addEventListener('click', () => {
+            moveShipFromEdgeId = edge.id;
+            buildMode = 'move_ship_to';
+            renderGame();
+          });
+        }
         edgeLayer.appendChild(sGrp);
       } else if (validRoadSet.has(edge.id) || validShipSet.has(edge.id)) {
         const isPureSeaSetup = g.phase === 'setup_road' && g.isSeafarers && edge.isSeaEdge && !edge.isLandEdge;
@@ -3025,7 +3134,11 @@
         }));
         hitGrp.addEventListener('click', () => {
           if (g.phase === 'setup_road') sendAction('place_setup_road', { edgeId: edge.id });
-          else if (isShipClick || buildMode === 'ship') {
+          else if (buildMode === 'move_ship_to' && moveShipFromEdgeId !== null) {
+            sendAction('move_ship', { fromEdgeId: moveShipFromEdgeId, toEdgeId: edge.id });
+            buildMode = null;
+            moveShipFromEdgeId = null;
+          } else if (isShipClick || buildMode === 'ship') {
             sendAction('build_ship', { edgeId: edge.id });
             buildMode = null;
           } else {
@@ -3043,12 +3156,14 @@
     const validVertexSet = new Set();
     const validKnightSpotSet = new Set();
     const validActivateKnightSet = new Set();
+    const validUpgradeKnightSet = new Set();
     if (isMyTurn) {
       if (g.phase === 'setup_settlement') g.validActions.setupSettlements.forEach((id) => validVertexSet.add(id));
       else if (g.phase === 'main' && buildMode === 'settlement') g.validActions.settlements.forEach((id) => validVertexSet.add(id));
       else if (g.phase === 'main' && buildMode === 'city') g.validActions.cities.forEach((id) => validVertexSet.add(id));
       else if (g.phase === 'main' && buildMode === 'recruit_knight') (g.validActions.knightSpots || []).forEach((id) => validKnightSpotSet.add(id));
       else if (g.phase === 'main' && buildMode === 'activate_knight') (g.validActions.activateKnights || []).forEach((id) => validActivateKnightSet.add(id));
+      else if (g.phase === 'main' && buildMode === 'upgrade_knight') (g.validActions.upgradeKnights || []).forEach((id) => validUpgradeKnightSet.add(id));
     }
 
     const bScale = g.isSeafarers ? 0.9 : 1;
@@ -3081,7 +3196,9 @@
       } else if (v.knight) {
         const color = playerColorMap[v.knight.playerId];
         const isActivateTarget = validActivateKnightSet.has(v.id);
-        const kGrp = svgEl('g', { style: isActivateTarget ? 'cursor:pointer;' : '' });
+        const isUpgradeKnightTarget = validUpgradeKnightSet.has(v.id);
+        const isInteractive = isActivateTarget || isUpgradeKnightTarget;
+        const kGrp = svgEl('g', { style: isInteractive ? 'cursor:pointer;' : '' });
 
         const kTitle = svgEl('title');
         kTitle.textContent = v.knight.active
@@ -3089,10 +3206,12 @@
           : `Caballero Inactivo (Fuerza ${v.knight.level}) — Actívalo con 1 Trigo`;
         kGrp.appendChild(kTitle);
 
-        if (isActivateTarget) {
+        if (isInteractive) {
           kGrp.appendChild(svgEl('circle', {
             cx: v.x, cy: v.y, r: 16,
-            fill: 'rgba(253, 224, 71, 0.32)', stroke: '#fde047', 'stroke-width': 2.2
+            fill: isUpgradeKnightTarget ? 'rgba(192, 132, 252, 0.34)' : 'rgba(253, 224, 71, 0.32)',
+            stroke: isUpgradeKnightTarget ? '#c084fc' : '#fde047',
+            'stroke-width': 2.2
           }));
         }
 
@@ -3105,12 +3224,21 @@
             ? `<path d="M -4,-5 L 4,4 M 4,-5 L -4,4" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="-0.5" r="2" fill="#fffbeb"/>`
             : `<path d="M -4.5,-2 H 4.5 M 0,-6 V 5" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>`
           }
+          ${v.knight.level > 1
+            ? `<circle cx="8" cy="-9" r="5.5" fill="#0f172a" stroke="#fde047" stroke-width="1.2"/><text x="8" y="-8.5" text-anchor="middle" dominant-baseline="central" fill="#fef08a" font-size="7.5" font-weight="900">${v.knight.level}</text>`
+            : ''
+          }
         `;
         kGrp.appendChild(shield);
 
         if (isActivateTarget) {
           kGrp.addEventListener('click', () => {
             sendAction('activate_knight', { vertexId: v.id });
+            buildMode = null;
+          });
+        } else if (isUpgradeKnightTarget) {
+          kGrp.addEventListener('click', () => {
+            sendAction('upgrade_knight', { vertexId: v.id });
             buildMode = null;
           });
         }

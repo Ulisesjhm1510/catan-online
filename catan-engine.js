@@ -1472,6 +1472,72 @@ class CatanGame {
     this.addLog(`⚔️ ${p.name} activó a su Caballero (Fuerza ${v.knight.level}).`, 'dev');
   }
 
+  getValidUpgradeKnights(playerId) {
+    return this.isKnights
+      ? this.vertices.filter((v) => v.knight && v.knight.playerId === playerId && v.knight.level < 3).map((v) => v.id)
+      : [];
+  }
+
+  upgradeKnight(playerId, vertexId) {
+    this.assertTurn(playerId);
+    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo puedes mejorar caballeros en tu fase principal.');
+    const p = this.currentPlayer;
+    const v = this.vertices[vertexId];
+    if (!v || !v.knight || v.knight.playerId !== playerId || v.knight.level >= 3) {
+      throw new Error('Selecciona uno de tus caballeros (Nivel 1 o 2) para mejorarlo.');
+    }
+    if (!hasResources(p.resources, BUILD_COSTS.knight)) {
+      throw new Error('Necesitas 1 Oveja y 1 Piedra para mejorar un Caballero.');
+    }
+    deductResources(p.resources, BUILD_COSTS.knight);
+    v.knight.level++;
+    this.addLog(`🛡️ ${p.name} ascendió su Caballero a Nivel ${v.knight.level} (Fuerza ${v.knight.level}).`, 'build');
+  }
+
+  getValidMovableShips(playerId) {
+    if (!this.isSeafarers || this.movedShipThisTurn) return [];
+    return this.edges
+      .filter((e) => {
+        if (e.ship !== playerId) return false;
+        if (this.pirateHex !== null && e.hexes.includes(this.pirateHex)) return false;
+        // Official Seafarers rule: at least one endpoint must be an open end (no building and no other own ship)
+        return [e.v1, e.v2].some((vid) => {
+          const v = this.vertices[vid];
+          if (v.building) return false;
+          return !v.edges.some((eid) => eid !== e.id && this.edges[eid].ship === playerId);
+        });
+      })
+      .map((e) => e.id);
+  }
+
+  moveShip(playerId, fromEdgeId, toEdgeId) {
+    this.assertTurn(playerId);
+    if (!this.isSeafarers || this.phase !== 'main') throw new Error('Solo puedes mover barcos en tu fase principal.');
+    if (this.movedShipThisTurn) throw new Error('Ya moviste un barco en este turno.');
+    if (fromEdgeId === toEdgeId) throw new Error('Elige una arista de destino distinta.');
+    if (!this.getValidMovableShips(playerId).includes(fromEdgeId)) {
+      throw new Error('Solo puedes mover un barco libre en la punta de tu ruta marítima.');
+    }
+    const fromEdge = this.edges[fromEdgeId];
+    const p = this.currentPlayer;
+    // Temporarily lift ship to validate destination
+    fromEdge.ship = null;
+    p.shipsLeft++;
+    const canPlace = this.canPlaceShip(playerId, toEdgeId);
+    if (!canPlace) {
+      fromEdge.ship = playerId;
+      p.shipsLeft--;
+      throw new Error('No puedes mover el barco a esa arista.');
+    }
+    this.edges[toEdgeId].ship = playerId;
+    p.shipsLeft--;
+    this.movedShipThisTurn = true;
+    this.addLog(`⛵ ${p.name} reubicó un barco a una nueva ruta marítima.`, 'build');
+    this.revealAroundEdge(playerId, toEdgeId);
+    this.updateLongestRoad();
+    this.checkVictory();
+  }
+
   upgradeCityTrack(playerId, commodity) {
     this.assertTurn(playerId);
     if (!this.isKnights || this.phase !== 'main') throw new Error('Solo disponible en Ciudades y Caballeros.');
@@ -1581,7 +1647,7 @@ class CatanGame {
     this.pendingGoldPicks = {};
 
     for (const hex of this.hexes) {
-      if (hex.number !== total || hex.id === this.robberHex || hex.terrain === 'sea') continue;
+      if (hex.fogged || hex.number !== total || hex.id === this.robberHex || hex.terrain === 'sea') continue;
       producingHexIds.push(hex.id);
       for (const vid of hex.vertices) {
         const b = this.vertices[vid].building;
@@ -1688,12 +1754,14 @@ class CatanGame {
     }
     if (sum !== required) throw new Error(`Debes descartar exactamente ${required} cartas.`);
 
+    const discarded = {};
     for (const r of RESOURCES) {
       const amt = Math.floor(Number(cards[r] || 0));
       p.resources[r] -= amt;
+      if (amt > 0) discarded[r] = amt;
     }
     delete this.pendingDiscards[playerId];
-    this.addLog(`${p.name} descartó ${required} cartas.`, 'robber');
+    this.addLog(`🗑️ ${p.name} descartó ${required} cartas: ${formatResList(discarded)}.`, 'robber');
 
     if (Object.keys(this.pendingDiscards).length === 0) {
       this.phase = 'move_robber';
@@ -2037,8 +2105,19 @@ class CatanGame {
     }
 
     const responses = {};
+    let eligibleCount = 0;
     for (const other of this.players) {
-      if (other.id !== playerId) responses[other.id] = 'pending';
+      if (other.id === playerId) continue;
+      if (hasResources(other.resources, cleanWant)) {
+        responses[other.id] = 'pending';
+        eligibleCount++;
+      } else {
+        responses[other.id] = 'declined';
+      }
+    }
+
+    if (eligibleCount === 0) {
+      throw new Error('Nadie en la mesa tiene esos recursos para aceptar tu oferta.');
     }
 
     this.activeTrade = {
@@ -2124,6 +2203,56 @@ class CatanGame {
     this.activeTrade = null;
   }
 
+  counterTrade(playerId, give, want) {
+    if (this.phase !== 'main') throw new Error('Solo puedes contraofertar durante la fase principal.');
+    const turnPlayer = this.currentPlayer;
+    if (turnPlayer.id === playerId) throw new Error('No puedes contraofertarte a ti mismo.');
+
+    const sender = this.getPlayer(playerId);
+    const cleanGive = {};
+    const cleanWant = {};
+    let giveTotal = 0;
+    let wantTotal = 0;
+
+    for (const r of RESOURCES) {
+      cleanGive[r] = Math.max(0, Math.floor(Number(give?.[r]) || 0));
+      cleanWant[r] = Math.max(0, Math.floor(Number(want?.[r]) || 0));
+      giveTotal += cleanGive[r];
+      wantTotal += cleanWant[r];
+    }
+
+    if (giveTotal === 0 || wantTotal === 0) {
+      throw new Error('Debes ofrecer y pedir al menos 1 recurso en la contraoferta.');
+    }
+    if (!hasResources(sender.resources, cleanGive)) {
+      throw new Error('No tienes los recursos suficientes para esta contraoferta.');
+    }
+    if (!hasResources(turnPlayer.resources, cleanWant)) {
+      throw new Error(`${turnPlayer.name} no tiene esos recursos disponibles.`);
+    }
+
+    const responses = {};
+    for (const p of this.players) {
+      if (p.id !== playerId && p.id !== turnPlayer.id) {
+        responses[p.id] = 'declined';
+      }
+    }
+
+    this.activeTrade = {
+      id: `trade_${Date.now()}`,
+      fromId: playerId,
+      toId: turnPlayer.id,
+      isCounterOffer: true,
+      give: cleanGive,
+      want: cleanWant,
+      responses
+    };
+
+    const gStr = formatResList(cleanGive);
+    const wStr = formatResList(cleanWant);
+    this.addLog(`🔄 ${sender.name} contraoferta a ${turnPlayer.name}: da ${gStr} por ${wStr}.`, 'trade');
+  }
+
   cancelTrade(playerId) {
     if (this.activeTrade && this.activeTrade.fromId === playerId) {
       this.activeTrade = null;
@@ -2137,6 +2266,7 @@ class CatanGame {
     this.activeTrade = null;
     this.lastDice = null;
     this.playedDevCardThisTurn = false;
+    this.movedShipThisTurn = false;
     this.turnNumber++;
     this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
     this.phase = 'roll';
@@ -2156,6 +2286,8 @@ class CatanGame {
       cities: isMyTurn && this.phase === 'main' ? this.getValidCities(viewerId) : [],
       knightSpots: isMyTurn && this.phase === 'main' ? this.getValidKnightSpots(viewerId) : [],
       activateKnights: isMyTurn && this.phase === 'main' ? this.getValidActivateKnights(viewerId) : [],
+      upgradeKnights: isMyTurn && this.phase === 'main' ? this.getValidUpgradeKnights(viewerId) : [],
+      movableShips: isMyTurn && this.phase === 'main' ? this.getValidMovableShips(viewerId) : [],
       pirateLairs: isMyTurn && this.phase === 'main' ? this.getValidPirateLairs(viewerId) : []
     };
 
@@ -2208,6 +2340,11 @@ class CatanGame {
       validActions,
       bankRates: RESOURCES.reduce((acc, r) => {
         acc[r] = this.getBankTradeRate(viewerId, r);
+        return acc;
+      }, {}),
+      bankSupply: RESOURCES.reduce((acc, r) => {
+        const held = this.players.reduce((s, pl) => s + (pl.resources[r] || 0), 0);
+        acc[r] = Math.max(0, 19 - held);
         return acc;
       }, {}),
       players: this.players.map((p) => {

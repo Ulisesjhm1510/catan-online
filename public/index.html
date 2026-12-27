@@ -184,111 +184,120 @@
         </div>
       </div>
 
-      <!-- Per-Player Color & Architecture Style Selector -->
-      <div class="style-picker-box">
-        <div class="settings-header">
-          <h2>Tu Color y Estilo de Casas</h2>
-          <span class="seats-hint">Cada jugador elige el suyo</span>
+      <div class="waiting-columns">
+        <!-- Left Column: Players & Immediate Start Controls -->
+        <div class="waiting-col-main">
+          <div class="seats-box">
+            <div class="seats-header">
+              <h2>Mesa de jugadores (<span id="seat-count">0</span>/4)</h2>
+              <span class="seats-hint">Mínimo 3 jugadores</span>
+            </div>
+
+            <ul id="lobby-player-list" class="player-seat-list"></ul>
+
+            <div id="host-controls" class="host-controls hidden">
+              <button id="btn-add-bot" type="button" class="btn btn-secondary">
+                + Bot IA
+              </button>
+              <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>
+                Iniciar Partida
+              </button>
+            </div>
+            <p id="guest-wait-msg" class="guest-wait-msg hidden">
+              Esperando a que el anfitrión inicie la partida...
+            </p>
+            <p id="waiting-error" class="error-banner hidden" role="alert"></p>
+          </div>
+
+          <!-- Per-Player Color & Architecture Style Selector -->
+          <div class="style-picker-box">
+            <div class="settings-header">
+              <h2>Tu Color y Estilo de Casas</h2>
+              <span class="seats-hint">Cada jugador elige el suyo</span>
+            </div>
+            <div id="lobby-color-picker" class="color-picker-row" role="radiogroup" aria-label="Elige tu color"></div>
+            <div id="lobby-style-picker" class="style-picker-grid"></div>
+          </div>
         </div>
-        <div id="lobby-color-picker" class="color-picker-row" role="radiogroup" aria-label="Elige tu color"></div>
-        <div id="lobby-style-picker" class="style-picker-grid"></div>
-      </div>
 
-      <!-- Customizable Match Rules -->
-      <div class="settings-box">
-        <div class="settings-header">
-          <h2>Configuración de Partida</h2>
-          <button id="btn-settings-tutorial" type="button" class="btn btn-ghost btn-sm">
-            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
-            Tutorial del modo
-          </button>
-        </div>
+        <!-- Right Column: Customizable Match Rules -->
+        <div class="waiting-col-settings">
+          <div class="settings-box">
+            <div class="settings-header">
+              <h2>Configuración de Partida</h2>
+              <button id="btn-settings-tutorial" type="button" class="btn btn-ghost btn-sm">
+                <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
+                Tutorial
+              </button>
+            </div>
 
-        <div class="settings-grid">
-          <label class="setting-field">
-            <span>Modo / Expansión</span>
-            <select id="set-mode">
-              <option value="classic">Catán Clásico</option>
-              <option value="seafarers">Navegantes (Seafarers)</option>
-              <option value="knights">Ciudades y Caballeros</option>
-              <option value="blind">Catán Blind (Oculto)</option>
-              <option value="explorers">Explorers &amp; Pirates</option>
-              <option value="traders">Traders &amp; Barbarians</option>
-              <option value="mega">Mega Catán (Todo en Uno)</option>
-            </select>
-          </label>
+            <div class="settings-grid">
+              <label class="setting-field">
+                <span>Modo / Expansión</span>
+                <select id="set-mode">
+                  <option value="classic">Catán Clásico</option>
+                  <option value="seafarers">Navegantes (Seafarers)</option>
+                  <option value="knights">Ciudades y Caballeros</option>
+                  <option value="blind">Catán Blind (Oculto)</option>
+                  <option value="explorers">Explorers &amp; Pirates</option>
+                  <option value="traders">Traders &amp; Barbarians</option>
+                  <option value="mega">Mega Catán (Todo en Uno)</option>
+                </select>
+              </label>
 
-          <label class="setting-field">
-            <span>Meta de Victoria</span>
-            <select id="set-vp">
-              <option value="8">8 PV (Rápida)</option>
-              <option value="10">10 PV (Clásica)</option>
-              <option value="12">12 PV (Navegantes / Traders)</option>
-              <option value="13">13 PV (Caballeros)</option>
-              <option value="14">14 PV (Explorers)</option>
-              <option value="16">16 PV (Mega Catán)</option>
-            </select>
-          </label>
+              <label class="setting-field">
+                <span>Meta de Victoria</span>
+                <select id="set-vp">
+                  <option value="8">8 PV (Rápida)</option>
+                  <option value="10">10 PV (Clásica)</option>
+                  <option value="12">12 PV (Navegantes / Traders)</option>
+                  <option value="13">13 PV (Caballeros)</option>
+                  <option value="14">14 PV (Explorers)</option>
+                  <option value="16">16 PV (Mega Catán)</option>
+                </select>
+              </label>
 
-          <label class="setting-field">
-            <span>Ritmo de Bots</span>
-            <select id="set-bot-speed">
-              <option value="2000">Normal (2s por jugada)</option>
-              <option value="2800">Tranquilo (2.8s)</option>
-              <option value="1200">Ágil (1.2s)</option>
-            </select>
-          </label>
+              <label class="setting-field">
+                <span>Ritmo de Bots</span>
+                <select id="set-bot-speed">
+                  <option value="2000">Normal (2s por jugada)</option>
+                  <option value="2800">Tranquilo (2.8s)</option>
+                  <option value="1200">Ágil (1.2s)</option>
+                </select>
+              </label>
 
-          <label id="seafarers-map-field" class="setting-field hidden">
-            <span>Mapa de Navegantes</span>
-            <select id="set-seafarers-map">
-              <option value="random">Archipiélago Aleatorio</option>
-              <option value="four_islands">Cuatro Islas (Clásico)</option>
-              <option value="new_shores">Nuevas Costas (Clásico)</option>
-            </select>
-          </label>
+              <label id="seafarers-map-field" class="setting-field hidden">
+                <span>Mapa de Navegantes</span>
+                <select id="set-seafarers-map">
+                  <option value="random">Archipiélago Aleatorio</option>
+                  <option value="four_islands">Cuatro Islas (Clásico)</option>
+                  <option value="new_shores">Nuevas Costas (Clásico)</option>
+                </select>
+              </label>
 
-          <label id="seafarers-gold-field" class="setting-field hidden">
-            <span>Ríos de Oro</span>
-            <select id="set-gold-count">
-              <option value="2">2 Ríos de Oro</option>
-              <option value="3" selected>3 Ríos de Oro (Estándar)</option>
-              <option value="4">4 Ríos de Oro (Rico)</option>
-            </select>
-          </label>
+              <label id="seafarers-gold-field" class="setting-field hidden">
+                <span>Ríos de Oro</span>
+                <select id="set-gold-count">
+                  <option value="2">2 Ríos de Oro</option>
+                  <option value="3" selected>3 Ríos de Oro (Estándar)</option>
+                  <option value="4">4 Ríos de Oro (Rico)</option>
+                </select>
+              </label>
 
-          <div class="setting-toggles">
-            <label class="toggle-row">
-              <input id="set-timers" type="checkbox" checked>
-              <span>Timers (5s dados · 1:30 turno)</span>
-            </label>
-            <label class="toggle-row">
-              <input id="set-friendly-robber" type="checkbox">
-              <span>Ladrón amistoso (protege ≤ 2 PV)</span>
-            </label>
+              <div class="setting-toggles">
+                <label class="toggle-row">
+                  <input id="set-timers" type="checkbox" checked>
+                  <span>Timers (5s dados · 1:30 turno)</span>
+                </label>
+                <label class="toggle-row">
+                  <input id="set-friendly-robber" type="checkbox">
+                  <span>Ladrón amistoso (protege ≤ 2 PV)</span>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
-      <div class="seats-header">
-        <h2>Mesa de jugadores (<span id="seat-count">0</span>/4)</h2>
-        <span class="seats-hint">Mínimo 3 jugadores</span>
-      </div>
-
-      <ul id="lobby-player-list" class="player-seat-list"></ul>
-
-      <div id="host-controls" class="host-controls hidden">
-        <button id="btn-add-bot" type="button" class="btn btn-secondary">
-          + Bot IA
-        </button>
-        <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>
-          Iniciar Partida
-        </button>
-      </div>
-      <p id="guest-wait-msg" class="guest-wait-msg hidden">
-        Esperando a que el anfitrión inicie la partida...
-      </p>
-      <p id="waiting-error" class="error-banner hidden" role="alert"></p>
     </section>
   </main>
 
@@ -377,6 +386,7 @@
               Bárbaros
             </span>
             <div id="barbarian-pips" class="barbarian-pips"></div>
+            <span id="barbarian-strength-pill" class="barb-strength-pill" title="Fuerza de Caballeros Activos vs Total de Ciudades (fuerza bárbara)"></span>
           </div>
           <span id="event-die-badge" class="event-die-pill hidden" title="Último Dado de Evento"></span>
           <div id="city-upgrades-bar" class="city-upgrades-bar"></div>
@@ -454,6 +464,10 @@
             <span class="tile-top" id="tile-head-ship"><strong>Barco</strong></span>
             <span class="tile-cost" id="tile-cost-ship"></span>
           </button>
+          <button id="btn-move-ship" type="button" class="action-tile tile-sea hidden" title="Mover un Barco abierto (1 vez por turno, gratis)">
+            <span class="tile-top" id="tile-head-move-ship"><strong>Mover Barco</strong></span>
+            <span class="tile-cost" id="tile-cost-move-ship"><span class="free-tag">Gratis</span></span>
+          </button>
           <button id="btn-build-settlement" type="button" class="action-tile" title="Construir Poblado (1 Mad, 1 Lad, 1 Ove, 1 Tri)">
             <span class="tile-top" id="tile-head-settlement"><strong>Poblado</strong></span>
             <span class="tile-cost" id="tile-cost-settlement"></span>
@@ -469,6 +483,10 @@
           <button id="btn-activate-knight" type="button" class="action-tile tile-knights hidden" title="Activar Caballero (1 Trigo)">
             <span class="tile-top" id="tile-head-activate"><strong>Activar</strong></span>
             <span class="tile-cost" id="tile-cost-activate"></span>
+          </button>
+          <button id="btn-upgrade-knight" type="button" class="action-tile tile-knights hidden" title="Subir Nivel de Caballero (1 Oveja, 1 Piedra)">
+            <span class="tile-top" id="tile-head-upgrade-knight"><strong>Subir Cab.</strong></span>
+            <span class="tile-cost" id="tile-cost-upgrade-knight"></span>
           </button>
           <button id="btn-buy-dev" type="button" class="action-tile" title="Comprar Carta de Desarrollo (1 Ove, 1 Tri, 1 Pie)">
             <span class="tile-top" id="tile-head-dev"><strong>Carta (<span id="dev-deck-count">25</span>)</strong></span>
@@ -710,11 +728,16 @@
           <div id="incoming-want-cards" class="incoming-cards-wrap"></div>
         </div>
       </div>
+      <div class="incoming-my-hand-wrap">
+        <span class="incoming-hand-label">Tus recursos actuales:</span>
+        <div id="incoming-my-hand" class="incoming-my-hand"></div>
+      </div>
       <p id="incoming-trade-hint" class="incoming-trade-hint hidden"></p>
     </div>
     <div class="dialog-footer incoming-trade-footer">
       <button id="btn-incoming-decline" type="button" class="btn btn-danger">Rechazar</button>
-      <button id="btn-incoming-accept" type="button" class="btn btn-primary btn-accept-trade" autofocus>Aceptar Intercambio</button>
+      <button id="btn-incoming-counter" type="button" class="btn btn-secondary">Contraofertar</button>
+      <button id="btn-incoming-accept" type="button" class="btn btn-primary btn-accept-trade" autofocus>Aceptar</button>
     </div>
   </dialog>
 

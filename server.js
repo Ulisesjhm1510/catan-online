@@ -956,6 +956,12 @@ wss.on('connection', (ws) => {
             case 'activate_knight':
               g.activateKnight(pid, Number(msg.vertexId));
               break;
+            case 'upgrade_knight':
+              g.upgradeKnight(pid, Number(msg.vertexId));
+              break;
+            case 'move_ship':
+              g.moveShip(pid, Number(msg.fromEdgeId), Number(msg.toEdgeId));
+              break;
             case 'upgrade_city_track':
               g.upgradeCityTrack(pid, msg.commodity);
               break;
@@ -988,6 +994,9 @@ wss.on('connection', (ws) => {
               break;
             case 'confirm_trade':
               g.confirmTrade(pid, Number(msg.tradeId), msg.partnerId);
+              break;
+            case 'counter_trade':
+              g.counterTrade(pid, msg.give || {}, msg.want || {});
               break;
             case 'cancel_trade':
               g.cancelTrade(pid);
