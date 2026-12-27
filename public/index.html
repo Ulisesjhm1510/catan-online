@@ -3,34 +3,50 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Catán Online — 3 a 4 Jugadores</title>
+  <title>Catán Online — Edición Deluxe (3–4 Jugadores)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <!-- Landing / Lobby View -->
   <main id="lobby-view" class="lobby-shell">
+    <div class="ocean-compass" aria-hidden="true"></div>
     <section class="lobby-card">
       <header class="brand-header">
-        <div class="brand-emblem" aria-hidden="true">⬡</div>
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="34" height="34">
+            <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="url(#emblem-grad)" stroke="#fef3c7" stroke-width="2.5"/>
+            <defs>
+              <linearGradient id="emblem-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+            </defs>
+            <path d="M15 31 L24 14 L33 31 Z" fill="#fef3c7" opacity="0.92"/>
+            <circle cx="24" cy="25" r="3" fill="#92400e"/>
+          </svg>
+        </div>
         <div>
-          <h1>Catán Online</h1>
-          <p class="subtitle">Construye, comercia y conquista la isla con 3 o 4 jugadores en tiempo real</p>
+          <h1 class="display-font">Catán Online</h1>
+          <p class="subtitle">Coloniza la isla, comercia y conquista con 3 o 4 jugadores en vivo</p>
         </div>
       </header>
 
       <!-- Step 1: Enter Name & Create/Join -->
       <div id="entry-panel" class="entry-panel">
         <div class="field-group">
-          <label for="player-name">Tu nombre</label>
+          <label for="player-name">Tu nombre de colono</label>
           <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises" autocomplete="nickname">
         </div>
 
         <div class="entry-actions">
           <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">
-            Crear nueva sala
+            Crear nueva partida
           </button>
 
-          <div class="divider"><span>o únete con un código</span></div>
+          <div class="divider"><span>o únete con un código de sala</span></div>
 
           <div class="join-row">
             <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Código de sala">
@@ -44,23 +60,23 @@
         <div class="room-banner">
           <div>
             <span class="room-label">Código de sala</span>
-            <strong id="lobby-room-code" class="room-code">----</strong>
+            <strong id="lobby-room-code" class="room-code display-font">----</strong>
           </div>
           <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">
-            Copiar enlace de invitación
+            Copiar invitación
           </button>
         </div>
 
         <div class="seats-header">
-          <h2>Jugadores en la sala (<span id="seat-count">0</span>/4)</h2>
-          <span class="seats-hint">Se requieren 3 o 4 jugadores</span>
+          <h2>Mesa de jugadores (<span id="seat-count">0</span>/4)</h2>
+          <span class="seats-hint">Mínimo 3 jugadores</span>
         </div>
 
         <ul id="lobby-player-list" class="player-seat-list"></ul>
 
         <div id="host-controls" class="host-controls hidden">
           <button id="btn-add-bot" type="button" class="btn btn-secondary">
-            + Añadir Bot IA
+            + Bot IA
           </button>
           <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>
             Iniciar Partida
@@ -80,13 +96,13 @@
     <!-- Top Header Bar -->
     <header class="top-bar">
       <div class="top-left">
-        <span class="top-brand">⬡ Catán</span>
+        <span class="top-brand display-font">⬡ Catán</span>
         <span class="pill-code" title="Código de sala">Sala <strong id="hud-room-code">----</strong></span>
         <span id="hud-turn-banner" class="turn-banner">Fase inicial</span>
       </div>
       <div class="top-right">
         <button id="btn-open-rules" type="button" class="btn btn-ghost btn-sm">Costes y Reglas</button>
-        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar amigos</button>
       </div>
     </header>
 
@@ -94,16 +110,16 @@
     <div class="tabletop-grid">
       <!-- Left Sidebar: Players & Scoreboard -->
       <aside class="sidebar sidebar-left" aria-label="Jugadores y puntuación">
-        <h2 class="panel-title">Jugadores (Meta: 10 PV)</h2>
+        <h2 class="panel-title">Colonos · Meta 10 PV</h2>
         <div id="scoreboard" class="scoreboard"></div>
 
         <div class="special-awards">
           <div class="award-chip" id="award-road">
-            <span>🛣️ Camino Más Largo</span>
+            <span class="award-label">🛣️ Camino Más Largo</span>
             <strong id="award-road-owner">—</strong>
           </div>
           <div class="award-chip" id="award-army">
-            <span>⚔️ Ejército Más Grande</span>
+            <span class="award-label">⚔️ Ejército Más Grande</span>
             <strong id="award-army-owner">—</strong>
           </div>
         </div>
@@ -122,21 +138,21 @@
 
         <!-- Board SVG -->
         <div class="board-container">
-          <svg id="catan-board" viewBox="-310 -290 620 580" aria-label="Tablero de Catán"></svg>
+          <svg id="catan-board" viewBox="-325 -300 650 600" aria-label="Tablero ilustrado de Catán"></svg>
         </div>
 
-        <!-- Dice Overlay Chip -->
+        <!-- Deluxe Dice Tray -->
         <div id="dice-display" class="dice-display hidden" aria-live="polite">
-          <span class="die" id="die-1">1</span>
-          <span class="die" id="die-2">1</span>
-          <span class="dice-total" id="die-total">= 2</span>
+          <div class="die" id="die-1" aria-label="Dado 1"></div>
+          <div class="die" id="die-2" aria-label="Dado 2"></div>
+          <span class="dice-total display-font" id="die-total">2</span>
         </div>
       </main>
 
       <!-- Right Sidebar: Game Log & Chat -->
       <aside class="sidebar sidebar-right" aria-label="Historial y chat">
         <div class="tabs-bar">
-          <button id="tab-log" type="button" class="tab-btn active">Historial</button>
+          <button id="tab-log" type="button" class="tab-btn active">Bitácora</button>
           <button id="tab-chat" type="button" class="tab-btn">Chat</button>
         </div>
         <div id="panel-log" class="feed-panel">
@@ -145,40 +161,77 @@
         <div id="panel-chat" class="feed-panel hidden">
           <ul id="chat-list" class="chat-list"></ul>
           <form id="chat-form" class="chat-form">
-            <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+            <input id="chat-input" type="text" maxlength="200" placeholder="Escribe a la mesa..." autocomplete="off">
             <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
           </form>
         </div>
       </aside>
     </div>
 
-    <!-- Bottom Player Dock: Resources & Actions -->
+    <!-- Bottom Player Dock: Illustrated Resource Cards & Actions -->
     <footer class="player-dock">
       <div class="dock-resources" aria-label="Tus recursos">
         <div class="res-card res-wood" title="Madera">
-          <span class="res-icon">🌲</span>
+          <div class="res-art">
+            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+              <polygon points="16,3 25,16 19,16 26,25 6,25 13,16 7,16" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/>
+              <rect x="14" y="25" width="4" height="4" fill="#92400e"/>
+            </svg>
+          </div>
           <span class="res-name">Madera</span>
-          <strong id="my-wood">0</strong>
+          <strong id="my-wood" class="res-count">0</strong>
         </div>
         <div class="res-card res-brick" title="Ladrillo">
-          <span class="res-icon">🧱</span>
+          <div class="res-art">
+            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+              <rect x="4" y="8" width="11" height="6" rx="1" fill="#fb923c" stroke="#7c2d12" stroke-width="1.3"/>
+              <rect x="17" y="8" width="11" height="6" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/>
+              <rect x="9" y="16" width="14" height="6" rx="1" fill="#f97316" stroke="#7c2d12" stroke-width="1.3"/>
+              <rect x="4" y="22" width="10" height="5" rx="1" fill="#c2410c" stroke="#7c2d12" stroke-width="1.3"/>
+              <rect x="16" y="22" width="12" height="5" rx="1" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3"/>
+            </svg>
+          </div>
           <span class="res-name">Ladrillo</span>
-          <strong id="my-brick">0</strong>
+          <strong id="my-brick" class="res-count">0</strong>
         </div>
         <div class="res-card res-sheep" title="Oveja">
-          <span class="res-icon">🐑</span>
+          <div class="res-art">
+            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+              <circle cx="13" cy="17" r="6" fill="#f8fafc"/>
+              <circle cx="19" cy="16" r="6" fill="#f8fafc"/>
+              <circle cx="16" cy="12" r="5" fill="#f8fafc"/>
+              <circle cx="24" cy="15" r="3.5" fill="#334155"/>
+              <line x1="11" y1="22" x2="11" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+              <line x1="20" y1="22" x2="20" y2="27" stroke="#334155" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
           <span class="res-name">Oveja</span>
-          <strong id="my-sheep">0</strong>
+          <strong id="my-sheep" class="res-count">0</strong>
         </div>
         <div class="res-card res-wheat" title="Trigo">
-          <span class="res-icon">🌾</span>
+          <div class="res-art">
+            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+              <path d="M16 28 L16 6" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+              <ellipse cx="12" cy="11" rx="3.5" ry="2" transform="rotate(-35 12 11)" fill="#facc15"/>
+              <ellipse cx="20" cy="11" rx="3.5" ry="2" transform="rotate(35 20 11)" fill="#facc15"/>
+              <ellipse cx="12" cy="17" rx="3.8" ry="2.1" transform="rotate(-35 12 17)" fill="#eab308"/>
+              <ellipse cx="20" cy="17" rx="3.8" ry="2.1" transform="rotate(35 20 17)" fill="#eab308"/>
+              <ellipse cx="16" cy="7" rx="2.3" ry="3.5" fill="#fef08a"/>
+            </svg>
+          </div>
           <span class="res-name">Trigo</span>
-          <strong id="my-wheat">0</strong>
+          <strong id="my-wheat" class="res-count">0</strong>
         </div>
         <div class="res-card res-ore" title="Piedra">
-          <span class="res-icon">⛰️</span>
+          <div class="res-art">
+            <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+              <polygon points="4,26 14,7 22,26" fill="#94a3b8" stroke="#1e293b" stroke-width="1.4"/>
+              <polygon points="15,26 22,12 29,26" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.4"/>
+              <polygon points="14,7 17,13 14,12 11,13" fill="#f8fafc"/>
+            </svg>
+          </div>
           <span class="res-name">Piedra</span>
-          <strong id="my-ore">0</strong>
+          <strong id="my-ore" class="res-count">0</strong>
         </div>
       </div>
 
@@ -196,13 +249,13 @@
             🏰 Ciudad
           </button>
           <button id="btn-buy-dev" type="button" class="btn btn-tool" title="1 Oveja, 1 Trigo, 1 Piedra">
-            🃏 Comprar Carta (<span id="dev-deck-count">25</span>)
+            🃏 Carta (<span id="dev-deck-count">25</span>)
           </button>
         </div>
 
         <div class="utility-group">
           <button id="btn-open-dev" type="button" class="btn btn-secondary">
-            Mis Cartas (<span id="my-dev-count">0</span>)
+            Desarrollo (<span id="my-dev-count">0</span>)
           </button>
           <button id="btn-open-trade" type="button" class="btn btn-secondary">
             🤝 Comerciar
@@ -220,10 +273,10 @@
 
   <!-- Native Modal Dialogs (Modern Web Guidance compliant) -->
 
-  <!-- 1. Trade Dialog (Bank/Ports + Player-to-Player) -->
+  <!-- 1. Trade Dialog -->
   <dialog id="trade-dialog" closedby="any" aria-labelledby="trade-dialog-title">
     <div class="dialog-header">
-      <h1 id="trade-dialog-title">Comerciar Recursos</h1>
+      <h1 id="trade-dialog-title" class="display-font">Comerciar Recursos</h1>
       <button type="button" class="btn-icon-close" data-close-dialog="trade-dialog" aria-label="Cerrar">✕</button>
     </div>
 
@@ -233,7 +286,7 @@
     </div>
 
     <div id="trade-bank-panel" class="dialog-body">
-      <p class="helper-text">Cambia recursos con la banca (4:1 por defecto, 3:1 o 2:1 si tienes puerto).</p>
+      <p class="helper-text">Cambia recursos con la banca (4:1 por defecto, 3:1 o 2:1 si posees puerto).</p>
       <div class="trade-bank-grid">
         <div>
           <label for="bank-give-select">Entregas</label>
@@ -279,7 +332,7 @@
   <!-- 2. Development Cards Dialog -->
   <dialog id="dev-dialog" closedby="any" aria-labelledby="dev-dialog-title">
     <div class="dialog-header">
-      <h1 id="dev-dialog-title">Tus Cartas de Desarrollo</h1>
+      <h1 id="dev-dialog-title" class="display-font">Cartas de Desarrollo</h1>
       <button type="button" class="btn-icon-close" data-close-dialog="dev-dialog" aria-label="Cerrar">✕</button>
     </div>
     <div class="dialog-body">
@@ -291,10 +344,10 @@
     </div>
   </dialog>
 
-  <!-- 3. Robber Discard Dialog (mandatory when >7 cards on roll of 7) -->
+  <!-- 3. Robber Discard Dialog -->
   <dialog id="discard-dialog" closedby="none" aria-labelledby="discard-dialog-title">
     <div class="dialog-header">
-      <h1 id="discard-dialog-title">¡Salió 7! Descarta Cartas</h1>
+      <h1 id="discard-dialog-title" class="display-font">¡Salió 7! Descarta Cartas</h1>
     </div>
     <div class="dialog-body">
       <p class="helper-text">Tienes más de 7 cartas. Debes descartar <strong id="discard-required-count">0</strong> cartas.</p>
@@ -309,7 +362,7 @@
   <!-- 4. Steal Victim Dialog -->
   <dialog id="steal-dialog" closedby="none" aria-labelledby="steal-dialog-title">
     <div class="dialog-header">
-      <h1 id="steal-dialog-title">Elige a quién robar 1 carta</h1>
+      <h1 id="steal-dialog-title" class="display-font">Elige a quién robar</h1>
     </div>
     <div class="dialog-body">
       <div id="steal-targets" class="steal-targets"></div>
@@ -319,7 +372,7 @@
   <!-- 5. Rules & Costs Reference Dialog -->
   <dialog id="rules-dialog" closedby="any" aria-labelledby="rules-dialog-title">
     <div class="dialog-header">
-      <h1 id="rules-dialog-title">Costes de Construcción y Reglas</h1>
+      <h1 id="rules-dialog-title" class="display-font">Costes y Reglas de Catán</h1>
       <button type="button" class="btn-icon-close" data-close-dialog="rules-dialog" aria-label="Cerrar">✕</button>
     </div>
     <div class="dialog-body rules-body">
@@ -345,7 +398,7 @@
   <!-- 6. Victory Dialog -->
   <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-dialog-title">
     <div class="dialog-header">
-      <h1 id="victory-dialog-title">🏆 ¡Fin de la Partida!</h1>
+      <h1 id="victory-dialog-title" class="display-font">🏆 ¡Victoria en Catán!</h1>
       <button type="button" class="btn-icon-close" data-close-dialog="victory-dialog" aria-label="Cerrar">✕</button>
     </div>
     <div class="dialog-body">

@@ -3,12 +3,12 @@
 (() => {
   const RESOURCES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
   const RES_META = {
-    wood: { label: 'Madera', icon: '🌲', fill: '#2d6a4f', stroke: '#1b4332' },
-    brick: { label: 'Ladrillo', icon: '🧱', fill: '#b45309', stroke: '#78350f' },
-    sheep: { label: 'Oveja', icon: '🐑', fill: '#65a30d', stroke: '#3f6212' },
-    wheat: { label: 'Trigo', icon: '🌾', fill: '#ca8a04', stroke: '#854d0e' },
-    ore: { label: 'Piedra', icon: '⛰️', fill: '#64748b', stroke: '#334155' },
-    desert: { label: 'Desierto', icon: '🏜️', fill: '#d4a373', stroke: '#9c6644' }
+    wood: { label: 'Madera', icon: '🌲', grad: 'url(#terr-wood)', badgeBg: '#166534' },
+    brick: { label: 'Ladrillo', icon: '🧱', grad: 'url(#terr-brick)', badgeBg: '#9a3412' },
+    sheep: { label: 'Oveja', icon: '🐑', grad: 'url(#terr-sheep)', badgeBg: '#4d7c0f' },
+    wheat: { label: 'Trigo', icon: '🌾', grad: 'url(#terr-wheat)', badgeBg: '#a16207' },
+    ore: { label: 'Piedra', icon: '⛰️', grad: 'url(#terr-ore)', badgeBg: '#475569' },
+    desert: { label: 'Desierto', icon: '🏜️', grad: 'url(#terr-desert)', badgeBg: '#b45309' }
   };
 
   const DEV_META = {
@@ -32,11 +32,10 @@
     youId: null,
     game: null
   };
-  let buildMode = null; // null | 'road' | 'settlement' | 'city'
+  let buildMode = null;
   let toastTimer = null;
   let victoryShownForTurn = null;
 
-  // Stepper state for P2P trade & discard
   let p2pGive = emptyRes();
   let p2pWant = emptyRes();
   let discardSelection = emptyRes();
@@ -54,7 +53,7 @@
     return document.getElementById(id);
   }
 
-  // Fallback for <dialog closedby="any"> in browsers without native closedBy support (Modern Web Guidance)
+  // Fallback for <dialog closedby="any"> (Modern Web Guidance)
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     const isOutside = (e, dialog) => {
       const r = dialog.getBoundingClientRect();
@@ -69,12 +68,10 @@
     }
   }
 
-  // Prevent Esc closing mandatory dialogs (discard / steal)
   for (const id of ['discard-dialog', 'steal-dialog']) {
     $(id).addEventListener('cancel', (e) => e.preventDefault());
   }
 
-  // Wire close buttons for dialogs
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const dlg = $(btn.getAttribute('data-close-dialog'));
@@ -196,7 +193,6 @@
   $('btn-copy-link').addEventListener('click', copyInviteLink);
   $('btn-copy-game-link').addEventListener('click', copyInviteLink);
 
-  // Auto-fill room code from URL or reconnect on reload
   (function initFromUrl() {
     const params = new URLSearchParams(location.search);
     const urlRoom = (params.get('room') || '').toUpperCase();
@@ -446,18 +442,32 @@
     }
   }
 
-  // --- Discard Dialog ---
-
   $('btn-confirm-discard').addEventListener('click', () => {
     sendAction('discard', { cards: discardSelection });
     $('discard-dialog').close();
   });
 
+  // --- SVG Die Face Renderer ---
+
+  function renderDieFace(container, value) {
+    const pipCoords = {
+      1: [[14, 14]],
+      2: [[8, 8], [20, 20]],
+      3: [[8, 8], [14, 14], [20, 20]],
+      4: [[8, 8], [20, 8], [8, 20], [20, 20]],
+      5: [[8, 8], [20, 8], [14, 14], [8, 20], [20, 20]],
+      6: [[8, 7], [20, 7], [8, 14], [20, 14], [8, 21], [20, 21]]
+    };
+    const dots = (pipCoords[value] || pipCoords[1])
+      .map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${value === 1 ? '#b91c1c' : '#0f172a'}"/>`)
+      .join('');
+    container.innerHTML = `<svg viewBox="0 0 28 28" width="28" height="28">${dots}</svg>`;
+  }
+
   // --- Master Render ---
 
   function renderAll() {
     if (!state.room) return;
-
     if (!state.room.started) {
       $('lobby-view').classList.remove('hidden');
       $('game-view').classList.add('hidden');
@@ -526,17 +536,14 @@
 
     $('hud-room-code').textContent = state.room.code;
     $('hud-turn-banner').textContent = isMyTurn ? '⭐ ¡Es tu turno!' : `Turno de ${current.name}`;
+    $('phase-prompt').textContent = getPhasePrompt(g, isMyTurn, current);
 
-    // Phase prompt
-    const promptEl = $('phase-prompt');
-    promptEl.textContent = getPhasePrompt(g, isMyTurn, current);
-
-    // Dice
+    // Dice with real SVG pips
     if (g.lastDice) {
       $('dice-display').classList.remove('hidden');
-      $('die-1').textContent = g.lastDice.d1;
-      $('die-2').textContent = g.lastDice.d2;
-      $('die-total').textContent = `= ${g.lastDice.total}`;
+      renderDieFace($('die-1'), g.lastDice.d1);
+      renderDieFace($('die-2'), g.lastDice.d2);
+      $('die-total').textContent = g.lastDice.total;
     } else {
       $('dice-display').classList.add('hidden');
     }
@@ -567,13 +574,11 @@
       sb.appendChild(card);
     }
 
-    // Special awards
     const lrOwner = g.players.find((p) => p.id === g.longestRoadOwner);
     $('award-road-owner').textContent = lrOwner ? `${lrOwner.name} (${g.longestRoadLength})` : 'Nadie (5+)';
     const laOwner = g.players.find((p) => p.id === g.largestArmyOwner);
     $('award-army-owner').textContent = laOwner ? `${laOwner.name} (${g.largestArmySize})` : 'Nadie (3+)';
 
-    // My Resources & Dock buttons
     for (const r of RESOURCES) {
       $(`my-${r}`).textContent = me.resources[r];
     }
@@ -592,10 +597,8 @@
     $('btn-build-settlement').classList.toggle('active-mode', buildMode === 'settlement');
     $('btn-build-city').classList.toggle('active-mode', buildMode === 'city');
 
-    // Active Trade Banner
     renderTradeBanner(g, me);
 
-    // Log & Chat
     const logList = $('game-log-list');
     logList.innerHTML = g.logs
       .map((l) => `<li class="log-item log-${l.type}">${escapeHtml(l.text)}</li>`)
@@ -608,10 +611,7 @@
       .join('');
     chatList.scrollTop = chatList.scrollHeight;
 
-    // SVG Board
     renderBoardSVG(g, isMyTurn);
-
-    // Mandatory Modals: Discard, Steal, Victory
     handleForcedModals(g, me, isMyTurn);
   }
 
@@ -690,7 +690,6 @@
   }
 
   function handleForcedModals(g, me, isMyTurn) {
-    // 1. Discard modal
     const discDlg = $('discard-dialog');
     const needDiscard = g.phase === 'discard' ? g.pendingDiscards[state.youId] : 0;
     if (needDiscard > 0) {
@@ -711,7 +710,6 @@
       discDlg.close();
     }
 
-    // 2. Steal modal
     const stealDlg = $('steal-dialog');
     if (isMyTurn && g.phase === 'steal' && g.stealCandidates.length > 0) {
       const wrap = $('steal-targets');
@@ -733,7 +731,6 @@
       stealDlg.close();
     }
 
-    // 3. Victory modal
     if (g.phase === 'finished' && victoryShownForTurn !== g.turnNumber) {
       victoryShownForTurn = g.turnNumber;
       const winner = g.players.find((p) => p.id === g.winnerId);
@@ -756,7 +753,7 @@
     }
   }
 
-  // --- SVG Board Renderer ---
+  // --- Deluxe Illustrated SVG Board Renderer ---
 
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -766,49 +763,220 @@
     return el;
   }
 
+  function buildBoardDefs() {
+    const defs = svgEl('defs');
+    defs.innerHTML = `
+      <radialGradient id="sea-ring" cx="50%" cy="45%" r="55%">
+        <stop offset="0%" stop-color="#1e6f9f" stop-opacity="0.72"/>
+        <stop offset="68%" stop-color="#0f4c75" stop-opacity="0.58"/>
+        <stop offset="100%" stop-color="#08243b" stop-opacity="0.25"/>
+      </radialGradient>
+
+      <linearGradient id="terr-wood" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#2f855a"/>
+        <stop offset="55%" stop-color="#1e5c40"/>
+        <stop offset="100%" stop-color="#143d2b"/>
+      </linearGradient>
+
+      <linearGradient id="terr-brick" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#d96b38"/>
+        <stop offset="55%" stop-color="#b44622"/>
+        <stop offset="100%" stop-color="#7c2d12"/>
+      </linearGradient>
+
+      <linearGradient id="terr-sheep" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#a3e635"/>
+        <stop offset="55%" stop-color="#65a30d"/>
+        <stop offset="100%" stop-color="#3f6212"/>
+      </linearGradient>
+
+      <linearGradient id="terr-wheat" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#fde047"/>
+        <stop offset="55%" stop-color="#eab308"/>
+        <stop offset="100%" stop-color="#a16207"/>
+      </linearGradient>
+
+      <linearGradient id="terr-ore" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#94a3b8"/>
+        <stop offset="55%" stop-color="#64748b"/>
+        <stop offset="100%" stop-color="#334155"/>
+      </linearGradient>
+
+      <linearGradient id="terr-desert" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#f3d5a5"/>
+        <stop offset="55%" stop-color="#d4a373"/>
+        <stop offset="100%" stop-color="#a47148"/>
+      </linearGradient>
+
+      <radialGradient id="token-parchment" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fffbeb"/>
+        <stop offset="75%" stop-color="#f5e6c4"/>
+        <stop offset="100%" stop-color="#dcc18d"/>
+      </radialGradient>
+    `;
+    return defs;
+  }
+
+  /**
+   * Draws bespoke vector artwork inside each hex tile.
+   */
+  function drawTerrainArtwork(grp, hex) {
+    const x = hex.x;
+    const y = hex.y;
+    const art = svgEl('g', { opacity: '0.94', 'pointer-events': 'none' });
+
+    if (hex.terrain === 'wood') {
+      // Cluster of lush layered pine trees
+      const trees = [
+        { dx: -24, dy: -16, s: 0.9 },
+        { dx: 0, dy: -28, s: 1.05 },
+        { dx: 24, dy: -15, s: 0.92 },
+        { dx: -27, dy: 16, s: 0.85 },
+        { dx: 27, dy: 16, s: 0.85 }
+      ];
+      for (const t of trees) {
+        const tx = x + t.dx;
+        const ty = y + t.dy;
+        const s = t.s;
+        art.innerHTML += `
+          <rect x="${tx - 2 * s}" y="${ty + 7 * s}" width="${4 * s}" height="${6 * s}" fill="#5c3a21"/>
+          <polygon points="${tx},${ty - 11 * s} ${tx + 10 * s},${ty + 3 * s} ${tx - 10 * s},${ty + 3 * s}" fill="#22c55e" stroke="#0f3d26" stroke-width="1"/>
+          <polygon points="${tx},${ty - 5 * s} ${tx + 12 * s},${ty + 9 * s} ${tx - 12 * s},${ty + 9 * s}" fill="#15803d" stroke="#0f3d26" stroke-width="1"/>
+        `;
+      }
+    } else if (hex.terrain === 'brick') {
+      // Rolling terracotta hills + clay brick masonry
+      art.innerHTML += `
+        <path d="M ${x - 42} ${y - 6} Q ${x - 18} ${y - 34} ${x + 8} ${y - 10} T ${x + 42} ${y - 14}" fill="none" stroke="#fed7aa" stroke-width="2" opacity="0.45"/>
+        <g transform="translate(${x - 16}, ${y - 34})">
+          <rect x="0" y="0" width="13" height="6" rx="1" fill="#f97316" stroke="#431407" stroke-width="1"/>
+          <rect x="15" y="0" width="13" height="6" rx="1" fill="#ea580c" stroke="#431407" stroke-width="1"/>
+          <rect x="7" y="7" width="14" height="6" rx="1" fill="#fb923c" stroke="#431407" stroke-width="1"/>
+        </g>
+        <path d="M ${x - 36} ${y + 24} Q ${x} ${y + 8} ${x + 36} ${y + 24}" fill="#9a3412" opacity="0.5"/>
+      `;
+    } else if (hex.terrain === 'sheep') {
+      // Soft pasture hills + fluffy grazing sheep
+      art.innerHTML += `
+        <path d="M ${x - 42} ${y - 12} Q ${x - 10} ${y - 32} ${x + 42} ${y - 14}" fill="#bef264" opacity="0.28"/>
+        <path d="M ${x - 38} ${y + 22} Q ${x + 5} ${y + 6} ${x + 38} ${y + 22}" fill="#4d7c0f" opacity="0.4"/>
+      `;
+      const sheepList = [
+        { dx: -16, dy: -24, flip: 1 },
+        { dx: 18, dy: -22, flip: -1 },
+        { dx: -24, dy: 18, flip: 1 }
+      ];
+      for (const sh of sheepList) {
+        const sx = x + sh.dx;
+        const sy = y + sh.dy;
+        art.innerHTML += `
+          <g transform="translate(${sx},${sy}) scale(${sh.flip},1)">
+            <circle cx="-3" cy="0" r="4.2" fill="#ffffff"/>
+            <circle cx="2" cy="-1" r="4.5" fill="#f8fafc"/>
+            <circle cx="0" cy="-4" r="3.5" fill="#ffffff"/>
+            <circle cx="6.5" cy="-1.5" r="2.6" fill="#1e293b"/>
+            <line x1="-3" y1="4" x2="-3" y2="7.5" stroke="#1e293b" stroke-width="1.3"/>
+            <line x1="3" y1="4" x2="3" y2="7.5" stroke="#1e293b" stroke-width="1.3"/>
+          </g>
+        `;
+      }
+    } else if (hex.terrain === 'wheat') {
+      // Sunlit golden wheat stalks
+      const stalks = [-24, -12, 0, 12, 24];
+      for (const dx of stalks) {
+        const sx = x + dx;
+        const sy = y - 16 - (Math.abs(dx) === 12 ? 5 : 0);
+        art.innerHTML += `
+          <path d="M ${sx} ${sy + 14} Q ${sx + 2} ${sy + 4} ${sx} ${sy - 10}" stroke="#fef9c3" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+          <ellipse cx="${sx - 3}" cy="${sy - 4}" rx="3" ry="1.6" transform="rotate(-35 ${sx - 3} ${sy - 4})" fill="#fef08a"/>
+          <ellipse cx="${sx + 3}" cy="${sy - 4}" rx="3" ry="1.6" transform="rotate(35 ${sx + 3} ${sy - 4})" fill="#fef08a"/>
+          <ellipse cx="${sx - 3}" cy="${sy + 2}" rx="3" ry="1.6" transform="rotate(-35 ${sx - 3} ${sy + 2})" fill="#fde047"/>
+          <ellipse cx="${sx + 3}" cy="${sy + 2}" rx="3" ry="1.6" transform="rotate(35 ${sx + 3} ${sy + 2})" fill="#fde047"/>
+        `;
+      }
+    } else if (hex.terrain === 'ore') {
+      // Jagged alpine peaks with snow caps and rock facets
+      art.innerHTML += `
+        <polygon points="${x - 36},${y + 4} ${x - 12},${y - 36} ${x + 12},${y + 4}" fill="#475569" stroke="#1e293b" stroke-width="1.4"/>
+        <polygon points="${x - 12},${y - 36} ${x - 4},${y - 22} ${x - 12},${y - 25} ${x - 19},${y - 22}" fill="#f8fafc"/>
+        <polygon points="${x - 6},${y + 6} ${x + 16},${y - 30} ${x + 38},${y + 6}" fill="#64748b" stroke="#1e293b" stroke-width="1.4"/>
+        <polygon points="${x + 16},${y - 30} ${x + 22},${y - 19} ${x + 16},${y - 21} ${x + 10},${y - 19}" fill="#e2e8f0"/>
+      `;
+    } else if (hex.terrain === 'desert') {
+      // Sweeping Sahara sand dunes + desert cactus
+      art.innerHTML += `
+        <path d="M ${x - 42} ${y + 12} Q ${x - 12} ${y - 14} ${x + 16} ${y + 10} T ${x + 42} ${y + 4}" fill="#c28e5c" opacity="0.55"/>
+        <path d="M ${x - 34} ${y - 8} Q ${x} ${y - 28} ${x + 34} ${y - 8}" fill="none" stroke="#fef3c7" stroke-width="2" opacity="0.55"/>
+        <g transform="translate(${x - 18}, ${y - 4})">
+          <rect x="-2.5" y="-12" width="5" height="19" rx="2.5" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+          <path d="M -2.5 -4 H -7 V -9" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M 2.5 -1 H 7 V -7" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+      `;
+    }
+
+    grp.appendChild(art);
+  }
+
   function renderBoardSVG(g, isMyTurn) {
     const svg = $('catan-board');
     svg.innerHTML = '';
+    svg.appendChild(buildBoardDefs());
 
     const playerColorMap = {};
     for (const p of g.players) playerColorMap[p.id] = p.color.hex;
 
-    // 1. Ocean ring backdrop
-    svg.appendChild(svgEl('circle', {
-      cx: 0, cy: 0, r: 282,
-      fill: 'rgba(14, 116, 144, 0.22)',
-      stroke: 'rgba(186, 230, 253, 0.22)',
+    // 1. Nautical Ocean Ring & Subtle Compass Rose
+    const oceanLayer = svgEl('g');
+    oceanLayer.appendChild(svgEl('circle', {
+      cx: 0, cy: 0, r: 292,
+      fill: 'url(#sea-ring)',
+      stroke: 'rgba(252, 211, 77, 0.25)',
       'stroke-width': 2
     }));
+    oceanLayer.appendChild(svgEl('circle', {
+      cx: 0, cy: 0, r: 278,
+      fill: 'none',
+      stroke: 'rgba(186, 230, 253, 0.16)',
+      'stroke-width': 1,
+      'stroke-dasharray': '6 6'
+    }));
+    svg.appendChild(oceanLayer);
 
-    // 2. Ports (docks + badges)
+    // 2. Wooden Pier Ports + Nautical Medallions
     const portsLayer = svgEl('g');
     for (const port of g.ports) {
       const v1 = g.vertices[port.v1];
       const v2 = g.vertices[port.v2];
-      portsLayer.appendChild(svgEl('line', {
-        x1: port.x, y1: port.y, x2: v1.x, y2: v1.y,
-        stroke: '#d4a373', 'stroke-width': 3, 'stroke-dasharray': '4 3'
-      }));
-      portsLayer.appendChild(svgEl('line', {
-        x1: port.x, y1: port.y, x2: v2.x, y2: v2.y,
-        stroke: '#d4a373', 'stroke-width': 3, 'stroke-dasharray': '4 3'
-      }));
+
+      // Wooden pier planks
+      for (const v of [v1, v2]) {
+        portsLayer.appendChild(svgEl('line', {
+          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
+          stroke: '#5c3a21', 'stroke-width': 5.5, 'stroke-linecap': 'round'
+        }));
+        portsLayer.appendChild(svgEl('line', {
+          x1: port.x, y1: port.y, x2: v.x, y2: v.y,
+          stroke: '#d4a373', 'stroke-width': 2.6, 'stroke-dasharray': '4 3'
+        }));
+      }
+
+      const bgFill = port.type === '3:1' ? '#1e293b' : RES_META[port.type].badgeBg;
       portsLayer.appendChild(svgEl('circle', {
-        cx: port.x, cy: port.y, r: 17,
-        fill: '#0f172a', stroke: '#f59e0b', 'stroke-width': 1.8
+        cx: port.x, cy: port.y, r: 19,
+        fill: bgFill, stroke: '#fcd34d', 'stroke-width': 2.2
       }));
       const txt = svgEl('text', {
         x: port.x, y: port.y,
         'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: '#fef3c7', 'font-size': port.type === '3:1' ? '10' : '11', 'font-weight': '700'
+        fill: '#fffbeb', 'font-size': port.type === '3:1' ? '10.5' : '10.5', 'font-weight': '800'
       });
-      txt.textContent = port.type === '3:1' ? '3:1' : `${RES_META[port.type].icon}2:1`;
+      txt.textContent = port.type === '3:1' ? '⚓3:1' : `${RES_META[port.type].icon}2:1`;
       portsLayer.appendChild(txt);
     }
     svg.appendChild(portsLayer);
 
-    // 3. Hexes
+    // 3. Illustrated Hexes
     const hexLayer = svgEl('g');
     const canMoveRobber = isMyTurn && g.phase === 'move_robber';
     for (const hex of g.hexes) {
@@ -820,29 +988,26 @@
 
       grp.appendChild(svgEl('polygon', {
         points: pts,
-        fill: meta.fill,
+        fill: meta.grad,
         class: 'hex-poly'
       }));
 
-      // Terrain emoji emblem
-      const iconEl = svgEl('text', {
-        x: hex.x, y: hex.number ? hex.y - 24 : hex.y - 4,
-        'text-anchor': 'middle', 'dominant-baseline': 'central',
-        'font-size': hex.number ? '18' : '24',
-        opacity: '0.9'
-      });
-      iconEl.textContent = meta.icon;
-      grp.appendChild(iconEl);
+      // Bespoke SVG landscape art
+      drawTerrainArtwork(grp, hex);
 
-      // Number token
+      // Parchment Number Token
       if (hex.number) {
         const isHot = hex.number === 6 || hex.number === 8;
         grp.appendChild(svgEl('circle', {
-          cx: hex.x, cy: hex.y + 8, r: 19,
+          cx: hex.x, cy: hex.y + 13, r: 19.5,
           class: 'number-token'
         }));
+        grp.appendChild(svgEl('circle', {
+          cx: hex.x, cy: hex.y + 13, r: 16.5,
+          fill: 'none', stroke: 'rgba(133, 77, 14, 0.35)', 'stroke-width': 1
+        }));
         const numText = svgEl('text', {
-          x: hex.x, y: hex.y + 5,
+          x: hex.x, y: hex.y + 10,
           class: `number-text ${isHot ? 'hot-num' : ''}`
         });
         numText.textContent = hex.number;
@@ -850,21 +1015,25 @@
 
         const pipsCount = 6 - Math.abs(7 - hex.number);
         const pips = svgEl('text', {
-          x: hex.x, y: hex.y + 18,
+          x: hex.x, y: hex.y + 23,
           class: `pips-text ${isHot ? 'hot-num' : ''}`
         });
         pips.textContent = '•'.repeat(pipsCount);
         grp.appendChild(pips);
       }
 
-      // Robber pawn
+      // Sculpted Obsidian Robber Pawn
       if (hex.id === g.robberHex) {
-        const rx = hex.x + 22;
-        const ry = hex.y - 10;
-        grp.appendChild(svgEl('circle', { cx: rx, cy: ry - 10, r: 7, fill: '#111827', stroke: '#f8fafc', 'stroke-width': 1.5 }));
+        const rx = hex.x + 23;
+        const ry = hex.y - 4;
+        grp.appendChild(svgEl('ellipse', { cx: rx, cy: ry + 14, rx: 10, ry: 4.5, fill: 'rgba(0,0,0,0.45)' }));
         grp.appendChild(svgEl('path', {
-          d: `M ${rx - 9} ${ry + 12} Q ${rx} ${ry - 6} ${rx + 9} ${ry + 12} Z`,
-          fill: '#111827', stroke: '#f8fafc', 'stroke-width': 1.5
+          d: `M ${rx - 10} ${ry + 13} Q ${rx - 8} ${ry - 2} ${rx} ${ry - 5} Q ${rx + 8} ${ry - 2} ${rx + 10} ${ry + 13} Z`,
+          fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.6
+        }));
+        grp.appendChild(svgEl('circle', {
+          cx: rx, cy: ry - 11, r: 7.2,
+          fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.6
         }));
       }
 
@@ -875,7 +1044,7 @@
     }
     svg.appendChild(hexLayer);
 
-    // 4. Edges (Roads + Clickable Road Slots)
+    // 4. Edges (Beveled Roads + Clickable Slots)
     const edgeLayer = svgEl('g');
     const validEdgeSet = new Set();
     if (isMyTurn) {
@@ -892,11 +1061,15 @@
       if (edge.road) {
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: '#0f172a', 'stroke-width': 9, 'stroke-linecap': 'round'
+          stroke: '#09121e', 'stroke-width': 10.5, 'stroke-linecap': 'round'
         }));
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: playerColorMap[edge.road], 'stroke-width': 5.5, 'stroke-linecap': 'round'
+          stroke: playerColorMap[edge.road], 'stroke-width': 6.5, 'stroke-linecap': 'round'
+        }));
+        edgeLayer.appendChild(svgEl('line', {
+          x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
+          stroke: 'rgba(255,255,255,0.35)', 'stroke-width': 1.8, 'stroke-linecap': 'round'
         }));
       } else if (validEdgeSet.has(edge.id)) {
         const validLine = svgEl('line', {
@@ -915,7 +1088,7 @@
     }
     svg.appendChild(edgeLayer);
 
-    // 5. Vertices (Settlements, Cities + Clickable Slots)
+    // 5. Vertices (3D-Feel Wooden Houses, Castles + Clickable Slots)
     const vertexLayer = svgEl('g');
     const validVertexSet = new Set();
     if (isMyTurn) {
@@ -934,22 +1107,36 @@
 
         if (isUpgradeTarget) {
           bGrp.appendChild(svgEl('circle', {
-            cx: v.x, cy: v.y, r: 16,
-            fill: 'rgba(251, 191, 36, 0.35)', stroke: '#fbbf24', 'stroke-width': 2
+            cx: v.x, cy: v.y, r: 17,
+            fill: 'rgba(253, 224, 71, 0.35)', stroke: '#fde047', 'stroke-width': 2.2
           }));
         }
 
+        // Ground shadow
+        bGrp.appendChild(svgEl('ellipse', {
+          cx: v.x, cy: v.y + 10, rx: 11, ry: 4,
+          fill: 'rgba(0,0,0,0.42)'
+        }));
+
         if (v.building.type === 'settlement') {
-          // House icon
+          // 3D-feel house with roof highlight
           bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x},${v.y - 11} ${v.x + 10},${v.y - 2} ${v.x + 8},${v.y + 9} ${v.x - 8},${v.y + 9} ${v.x - 10},${v.y - 2}`,
-            fill: color, stroke: '#0f172a', 'stroke-width': 2
+            points: `${v.x},${v.y - 12} ${v.x + 11},${v.y - 2} ${v.x + 9},${v.y + 10} ${v.x - 9},${v.y + 10} ${v.x - 11},${v.y - 2}`,
+            fill: color, stroke: '#0f172a', 'stroke-width': 2.2, 'stroke-linejoin': 'round'
+          }));
+          bGrp.appendChild(svgEl('polygon', {
+            points: `${v.x},${v.y - 11} ${v.x + 10},${v.y - 2} ${v.x},${v.y - 2}`,
+            fill: 'rgba(255,255,255,0.28)'
           }));
         } else {
-          // City castle icon
+          // Detailed Citadel / City
           bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x - 12},${v.y + 10} ${v.x - 12},${v.y - 3} ${v.x - 5},${v.y - 3} ${v.x - 5},${v.y - 12} ${v.x + 5},${v.y - 12} ${v.x + 5},${v.y - 6} ${v.x + 12},${v.y - 6} ${v.x + 12},${v.y + 10}`,
-            fill: color, stroke: '#0f172a', 'stroke-width': 2.2
+            points: `${v.x - 13},${v.y + 11} ${v.x - 13},${v.y - 3} ${v.x - 5},${v.y - 3} ${v.x - 5},${v.y - 14} ${v.x + 5},${v.y - 14} ${v.x + 5},${v.y - 6} ${v.x + 13},${v.y - 6} ${v.x + 13},${v.y + 11}`,
+            fill: color, stroke: '#0f172a', 'stroke-width': 2.3, 'stroke-linejoin': 'round'
+          }));
+          bGrp.appendChild(svgEl('rect', {
+            x: v.x - 2, y: v.y - 11, width: 4, height: 6, rx: 1,
+            fill: 'rgba(255,255,255,0.45)'
           }));
         }
 
@@ -962,7 +1149,7 @@
         vertexLayer.appendChild(bGrp);
       } else if (validVertexSet.has(v.id)) {
         const dot = svgEl('circle', {
-          cx: v.x, cy: v.y, r: 9,
+          cx: v.x, cy: v.y, r: 9.5,
           class: 'vertex-valid'
         });
         dot.addEventListener('click', () => {
