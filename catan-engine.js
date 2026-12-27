@@ -15,14 +15,23 @@ const BUILD_COSTS = {
   ship: { wood: 1, sheep: 1 },
   settlement: { wood: 1, brick: 1, sheep: 1, wheat: 1 },
   city: { wheat: 2, ore: 3 },
-  devCard: { sheep: 1, wheat: 1, ore: 1 }
+  devCard: { sheep: 1, wheat: 1, ore: 1 },
+  knight: { sheep: 1, ore: 1 },
+  activateKnight: { wheat: 1 }
 };
 
 const MAX_PIECES = {
   road: 15,
   ship: 15,
   settlement: 5,
-  city: 4
+  city: 4,
+  knight: 6
+};
+
+const COMMODITY_FOR_TERRAIN = {
+  wood: 'paper',   // Ciencia
+  sheep: 'cloth',  // Comercio
+  ore: 'coin'      // Política
 };
 
 const PLAYER_COLORS = [
@@ -41,52 +50,60 @@ const CLASSIC_HEX_COORDS = [
   { q: -2, r: 2 }, { q: -1, r: 2 }, { q: 0, r: 2 }
 ];
 
-// Seafarers 37-hex Archipelago (radius 3): Main island + 3 rich outer islands separated by sea channels
+// Helper to convert offset (odd-r) column/row into axial (q, r) for a faithful rectangular Seafarers board
+function oddR(col, r, kind, group = null) {
+  return { q: col - Math.floor(r / 2), r, kind, group };
+}
+
+// Authentic Catan: Seafarers ("Heading for New Shores") wide 37-hex rectangular board (7-8-7-8-7):
+// West: 14-hex Main Island | Center: Wide Sea Channel | East: 4 distinct Outer Islands with 3 Gold Rivers
 const SEAFARERS_LAYOUT = [
-  // Row -3 (4 hexes) — Northern Gold Isle + Sea
-  { q: 0, r: -3, kind: 'sea' },
-  { q: 1, r: -3, kind: 'island', group: 2 },
-  { q: 2, r: -3, kind: 'gold', group: 2 },
-  { q: 3, r: -3, kind: 'sea' },
-  // Row -2 (5 hexes) — Northern Channel + East Isle
-  { q: -1, r: -2, kind: 'sea' },
-  { q: 0, r: -2, kind: 'sea' },
-  { q: 1, r: -2, kind: 'sea' },
-  { q: 2, r: -2, kind: 'sea' },
-  { q: 3, r: -2, kind: 'island', group: 3 },
-  // Row -1 (6 hexes) — Main Island top + Sea + East Isle
-  { q: -2, r: -1, kind: 'island', group: 1 },
-  { q: -1, r: -1, kind: 'main', group: 0 },
-  { q: 0, r: -1, kind: 'main', group: 0 },
-  { q: 1, r: -1, kind: 'main', group: 0 },
-  { q: 2, r: -1, kind: 'sea' },
-  { q: 3, r: -1, kind: 'gold', group: 3 },
-  // Row 0 (7 hexes) — West Isle + Channel + Main Island center + Channel + Sea
-  { q: -3, r: 0, kind: 'gold', group: 1 },
-  { q: -2, r: 0, kind: 'sea' },
-  { q: -1, r: 0, kind: 'main', group: 0 },
-  { q: 0, r: 0, kind: 'main', group: 0 },
-  { q: 1, r: 0, kind: 'main', group: 0 },
-  { q: 2, r: 0, kind: 'sea' },
-  { q: 3, r: 0, kind: 'sea' },
-  // Row 1 (6 hexes) — Sea + Main Island bottom + Channel + South-East Isle
-  { q: -3, r: 1, kind: 'sea' },
-  { q: -2, r: 1, kind: 'main', group: 0 },
-  { q: -1, r: 1, kind: 'main', group: 0 },
-  { q: 0, r: 1, kind: 'main', group: 0 },
-  { q: 1, r: 1, kind: 'sea' },
-  { q: 2, r: 1, kind: 'island', group: 4 },
-  // Row 2 (5 hexes) — Southern Channel + South-East Isle
-  { q: -3, r: 2, kind: 'sea' },
-  { q: -2, r: 2, kind: 'sea' },
-  { q: -1, r: 2, kind: 'sea' },
-  { q: 0, r: 2, kind: 'sea' },
-  { q: 1, r: 2, kind: 'island', group: 4 },
-  // Row 3 (4 hexes) — Southern Sea + Island
-  { q: -3, r: 3, kind: 'sea' },
-  { q: -2, r: 3, kind: 'island', group: 5 },
-  { q: -1, r: 3, kind: 'sea' },
-  { q: 0, r: 3, kind: 'sea' }
+  // Row -2 (7 hexes: col -3..3)
+  oddR(-3, -2, 'main', 0),
+  oddR(-2, -2, 'main', 0),
+  oddR(-1, -2, 'main', 0),
+  oddR(0, -2, 'sea'),
+  oddR(1, -2, 'island', 1),
+  oddR(2, -2, 'gold', 1),
+  oddR(3, -2, 'sea'),
+
+  // Row -1 (8 hexes: col -4..3)
+  oddR(-4, -1, 'main', 0),
+  oddR(-3, -1, 'main', 0),
+  oddR(-2, -1, 'main', 0),
+  oddR(-1, -1, 'main', 0),
+  oddR(0, -1, 'sea'),
+  oddR(1, -1, 'sea'),
+  oddR(2, -1, 'sea'),
+  oddR(3, -1, 'island', 2),
+
+  // Row 0 (7 hexes: col -3..3)
+  oddR(-3, 0, 'main', 0),
+  oddR(-2, 0, 'main', 0),
+  oddR(-1, 0, 'main', 0),
+  oddR(0, 0, 'sea'),
+  oddR(1, 0, 'island', 3),
+  oddR(2, 0, 'sea'),
+  oddR(3, 0, 'gold', 2),
+
+  // Row +1 (8 hexes: col -4..3)
+  oddR(-4, 1, 'main', 0),
+  oddR(-3, 1, 'main', 0),
+  oddR(-2, 1, 'main', 0),
+  oddR(-1, 1, 'sea'),
+  oddR(0, 1, 'sea'),
+  oddR(1, 1, 'sea'),
+  oddR(2, 1, 'sea'),
+  oddR(3, 1, 'sea'),
+
+  // Row +2 (7 hexes: col -3..3)
+  oddR(-3, 2, 'main', 0),
+  oddR(-2, 2, 'sea'),
+  oddR(-1, 2, 'sea'),
+  oddR(0, 2, 'island', 4),
+  oddR(1, 2, 'sea'),
+  oddR(2, 2, 'island', 5),
+  oddR(3, 2, 'gold', 5)
 ];
 
 const CLASSIC_TERRAIN_POOL = [
@@ -98,12 +115,17 @@ const CLASSIC_TERRAIN_POOL = [
   'desert'
 ];
 
+// 14 hexes for the Western Main Island (balanced classic resource distribution + 1 desert)
 const SEAFARERS_MAIN_TERRAINS = [
-  'wood', 'wood', 'brick', 'brick', 'sheep', 'sheep', 'wheat', 'wheat', 'ore'
+  'wood', 'wood', 'wood',
+  'brick', 'brick', 'brick',
+  'sheep', 'sheep', 'sheep',
+  'wheat', 'wheat', 'wheat',
+  'ore', 'ore'
 ];
 
 const SEAFARERS_ISLAND_TERRAINS = [
-  'wood', 'brick', 'sheep', 'wheat', 'ore', 'desert'
+  'ore', 'wheat', 'wood', 'brick', 'sheep', 'desert'
 ];
 
 const NUMBER_TOKENS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
@@ -357,31 +379,34 @@ function generateBoard(mode = 'classic') {
       ports.push({ id: p, type, v1: edge.v1, v2: edge.v2, x: px, y: py });
     }
   } else {
-    // Place 6 coastal ports on the main island's shoreline facing sea hexes
-    const mainShoreEdges = edges.filter((e) => {
-      if (e.hexes.length !== 2) return false;
-      const hA = hexes[e.hexes[0]];
-      const hB = hexes[e.hexes[1]];
-      return (hA.islandGroup === 0 && hB.terrain === 'sea') || (hB.islandGroup === 0 && hA.terrain === 'sea');
+    // Place 6 coastal ports along the outer perimeter of the Main Island (pointing outward into the sea frame,
+    // keeping the inner Sea Channel 100% clear for building and clicking Ships!)
+    const outerMainEdges = edges.filter((e) => {
+      if (e.hexes.length !== 1) return false;
+      return hexes[e.hexes[0]].islandGroup === 0;
     });
-    mainShoreEdges.sort((e1, e2) => {
+    outerMainEdges.sort((e1, e2) => {
       const m1x = (vertices[e1.v1].x + vertices[e1.v2].x) / 2;
       const m1y = (vertices[e1.v1].y + vertices[e1.v2].y) / 2;
       const m2x = (vertices[e2.v1].x + vertices[e2.v2].x) / 2;
       const m2y = (vertices[e2.v1].y + vertices[e2.v2].y) / 2;
-      return Math.atan2(m1y, m1x) - Math.atan2(m2y, m2x);
+      return Math.atan2(m1y, m1x + 140) - Math.atan2(m2y, m2x + 140);
     });
     const seafarerPorts = shuffle(['3:1', 'wood', 'sheep', '3:1', 'wheat', 'ore']);
-    const step = Math.max(1, Math.floor(mainShoreEdges.length / seafarerPorts.length));
-    for (let p = 0; p < seafarerPorts.length && p * step < mainShoreEdges.length; p++) {
-      const edge = mainShoreEdges[p * step];
-      const seaHex = hexes[edge.hexes[0]].terrain === 'sea' ? hexes[edge.hexes[0]] : hexes[edge.hexes[1]];
+    const step = Math.max(1, Math.floor(outerMainEdges.length / seafarerPorts.length));
+    for (let p = 0; p < seafarerPorts.length && p * step < outerMainEdges.length; p++) {
+      const edge = outerMainEdges[p * step];
+      const h = hexes[edge.hexes[0]];
       const v1 = vertices[edge.v1];
       const v2 = vertices[edge.v2];
       const mx = (v1.x + v2.x) / 2;
       const my = (v1.y + v2.y) / 2;
-      const px = Math.round(((mx + seaHex.x) / 2) * 10) / 10;
-      const py = Math.round(((my + seaHex.y) / 2) * 10) / 10;
+      // Push port outward away from its land hex center
+      const dx = mx - h.x;
+      const dy = my - h.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const px = Math.round((mx + (dx / dist) * 29) * 10) / 10;
+      const py = Math.round((my + (dy / dist) * 29) * 10) / 10;
       const type = seafarerPorts[p];
       v1.port = type;
       v2.port = type;
@@ -405,12 +430,20 @@ class CatanGame {
       throw new Error('Catan requiere entre 3 y 4 jugadores.');
     }
 
-    this.mode = options.mode === 'seafarers' ? 'seafarers' : 'classic';
+    this.mode = ['seafarers', 'blind', 'knights'].includes(options.mode) ? options.mode : 'classic';
     this.isSeafarers = this.mode === 'seafarers';
-    this.victoryTarget = Number(options.victoryPoints) || (this.isSeafarers ? 12 : 10);
+    this.isBlind = this.mode === 'blind';
+    this.isKnights = this.mode === 'knights';
+    this.boardRevealed = !this.isBlind;
+    this.secondSetupVertices = {};
+    this.victoryTarget = Number(options.victoryPoints) || (this.isKnights ? 13 : (this.isSeafarers ? 12 : 10));
     this.friendlyRobber = Boolean(options.friendlyRobber);
 
-    const board = generateBoard(this.mode);
+    // Cities & Knights state
+    this.barbarianPos = 0; // 0..7 (attack at 7)
+    this.metropolisOwners = { paper: null, cloth: null, coin: null };
+
+    const board = generateBoard(this.isSeafarers ? 'seafarers' : 'classic');
     this.hexes = board.hexes;
     this.vertices = board.vertices;
     this.edges = board.edges;
@@ -422,15 +455,20 @@ class CatanGame {
       id: spec.id,
       name: spec.name,
       isBot: !!spec.isBot,
+      style: spec.style || 'classic',
       color: PLAYER_COLORS[idx],
       resources: emptyResources(),
+      commodities: { paper: 0, cloth: 0, coin: 0 },
+      improvements: { paper: 0, cloth: 0, coin: 0 }, // 0..5
+      defenderVP: 0,
       devCards: [],
       knightsPlayed: 0,
       roadsLeft: MAX_PIECES.road,
       shipsLeft: MAX_PIECES.ship,
       settlementsLeft: MAX_PIECES.settlement,
       citiesLeft: MAX_PIECES.city,
-      discoveredIslands: new Set() // Seafarers: islandGroup IDs (> 0) settled
+      knightsLeft: MAX_PIECES.knight,
+      discoveredIslands: new Set()
     }));
 
     this.devDeck = createDevDeck();
@@ -443,7 +481,7 @@ class CatanGame {
     this.setupStep = 0;
     this.lastSetupSettlementVertex = null;
 
-    this.phase = 'setup_settlement'; // setup_settlement, setup_road, roll, gold_pick, discard, move_robber, steal, main, road_building, finished
+    this.phase = 'setup_settlement';
     this.currentPlayerIndex = this.setupOrder[0];
     this.turnNumber = 1;
     this.lastDice = null;
@@ -453,7 +491,7 @@ class CatanGame {
     this.roadBuildingRemaining = 0;
 
     this.pendingDiscards = {};
-    this.pendingGoldPicks = {}; // playerId -> count of free gold resources to pick (Seafarers)
+    this.pendingGoldPicks = {};
     this.stealCandidates = [];
     this.activeTrade = null;
 
@@ -465,8 +503,16 @@ class CatanGame {
     this.winnerId = null;
     this.logs = [];
 
-    const modeLabel = this.isSeafarers ? 'Catán: Navegantes (Seafarers)' : 'Catán Clásico';
-    this.addLog(`¡Comienza ${modeLabel}! Meta: ${this.victoryTarget} PV. Fase de colocación inicial.`);
+    const modeLabel = this.isSeafarers
+      ? 'Catán: Navegantes (Seafarers)'
+      : (this.isKnights ? 'Catán: Ciudades y Caballeros' : (this.isBlind ? 'Catán Blind (Mapa Oculto)' : 'Catán Clásico'));
+    this.addLog(
+      this.isBlind
+        ? `🎭 ¡Comienza ${modeLabel}! Meta: ${this.victoryTarget} PV. Coloquen sus poblados a ciegas antes de revelar el mapa.`
+        : (this.isKnights
+          ? `⚔️ ¡Comienza ${modeLabel}! Meta: ${this.victoryTarget} PV. Tu 2.ª casa inicial es una Ciudad; recluta Caballeros antes de que lleguen los Bárbaros.`
+          : `¡Comienza ${modeLabel}! Meta: ${this.victoryTarget} PV. Fase de colocación inicial.`)
+    );
   }
 
   addLog(text, type = 'info') {
@@ -510,7 +556,13 @@ class CatanGame {
     if (this.largestArmyOwner === playerId) vp += 2;
     const p = this.getPlayer(playerId);
     if (this.isSeafarers && p) {
-      vp += p.discoveredIslands.size; // +1 VP per distant island colonized
+      vp += p.discoveredIslands.size * 2;
+    }
+    if (this.isKnights && p) {
+      vp += p.defenderVP;
+      for (const comm of ['paper', 'cloth', 'coin']) {
+        if (this.metropolisOwners[comm] === playerId) vp += 2;
+      }
     }
     return vp;
   }
@@ -747,20 +799,33 @@ class CatanGame {
     if (!this.canPlaceSetupSettlement(vertexId)) throw new Error('Posición inválida para poblado inicial.');
 
     const p = this.currentPlayer;
-    this.vertices[vertexId].building = { playerId, type: 'settlement' };
-    p.settlementsLeft--;
+    const isSecondSetup = this.setupStep >= this.players.length;
+    const buildingType = (this.isKnights && isSecondSetup) ? 'city' : 'settlement';
+    this.vertices[vertexId].building = { playerId, type: buildingType };
+    if (buildingType === 'city') p.citiesLeft--;
+    else p.settlementsLeft--;
     this.lastSetupSettlementVertex = vertexId;
 
-    if (this.setupStep >= this.players.length) {
-      for (const hid of this.vertices[vertexId].hexes) {
-        const h = this.hexes[hid];
-        if (RESOURCES.includes(h.terrain)) {
-          p.resources[h.terrain]++;
+    if (isSecondSetup) {
+      if (this.isBlind && !this.boardRevealed) {
+        this.secondSetupVertices[playerId] = vertexId;
+        this.addLog(`${p.name} colocó su segundo poblado a ciegas.`, 'build');
+      } else {
+        for (const hid of this.vertices[vertexId].hexes) {
+          const h = this.hexes[hid];
+          if (RESOURCES.includes(h.terrain)) {
+            p.resources[h.terrain]++;
+          }
         }
+        this.addLog(
+          buildingType === 'city'
+            ? `🏰 ${p.name} fundó su Ciudad inicial y recibió sus recursos.`
+            : `${p.name} colocó su segundo poblado y recibió recursos iniciales.`,
+          'build'
+        );
       }
-      this.addLog(`${p.name} colocó su segundo poblado y recibió recursos iniciales.`, 'build');
     } else {
-      this.addLog(`${p.name} colocó su primer poblado.`, 'build');
+      this.addLog(`${p.name} colocó su primer poblado${this.isBlind ? ' a ciegas' : ''}.`, 'build');
     }
 
     this.phase = 'setup_road';
@@ -787,6 +852,19 @@ class CatanGame {
     this.lastSetupSettlementVertex = null;
 
     if (this.setupStep >= this.setupOrder.length) {
+      if (this.isBlind && !this.boardRevealed) {
+        this.boardRevealed = true;
+        for (const pl of this.players) {
+          const vid = this.secondSetupVertices[pl.id];
+          if (vid !== undefined) {
+            for (const hid of this.vertices[vid].hexes) {
+              const h = this.hexes[hid];
+              if (RESOURCES.includes(h.terrain)) pl.resources[h.terrain]++;
+            }
+          }
+        }
+        this.addLog('🎭 ¡La niebla se disipa! ¡El mapa y los números de Catán Blind han sido revelados!', 'bonus');
+      }
       this.currentPlayerIndex = 0;
       this.phase = 'roll';
       this.addLog(`🎲 ¡Fase inicial completada! Turno de ${this.currentPlayer.name} para tirar los dados.`, 'turn');
@@ -794,6 +872,134 @@ class CatanGame {
       this.currentPlayerIndex = this.setupOrder[this.setupStep];
       this.phase = 'setup_settlement';
     }
+  }
+
+  resolveBarbarianAttack() {
+    let totalCities = 0;
+    let totalStrength = 0;
+    const strengthByPlayer = {};
+    for (const p of this.players) strengthByPlayer[p.id] = 0;
+
+    for (const v of this.vertices) {
+      if (v.building && v.building.type === 'city') totalCities++;
+      if (v.knight && v.knight.active) {
+        totalStrength += v.knight.level;
+        strengthByPlayer[v.knight.playerId] = (strengthByPlayer[v.knight.playerId] || 0) + v.knight.level;
+      }
+    }
+
+    if (totalStrength >= totalCities) {
+      const maxStr = Math.max(...Object.values(strengthByPlayer));
+      if (maxStr > 0) {
+        const defenders = this.players.filter((p) => strengthByPlayer[p.id] === maxStr);
+        for (const d of defenders) d.defenderVP++;
+        this.addLog(`🛡️ ¡Catán resistió a los Bárbaros (${totalStrength} vs ${totalCities})! Defensor: ${defenders.map((d) => d.name).join(', ')} (+1 PV).`, 'bonus');
+      } else {
+        this.addLog(`🛡️ ¡Los Bárbaros no encontraron ciudades sin defensa!`, 'bonus');
+      }
+    } else {
+      // Find players with cities who contributed the least knight strength
+      const cityOwners = this.players.filter((p) =>
+        this.vertices.some((v) => v.building && v.building.playerId === p.id && v.building.type === 'city')
+      );
+      if (cityOwners.length > 0) {
+        const minStr = Math.min(...cityOwners.map((p) => strengthByPlayer[p.id]));
+        const victims = cityOwners.filter((p) => strengthByPlayer[p.id] === minStr);
+        for (const vic of victims) {
+          const cityV = this.vertices.find((v) => v.building && v.building.playerId === vic.id && v.building.type === 'city');
+          if (cityV) {
+            cityV.building.type = 'settlement';
+            vic.citiesLeft++;
+            vic.settlementsLeft = Math.max(0, vic.settlementsLeft - 1);
+          }
+        }
+        this.addLog(`🔥 ¡Los Bárbaros saquearon Catán (${totalStrength} vs ${totalCities})! ${victims.map((v) => v.name).join(', ')} perdió 1 Ciudad.`, 'robber');
+      }
+    }
+
+    // Deactivate all knights and reset barbarian ship
+    for (const v of this.vertices) {
+      if (v.knight) v.knight.active = false;
+    }
+    this.barbarianPos = 0;
+  }
+
+  canPlaceKnight(playerId, vertexId) {
+    if (!this.isKnights) return false;
+    const v = this.vertices[vertexId];
+    if (!v || v.building || v.knight || !this.vertexHasLand(vertexId)) return false;
+    const p = this.getPlayer(playerId);
+    if (!p || p.knightsLeft <= 0) return false;
+    return v.edges.some((eid) => this.edges[eid].road === playerId);
+  }
+
+  getValidKnightSpots(playerId) {
+    return this.isKnights ? this.vertices.filter((v) => this.canPlaceKnight(playerId, v.id)).map((v) => v.id) : [];
+  }
+
+  getValidActivateKnights(playerId) {
+    return this.isKnights
+      ? this.vertices.filter((v) => v.knight && v.knight.playerId === playerId && !v.knight.active).map((v) => v.id)
+      : [];
+  }
+
+  recruitKnight(playerId, vertexId) {
+    this.assertTurn(playerId);
+    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo puedes reclutar caballeros en Ciudades y Caballeros.');
+    const p = this.currentPlayer;
+    if (!hasResources(p.resources, BUILD_COSTS.knight)) throw new Error('Necesitas 1 Oveja y 1 Piedra para reclutar un Caballero.');
+    if (!this.canPlaceKnight(playerId, vertexId)) throw new Error('Coloca el caballero en una intersección conectada a tu camino.');
+
+    deductResources(p.resources, BUILD_COSTS.knight);
+    this.vertices[vertexId].knight = { playerId, level: 1, active: false };
+    p.knightsLeft--;
+    this.addLog(`🛡️ ${p.name} reclutó un Caballero en el tablero.`, 'build');
+  }
+
+  activateKnight(playerId, vertexId) {
+    this.assertTurn(playerId);
+    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo puedes activar caballeros en tu fase principal.');
+    const p = this.currentPlayer;
+    const v = this.vertices[vertexId];
+    if (!v || !v.knight || v.knight.playerId !== playerId || v.knight.active) {
+      throw new Error('Selecciona uno de tus caballeros inactivos.');
+    }
+    if (!hasResources(p.resources, BUILD_COSTS.activateKnight)) throw new Error('Necesitas 1 Trigo para activar un Caballero.');
+
+    deductResources(p.resources, BUILD_COSTS.activateKnight);
+    v.knight.active = true;
+    this.addLog(`⚔️ ${p.name} activó a su Caballero (Fuerza ${v.knight.level}).`, 'dev');
+  }
+
+  upgradeCityTrack(playerId, commodity) {
+    this.assertTurn(playerId);
+    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo disponible en Ciudades y Caballeros.');
+    if (!['paper', 'cloth', 'coin'].includes(commodity)) throw new Error('Mejora inválida.');
+    const p = this.currentPlayer;
+    const hasCity = this.vertices.some((v) => v.building && v.building.playerId === playerId && v.building.type === 'city');
+    if (!hasCity) throw new Error('Necesitas al menos una Ciudad para construir mejoras.');
+
+    const currentLevel = p.improvements[commodity];
+    if (currentLevel >= 5) throw new Error('Esta mejora ya está al nivel máximo (5).');
+    const cost = currentLevel + 1;
+    if (p.commodities[commodity] < cost) throw new Error(`Necesitas ${cost} de esa mercancía para subir al nivel ${cost}.`);
+
+    p.commodities[commodity] -= cost;
+    p.improvements[commodity] = currentLevel + 1;
+
+    const trackNames = { paper: 'Ciencia (Papel)', cloth: 'Comercio (Tela)', coin: 'Política (Moneda)' };
+    this.addLog(`🏛️ ${p.name} mejoró ${trackNames[commodity]} a Nivel ${p.improvements[commodity]}.`, 'build');
+
+    // Metropolis (+2 VP) awarded at level >= 4 to the sole highest leader
+    if (p.improvements[commodity] >= 4) {
+      const currentOwnerId = this.metropolisOwners[commodity];
+      const currentOwnerLevel = currentOwnerId ? this.getPlayer(currentOwnerId).improvements[commodity] : 3;
+      if (p.improvements[commodity] > currentOwnerLevel) {
+        this.metropolisOwners[commodity] = playerId;
+        this.addLog(`👑 ¡${p.name} fundó la Metrópoli de ${trackNames[commodity]} (+2 PV)!`, 'bonus');
+      }
+    }
+    this.checkVictory();
   }
 
   rollDice(playerId) {
@@ -806,6 +1012,15 @@ class CatanGame {
     this.rollSeq++;
     this.lastDice = { d1, d2, total };
     this.addLog(`🎲 ${this.currentPlayer.name} tiró ${d1} + ${d2} = ${total}.`, 'dice');
+
+    // Cities & Knights: Barbarian ship advances on every roll (attack at 7)
+    if (this.isKnights) {
+      this.barbarianPos++;
+      if (this.barbarianPos >= 7) {
+        this.resolveBarbarianAttack();
+        if (this.checkVictory()) return this.lastDice;
+      }
+    }
 
     if (total === 7) {
       this.lastProduction = {
@@ -843,32 +1058,34 @@ class CatanGame {
       for (const vid of hex.vertices) {
         const b = this.vertices[vid].building;
         if (!b) continue;
-        const amount = b.type === 'city' ? 2 : 1;
         const owner = this.getPlayer(b.playerId);
 
         if (hex.terrain === 'gold') {
+          const amount = b.type === 'city' ? 2 : 1;
           this.pendingGoldPicks[owner.id] = (this.pendingGoldPicks[owner.id] || 0) + amount;
           productionEvents.push({
-            hexId: hex.id,
-            vertexId: vid,
-            playerId: owner.id,
-            playerName: owner.name,
-            playerColor: owner.color.hex,
-            resource: 'gold',
-            amount
+            hexId: hex.id, vertexId: vid, playerId: owner.id, playerName: owner.name,
+            playerColor: owner.color.hex, resource: 'gold', amount
+          });
+        } else if (this.isKnights && b.type === 'city' && COMMODITY_FOR_TERRAIN[hex.terrain]) {
+          // Official Cities & Knights: City on Wood/Sheep/Ore gives 1 Resource + 1 Commodity
+          owner.resources[hex.terrain] += 1;
+          const comm = COMMODITY_FOR_TERRAIN[hex.terrain];
+          owner.commodities[comm] += 1;
+          if (!gainsByPlayer[owner.id]) gainsByPlayer[owner.id] = {};
+          gainsByPlayer[owner.id][hex.terrain] = (gainsByPlayer[owner.id][hex.terrain] || 0) + 1;
+          productionEvents.push({
+            hexId: hex.id, vertexId: vid, playerId: owner.id, playerName: owner.name,
+            playerColor: owner.color.hex, resource: hex.terrain, amount: 1
           });
         } else {
+          const amount = b.type === 'city' ? 2 : 1;
           owner.resources[hex.terrain] += amount;
           if (!gainsByPlayer[owner.id]) gainsByPlayer[owner.id] = {};
           gainsByPlayer[owner.id][hex.terrain] = (gainsByPlayer[owner.id][hex.terrain] || 0) + amount;
           productionEvents.push({
-            hexId: hex.id,
-            vertexId: vid,
-            playerId: owner.id,
-            playerName: owner.name,
-            playerColor: owner.color.hex,
-            resource: hex.terrain,
-            amount
+            hexId: hex.id, vertexId: vid, playerId: owner.id, playerName: owner.name,
+            playerColor: owner.color.hex, resource: hex.terrain, amount
           });
         }
       }
@@ -1118,7 +1335,7 @@ class CatanGame {
         const grp = this.hexes[hid].islandGroup;
         if (grp && grp > 0 && !p.discoveredIslands.has(grp)) {
           p.discoveredIslands.add(grp);
-          this.addLog(`🏝️ ¡${p.name} colonizó una nueva isla y gana +1 PV de Descubrimiento!`, 'bonus');
+          this.addLog(`🏝️ ¡${p.name} colonizó una nueva isla y gana +2 PV de Descubrimiento!`, 'bonus');
         }
       }
     }
@@ -1369,19 +1586,30 @@ class CatanGame {
       roads: isMyTurn && (this.phase === 'main' || this.phase === 'road_building') ? this.getValidRoads(viewerId) : [],
       ships: isMyTurn && (this.phase === 'main' || this.phase === 'road_building') ? this.getValidShips(viewerId) : [],
       settlements: isMyTurn && this.phase === 'main' ? this.getValidSettlements(viewerId) : [],
-      cities: isMyTurn && this.phase === 'main' ? this.getValidCities(viewerId) : []
+      cities: isMyTurn && this.phase === 'main' ? this.getValidCities(viewerId) : [],
+      knightSpots: isMyTurn && this.phase === 'main' ? this.getValidKnightSpots(viewerId) : [],
+      activateKnights: isMyTurn && this.phase === 'main' ? this.getValidActivateKnights(viewerId) : []
     };
+
+    const visibleHexes = this.boardRevealed
+      ? this.hexes
+      : this.hexes.map((h) => ({ ...h, terrain: 'hidden', number: null }));
 
     return {
       mode: this.mode,
       isSeafarers: this.isSeafarers,
+      isBlind: this.isBlind,
+      isKnights: this.isKnights,
+      boardRevealed: this.boardRevealed,
+      barbarianPos: this.barbarianPos,
+      metropolisOwners: this.metropolisOwners,
       victoryTarget: this.victoryTarget,
       friendlyRobber: this.friendlyRobber,
-      hexes: this.hexes,
+      hexes: visibleHexes,
       vertices: this.vertices,
       edges: this.edges,
       ports: this.ports,
-      robberHex: this.robberHex,
+      robberHex: this.boardRevealed ? this.robberHex : null,
       pirateHex: this.pirateHex,
       phase: this.phase,
       turnNumber: this.turnNumber,
@@ -1412,9 +1640,13 @@ class CatanGame {
           id: p.id,
           name: p.name,
           isBot: p.isBot,
+          style: p.style || 'classic',
           color: p.color,
           resourceCount: totalResources(p.resources),
           resources: isSelf || isFinished ? p.resources : null,
+          commodities: isSelf || isFinished ? p.commodities : null,
+          improvements: p.improvements,
+          defenderVP: p.defenderVP,
           devCardCount: p.devCards.length,
           devCards: isSelf || isFinished ? p.devCards : null,
           knightsPlayed: p.knightsPlayed,
@@ -1422,6 +1654,7 @@ class CatanGame {
           shipsLeft: p.shipsLeft,
           settlementsLeft: p.settlementsLeft,
           citiesLeft: p.citiesLeft,
+          knightsLeft: p.knightsLeft,
           discoveredIslands: p.discoveredIslands.size,
           publicVP: this.getPublicVP(p.id),
           totalVP: isSelf || isFinished ? this.getTotalVP(p.id) : null

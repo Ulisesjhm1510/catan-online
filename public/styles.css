@@ -2168,3 +2168,593 @@ dialog.trade-modal {
     height: 66px;
   }
 }
+
+/* =====================================================
+   PASSIONATE HERO LOBBY SHOWCASE + CATÁN BLIND STYLES
+   ===================================================== */
+
+.ocean-compass {
+  animation: slow-spin 90s linear infinite;
+}
+
+@keyframes slow-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ocean-glow-orb {
+  position: absolute;
+  width: 540px;
+  height: 540px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.16) 0%, rgba(14, 165, 233, 0.08) 45%, transparent 72%);
+  filter: blur(28px);
+  pointer-events: none;
+}
+
+.hero-stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 960px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hero-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(252, 211, 77, 0.38);
+  color: #fde68a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-crest {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 30%, rgba(251, 191, 36, 0.25), rgba(15, 23, 42, 0.65));
+  border: 1.5px solid rgba(252, 211, 77, 0.5);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 24px rgba(245, 158, 11, 0.22);
+  flex-shrink: 0;
+}
+
+.hero-title {
+  font-size: clamp(2.1rem, 4.5vw, 3.1rem);
+  line-height: 1;
+  background: linear-gradient(180deg, #fffbeb 0%, #fcd34d 55%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.32));
+}
+
+.hero-tagline {
+  color: #cbd5e1;
+  font-size: 0.96rem;
+  margin-top: 4px;
+}
+
+.mode-cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mode-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 15px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, rgba(16, 33, 54, 0.85), rgba(10, 22, 38, 0.9));
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  font-family: var(--font-ui);
+}
+
+.mode-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(252, 211, 77, 0.45);
+}
+
+.mode-card.selected {
+  border-color: var(--gold-bright);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(18, 36, 58, 0.95));
+  box-shadow: 0 0 0 2px rgba(252, 211, 77, 0.28), 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.mode-card.mode-card-blind.selected {
+  border-color: #c084fc;
+  background: linear-gradient(135deg, rgba(126, 34, 206, 0.28), rgba(18, 28, 52, 0.96));
+  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.35), 0 10px 26px rgba(88, 28, 135, 0.4);
+}
+
+.mode-card-ico {
+  font-size: 1.75rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+
+.mode-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.mode-card-info strong {
+  font-size: 0.96rem;
+  color: var(--parchment);
+}
+
+.mode-card-info span {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.mode-card-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(252, 211, 77, 0.18);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  flex-shrink: 0;
+}
+
+.badge-blind {
+  background: linear-gradient(135deg, #a855f7, #7e22ce);
+  border-color: #e9d5ff;
+  color: #fff;
+}
+
+.hero-tutorials-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.tut-bar-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.hero-right {
+  max-width: 100%;
+}
+
+.panel-heading {
+  font-size: 1.25rem;
+  color: var(--parchment);
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.btn-hero-create {
+  font-size: 1.02rem;
+  padding: 14px 20px;
+}
+
+.hero-features-strip {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.waiting-card {
+  max-width: 540px;
+}
+
+.player-seat.empty-seat {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 820px) {
+  .hero-stage {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 6px 0;
+  }
+  .hero-title-row {
+    justify-content: center;
+    text-align: left;
+  }
+  .hero-kicker {
+    align-self: center;
+  }
+  .hero-tutorials-bar {
+    justify-content: center;
+  }
+}
+
+/* =====================================================
+   ACTION TILES, SINGLE DICE TOTAL & CITIES & KNIGHTS UI
+   ===================================================== */
+
+.btn-dice-total {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  padding: 0 4px 0 2px;
+  min-width: 24px;
+  text-align: center;
+}
+
+/* Tactile Board-Game Construction Action Tiles */
+.action-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  min-width: 72px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(33, 55, 82, 0.94), rgba(16, 30, 48, 0.98));
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+  white-space: nowrap;
+}
+
+.action-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--gold-bright);
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.28);
+}
+
+.action-tile:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.action-tile.tile-sea {
+  border-color: rgba(56, 189, 248, 0.42);
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.45), rgba(12, 42, 64, 0.95));
+}
+
+.action-tile.tile-knights {
+  border-color: rgba(251, 113, 133, 0.42);
+  background: linear-gradient(180deg, rgba(136, 19, 55, 0.45), rgba(32, 18, 38, 0.95));
+}
+
+.action-tile.active-mode {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.42), rgba(146, 64, 14, 0.6));
+  box-shadow: 0 0 0 2.5px rgba(253, 224, 71, 0.48), 0 6px 18px rgba(245, 158, 11, 0.4);
+  transform: translateY(-2px);
+}
+
+.tile-top {
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tile-cost {
+  font-size: 0.66rem;
+  letter-spacing: -0.5px;
+  opacity: 0.92;
+  line-height: 1;
+}
+
+/* Cities & Knights Top HUD Bar */
+.knights-hud-bar {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: rgba(11, 22, 38, 0.9);
+  border: 1px solid rgba(251, 113, 133, 0.38);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  max-width: 95%;
+}
+
+.barbarian-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #fecdd3;
+}
+
+.barbarian-pips {
+  display: flex;
+  gap: 3px;
+}
+
+.barb-pip {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(251, 113, 133, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.barb-pip.filled {
+  background: #f43f5e;
+  box-shadow: 0 0 6px #f43f5e;
+}
+
+.city-upgrades-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.city-upg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.city-upg-btn:not(:disabled):hover {
+  border-color: var(--gold-bright);
+  background: rgba(245, 158, 11, 0.24);
+}
+
+.city-upg-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.mode-card.mode-card-knights.selected {
+  border-color: #fb7185;
+  background: linear-gradient(135deg, rgba(190, 18, 60, 0.28), rgba(22, 24, 46, 0.95));
+  box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35), 0 10px 26px rgba(136, 19, 55, 0.4);
+}
+
+.badge-knights {
+  background: linear-gradient(135deg, #f43f5e, #9f1239);
+  border-color: #fecdd3;
+  color: #fff;
+}
+
+@media (max-width: 960px) {
+  .action-tile {
+    padding: 5px 8px;
+    min-width: 64px;
+    flex-shrink: 0;
+  }
+  .knights-hud-bar {
+    top: 38px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+}
+
+.btn-danger-ghost {
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.32);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #ffe4e6;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #e11d48, #be123c);
+  color: #fff;
+  border: 1px solid #fda4af;
+  box-shadow: 0 6px 18px rgba(190, 18, 60, 0.42);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+/* Crisp Inline SVG Icons & Mini Resource Cost Pips */
+.ico-svg {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+
+.ico-inline,
+.top-brand,
+.turn-banner,
+.award-label,
+.city-upg-btn,
+.mini-fan-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tile-top .ico-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.tile-cost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 15px;
+}
+
+.cost-svg-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.cost-svg-pip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cost-svg-pip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.dev-card-ico svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Dedicated Per-Mode Tutorial Header */
+.tut-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tut-mode-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(15, 36, 61, 0.9);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.tut-mode-ico svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Per-Player Building Style Picker */
+.style-picker-box {
+  background: rgba(7, 17, 30, 0.56);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.style-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.style-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 33, 55, 0.85);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.style-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.style-card.selected {
+  border-color: var(--gold-bright);
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.24), rgba(14, 33, 55, 0.95));
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.3), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.style-preview-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+
+.style-card-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--parchment);
+}
+
+.seat-style-mini {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .style-picker-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+

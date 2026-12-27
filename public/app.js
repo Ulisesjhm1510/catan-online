@@ -25,7 +25,8 @@
     },
     desert: { label: 'Desierto', icon: '🏜️', grad: 'url(#terr-desert)', badgeBg: '#b45309' },
     gold: { label: 'Oro', icon: '✨', grad: 'url(#terr-gold)', badgeBg: '#b45309' },
-    sea: { label: 'Mar', icon: '🌊', grad: 'url(#terr-sea)', badgeBg: '#0369a1' }
+    sea: { label: 'Mar', icon: '🌊', grad: 'url(#terr-sea)', badgeBg: '#0369a1' },
+    hidden: { label: 'Desconocido', icon: '❓', grad: 'url(#terr-hidden)', badgeBg: '#312e81' }
   };
 
   const DEV_META = {
@@ -41,8 +42,164 @@
     ship: { wood: 1, sheep: 1 },
     settlement: { wood: 1, brick: 1, sheep: 1, wheat: 1 },
     city: { wheat: 2, ore: 3 },
-    devCard: { sheep: 1, wheat: 1, ore: 1 }
+    devCard: { sheep: 1, wheat: 1, ore: 1 },
+    knight: { sheep: 1, ore: 1 },
+    activateKnight: { wheat: 1 }
   };
+
+  // Crisp inline SVG icons (zero emojis across UI & board)
+  const UI_ICONS = {
+    road: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 L9 5 H15 L19 19 Z" fill="#b45309" stroke="#fef3c7" stroke-width="1.4" stroke-linejoin="round"/><line x1="12" y1="7" x2="12" y2="10" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/><line x1="12" y1="13" x2="12" y2="17" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    ship: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 H21 L18 20 H6 Z" fill="#92400e" stroke="#fef3c7" stroke-width="1.3" stroke-linejoin="round"/><line x1="11" y1="16" x2="11" y2="4" stroke="#fef3c7" stroke-width="1.5"/><path d="M11 5 Q18 9 11 14 Z" fill="#38bdf8" stroke="#fef3c7" stroke-width="1.1"/><path d="M10 7 Q5 10 10 14 Z" fill="#bae6fd"/></svg>`,
+    settlement: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 21,11 18.5,11 18.5,20 5.5,20 5.5,11 3,11" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.4" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6" rx="1" fill="#451a03"/></svg>`,
+    city: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 V11 H9 V6 H11 V8 H13 V6 H15 V8 H17 V6 H19 V20 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.3" stroke-linejoin="round"/><rect x="11" y="14" width="4" height="6" rx="1.5" fill="#451a03"/><rect x="6" y="13" width="2.5" height="3" fill="#451a03"/></svg>`,
+    knight: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L19 6 V12 C19 16.5 16 19.5 12 21 C8 19.5 5 16.5 5 12 V6 Z" fill="#e11d48" stroke="#fecdd3" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 6 V18 M8 10 H16" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    sword: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4 L20 6 L10 16 L8 14 Z" fill="#fde047" stroke="#fef3c7" stroke-width="1.2"/><path d="M6 12 L12 18 M5 19 L9 15" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>`,
+    bolt: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13,2 5,13 11,13 10,22 19,10 13,10" fill="#fde047" stroke="#92400e" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+    card: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="#7c3aed" stroke="#e9d5ff" stroke-width="1.4"/><polygon points="12,7 14,11 18,12 14,13 12,17 10,13 6,12 10,11" fill="#fde68a"/></svg>`,
+    star: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 14.8,9 21,9.6 16.3,13.8 17.7,20 12,16.8 6.3,20 7.7,13.8 3,9.6 9.2,9" fill="#fde047" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+    crown: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L5 8 L10 12 L12 6 L14 12 L19 8 L21 18 Z" fill="#fbbf24" stroke="#78350f" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    barbarian: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 H21 L18 20 H6 Z" fill="#1e293b" stroke="#fda4af" stroke-width="1.3"/><line x1="12" y1="16" x2="12" y2="4" stroke="#fda4af" stroke-width="1.5"/><path d="M12 5 L19 10 L12 14 Z" fill="#be123c" stroke="#fecdd3" stroke-width="1.1"/></svg>`,
+    paper: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 H16 L19 7 V20 H6 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.3" stroke-linejoin="round"/><line x1="9" y1="10" x2="16" y2="10" stroke="#0c4a6e" stroke-width="1.5"/><line x1="9" y1="14" x2="15" y2="14" stroke="#0c4a6e" stroke-width="1.5"/></svg>`,
+    cloth: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.3"/><path d="M4 11 H20 M10 6 V18 M15 6 V18" stroke="#581c87" stroke-width="1.3"/></svg>`,
+    coin: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#92400e" stroke-width="1.4"/></svg>`,
+    island: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 Q12 11 21 18 Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.2"/><path d="M12 14 V7 M12 7 Q16 5 18 8 M12 7 Q8 5 6 8" stroke="#4ade80" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`,
+    blind: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#312e81" stroke="#c084fc" stroke-width="1.5"/><path d="M9.5 9.5 C9.5 7.5 14.5 7.5 14.5 9.8 C14.5 11.4 12 11.8 12 13.8" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.3" fill="#fde68a"/></svg>`,
+    trade: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H18 L14 5 M20 15 H6 L10 19" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    dice: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="#fffbeb" stroke="#78350f" stroke-width="1.5"/><circle cx="9" cy="9" r="1.5" fill="#0f172a"/><circle cx="15" cy="9" r="1.5" fill="#0f172a"/><circle cx="12" cy="12" r="1.5" fill="#dc2626"/><circle cx="9" cy="15" r="1.5" fill="#0f172a"/><circle cx="15" cy="15" r="1.5" fill="#0f172a"/></svg>`,
+    clock: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5 V12 L15 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    trophy: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 H17 V10 C17 13 14.8 15 12 15 C9.2 15 7 13 7 10 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.3"/><path d="M7 6 H4 C4 9 5.5 11 7 11 M17 6 H20 C20 9 18.5 11 17 11" fill="none" stroke="#fbbf24" stroke-width="1.5"/><path d="M12 15 V19 M8 19 H16" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/></svg>`
+  };
+
+  // 5 Distinct Per-Player Settlement & City SVG Architecture Styles
+  const BUILDING_STYLES = [
+    { id: 'classic', name: 'Medieval', desc: 'Cabaña de madera y castillo almenado' },
+    { id: 'nordic', name: 'Nórdico', desc: 'Casa vikinga y salón del Jarl' },
+    { id: 'oriental', name: 'Pagoda', desc: 'Santuario curvo y pagoda imperial' },
+    { id: 'desert', name: 'Oasis', desc: 'Cúpula de adobe y palacio del sultán' },
+    { id: 'fortress', name: 'Gótico', desc: 'Mansión aguja y catedral fortificada' }
+  ];
+
+  function getBuildingInnerSVG(styleId, type, color) {
+    const s = styleId || 'classic';
+    const hi = 'rgba(255,255,255,0.34)';
+    const dark = '#0f172a';
+    const win = '#fef08a';
+
+    if (type === 'settlement') {
+      if (s === 'nordic') {
+        return `
+          <polygon points="0,-13 11,4 8,10 -8,10 -11,4" fill="${color}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M -4,-13 L 3,-7 M 4,-13 L -3,-7" stroke="#fde68a" stroke-width="1.7" stroke-linecap="round"/>
+          <polygon points="0,-11 9,4 0,4" fill="${hi}"/>
+          <rect x="-2.5" y="3" width="5" height="7" rx="1" fill="${dark}"/>
+          <circle cx="0" cy="-2" r="2" fill="${win}" stroke="${dark}" stroke-width="0.9"/>
+        `;
+      }
+      if (s === 'oriental') {
+        return `
+          <rect x="-7.5" y="-1" width="15" height="10.5" rx="1" fill="${color}" stroke="${dark}" stroke-width="1.7"/>
+          <path d="M -12,0 Q 0,-4 12,0 L 7,-9 Q 0,-11 -7,-9 Z" fill="${color}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M -11,-1 Q 0,-5 11,-1" fill="none" stroke="#fde68a" stroke-width="1.3"/>
+          <rect x="-2.2" y="3" width="4.4" height="6.5" fill="${dark}"/>
+          <circle cx="0" cy="-5" r="1.4" fill="${win}"/>
+        `;
+      }
+      if (s === 'desert') {
+        return `
+          <rect x="-8.5" y="-1" width="17" height="10.5" rx="1.5" fill="${color}" stroke="${dark}" stroke-width="1.8"/>
+          <path d="M -6.5,-1 C -6.5,-11 6.5,-11 6.5,-1 Z" fill="${color}" stroke="${dark}" stroke-width="1.8"/>
+          <path d="M -4,-2 C -4,-8 0,-9 0,-2 Z" fill="${hi}"/>
+          <path d="M -2.5,9.5 V4.5 C -2.5,2 2.5,2 2.5,4.5 V9.5 Z" fill="${dark}"/>
+          <line x1="0" y1="-9" x2="0" y2="-12" stroke="#fde68a" stroke-width="1.4" stroke-linecap="round"/>
+        `;
+      }
+      if (s === 'fortress') {
+        return `
+          <polygon points="0,-13.5 9,-2 7.5,9.5 -7.5,9.5 -9,-2" fill="${color}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>
+          <polygon points="0,-13.5 5,-2 0,-2" fill="${hi}"/>
+          <path d="M -2,9.5 V3.5 L 0,1 L 2,3.5 V9.5 Z" fill="${dark}"/>
+          <circle cx="0" cy="-4.5" r="1.6" fill="${win}"/>
+        `;
+      }
+      // classic medieval
+      return `
+        <polygon points="0,-11.5 10.5,-2 8.5,9.5 -8.5,9.5 -10.5,-2" fill="${color}" stroke="${dark}" stroke-width="1.9" stroke-linejoin="round"/>
+        <rect x="4.5" y="-9.5" width="3" height="5" fill="${color}" stroke="${dark}" stroke-width="1.2"/>
+        <polygon points="0,-11.5 10,-2 0,-2" fill="${hi}"/>
+        <rect x="-2.4" y="3" width="4.8" height="6.5" rx="1" fill="${dark}"/>
+        <rect x="-6.2" y="1" width="2.4" height="2.4" fill="${win}"/>
+      `;
+    }
+
+    // CITY styles
+    if (s === 'nordic') {
+      return `
+        <polygon points="-13,10 -13,-1 -4,-10 5,-1 5,10" fill="${color}" stroke="${dark}" stroke-width="1.9" stroke-linejoin="round"/>
+        <polygon points="4,10 4,-6 9,-14 14,-6 14,10" fill="${color}" stroke="${dark}" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M -7,-11 L -1,-6 M -1,-11 L -7,-6" stroke="#fde68a" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="-4" cy="1" r="2.3" fill="#fde68a" stroke="${dark}" stroke-width="1"/>
+        <rect x="-6" y="5" width="4" height="5" fill="${dark}"/>
+        <rect x="7.5" y="-4" width="3" height="4" fill="${win}"/>
+      `;
+    }
+    if (s === 'oriental') {
+      return `
+        <rect x="-10" y="1" width="20" height="9" fill="${color}" stroke="${dark}" stroke-width="1.8"/>
+        <path d="M -14,2 Q 0,-2 14,2 L 9,-4 H-9 Z" fill="${color}" stroke="${dark}" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M -11,-4 Q 0,-7 11,-4 L 6,-10 H-6 Z" fill="${color}" stroke="${dark}" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M -7,-10 Q 0,-13 7,-10 L 0,-15.5 Z" fill="${color}" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="0" y1="-15.5" x2="0" y2="-18.5" stroke="#fde68a" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="-2.5" y="4" width="5" height="6" fill="${dark}"/>
+        <rect x="-7" y="4" width="2.4" height="2.6" fill="${win}"/>
+        <rect x="4.6" y="4" width="2.4" height="2.6" fill="${win}"/>
+      `;
+    }
+    if (s === 'desert') {
+      return `
+        <rect x="-12" y="-1" width="24" height="11" rx="1.5" fill="${color}" stroke="${dark}" stroke-width="1.8"/>
+        <rect x="-12" y="-11" width="4.5" height="10" fill="${color}" stroke="${dark}" stroke-width="1.6"/>
+        <rect x="7.5" y="-11" width="4.5" height="10" fill="${color}" stroke="${dark}" stroke-width="1.6"/>
+        <path d="M -7,-1 C -7,-14 7,-14 7,-1 Z" fill="${color}" stroke="${dark}" stroke-width="1.9"/>
+        <path d="M -4,-2 C -4,-10 0,-11 0,-2 Z" fill="${hi}"/>
+        <circle cx="0" cy="-13.5" r="1.6" fill="#fde68a"/>
+        <path d="M -3,10 V4 C -3,1 3,1 3,4 V10 Z" fill="${dark}"/>
+        <circle cx="-9.8" cy="-12.5" r="1.6" fill="#fde68a"/>
+        <circle cx="9.8" cy="-12.5" r="1.6" fill="#fde68a"/>
+      `;
+    }
+    if (s === 'fortress') {
+      return `
+        <polygon points="-12,10 -12,-4 -8.5,-15 -5,-4 -5,10" fill="${color}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>
+        <polygon points="5,10 5,-4 8.5,-15 12,-4 12,10" fill="${color}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="-5.5" y="-5" width="11" height="15" fill="${color}" stroke="${dark}" stroke-width="1.8"/>
+        <circle cx="0" cy="-1" r="2.6" fill="${win}" stroke="${dark}" stroke-width="1"/>
+        <path d="M -2.6,10 V5 L 0,2.5 L 2.6,5 V10 Z" fill="${dark}"/>
+      `;
+    }
+    // classic medieval castle
+    return `
+      <polygon points="-12.5,10 -12.5,-3 -4.5,-3 -4.5,-13.5 -2,-13.5 -2,-11 1,-11 1,-13.5 4.5,-13.5 4.5,-11 6.5,-11 6.5,-6 12.5,-6 12.5,10" fill="${color}" stroke="${dark}" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="-4.5" y="-11" width="5" height="20" fill="${hi}"/>
+      <path d="M -2,10 V4 C -2,1.5 3,1.5 3,4 V10 Z" fill="${dark}"/>
+      <rect x="-9.5" y="0" width="2.8" height="3.2" fill="${win}"/>
+      <rect x="6.5" y="-2" width="2.8" height="3.2" fill="${win}"/>
+    `;
+  }
+
+  function renderBuildingPreviewSVG(styleId, type, color = '#ef4444', size = 28) {
+    return `<svg viewBox="-17 -20 34 34" width="${size}" height="${size}" aria-hidden="true">${getBuildingInnerSVG(styleId, type, color)}</svg>`;
+  }
+
+  function miniCostIcons(costMap) {
+    let html = '';
+    for (const [r, n] of Object.entries(costMap)) {
+      for (let i = 0; i < n; i++) {
+        html += `<span class="cost-svg-pip" title="${RES_META[r].label}">${RES_META[r].svg}</span>`;
+      }
+    }
+    return html;
+  }
 
   const TUTORIALS = {
     classic: [
@@ -70,7 +227,7 @@
     seafarers: [
       {
         title: '1. El Archipiélago de Navegantes ⛵',
-        body: 'Todos comienzan en la Isla Principal, pero alrededor del mar hay islas exteriores ricas en recursos y oro. ¡Deberás construir flotas para cruzar el océano!'
+        body: 'Todos comienzan en la Gran Isla Principal al oeste, pero cruzando el canal de mar hay 5 islas exteriores ricas en recursos y oro. ¡Deberás construir flotas para cruzar el océano!'
       },
       {
         title: '2. Barcos y Rutas Marítimas 🌊',
@@ -78,15 +235,55 @@
       },
       {
         title: '3. Los Ríos de Oro ✨',
-        body: 'Las islas exteriores esconden hexágonos dorados de Río de Oro. Cuando sale su número, ¡puedes elegir libremente el recurso que quieras (2 si tienes ciudad)!'
+        body: 'Las islas exteriores esconden 3 hexágonos dorados de Río de Oro. Cuando sale su número, ¡puedes elegir libremente el recurso que quieras (2 si tienes ciudad)!'
       },
       {
         title: '4. El Pirata y el Ladrón ☠️',
         body: 'Al sacar 7 o jugar un Caballero, tú decides: toca una casilla de tierra para mover al Ladrón, o toca una casilla de mar para mover al Pirata, bloquear barcos nuevos ahí y robar a un capitán rival.'
       },
       {
-        title: '5. Bono de Descubrimiento (+1 PV) 🏆',
-        body: 'La primera vez que fundes un poblado en cada isla exterior recibes +1 PV de Descubrimiento automáticamente. La meta estándar de Navegantes es de 12 PV.'
+        title: '5. Bono de Descubrimiento (+2 PV) 🏆',
+        body: 'La primera vez que fundes un poblado en cada isla exterior recibes +2 PV de Descubrimiento automáticamente. La meta estándar de Navegantes es de 12 PV.'
+      }
+    ],
+    knights: [
+      {
+        title: '1. Tu Ciudad Inicial y Mercancías 🏰',
+        body: 'En Ciudades y Caballeros, tu 2.ª casa inicial ya nace como Ciudad (2 PV). Tus Ciudades producen 1 Recurso + 1 Mercancía especial: Bosque → Papel (📜 Ciencia), Pasto → Tela (🧶 Comercio) y Montaña → Moneda (🪙 Política).'
+      },
+      {
+        title: '2. Mejoras de Ciudad y Metrópolis 👑',
+        body: 'Gasta tus Mercancías en la barra superior para subir Ciencia, Comercio y Política del Nivel 1 al 5. El primero en llegar al Nivel 4 funda una Metrópoli (+2 PV).'
+      },
+      {
+        title: '3. Recluta y Activa Caballeros 🛡️',
+        body: 'Recluta un Caballero (1 Oveja + 1 Piedra) en cualquier vértice conectado a tu camino, y actívalo con 1 Trigo (⚡) para que defienda Catán.'
+      },
+      {
+        title: '4. ¡Invasión de los Bárbaros! 🏴‍☠️',
+        body: 'Con cada tirada de dados, el Barco Bárbaro avanza hacia Catán (barra 0→7). Al llegar a 7: si los Caballeros activos ≥ Ciudades totales, ¡gana +1 PV el mayor Defensor! Si no, quien menos defendió pierde 1 Ciudad.'
+      },
+      {
+        title: '5. Conquista los 13 PV 🏆',
+        body: 'Combina Ciudades, Metrópolis (+2 PV), Defensor de Catán (+1 PV) y Camino Más Largo (+2 PV) para alcanzar la meta oficial de 13 PV.'
+      }
+    ],
+    blind: [
+      {
+        title: '1. Niebla Total al Inicio 🎭',
+        body: 'En Catán Blind, todos los terrenos y números permanecen completamente ocultos bajo la niebla durante la fase de colocación inicial. ¡Ni siquiera los bots pueden ver qué hay debajo!'
+      },
+      {
+        title: '2. Coloca tus Casas a Ciegas 🏠',
+        body: 'Elige tus 2 poblados y 2 caminos iniciales basándote en la posición geométrica (centro para 3 hexágonos, o costa para asegurar puertos visibles 2:1 / 3:1).'
+      },
+      {
+        title: '3. ¡El Gran Descubrimiento! ✨',
+        body: 'En el instante en que el último jugador coloca su último camino inicial, toda la niebla se disipa a la vez: se revelan los 19 terrenos, todos los números, el Desierto y recibes los recursos de tu segundo poblado.'
+      },
+      {
+        title: '4. Adapta tu Estrategia 🤝',
+        body: 'A partir del revelado se juega con las reglas clásicas de Catán: usa el comercio con la mesa, los puertos y las cartas de desarrollo para remontar si la suerte te jugó una mala pasada. ¡Meta: 10 PV!'
       }
     ]
   };
@@ -94,9 +291,11 @@
   let ws = null;
   let state = { room: null, youId: null, game: null, timers: null };
   let serverClockOffset = 0;
-  let buildMode = null; // null | 'road' | 'ship' | 'settlement' | 'city'
+  let buildMode = null;
   let toastTimer = null;
   let victoryShownForTurn = null;
+  let selectedHeroMode = 'classic';
+  let wasBlindUnrevealed = false;
 
   // Animation & Tutorial state
   let lastAnimatedRollId = 0;
@@ -187,10 +386,57 @@
     $('lobby-error').classList.add('hidden');
   }
 
-  // --- Interactive Tutorials ---
+  // --- Dedicated Per-Mode Tutorials (Strictly Separated by Mode) ---
+
+  const TUTORIAL_META = {
+    classic: {
+      title: 'Tutorial · Catán Clásico',
+      badge: '19 hexágonos · Meta 10 PV',
+      icon: UI_ICONS.island,
+      costs: [
+        { icon: UI_ICONS.road, name: 'Camino (0 PV)', cost: BUILD_COSTS.road },
+        { icon: UI_ICONS.settlement, name: 'Poblado (1 PV)', cost: BUILD_COSTS.settlement },
+        { icon: UI_ICONS.city, name: 'Ciudad (2 PV)', cost: BUILD_COSTS.city },
+        { icon: UI_ICONS.card, name: 'Carta Desarrollo', cost: BUILD_COSTS.devCard }
+      ]
+    },
+    seafarers: {
+      title: 'Tutorial · Navegantes (Seafarers)',
+      badge: 'Archipiélago 37 hex · Meta 12 PV',
+      icon: UI_ICONS.ship,
+      costs: [
+        { icon: UI_ICONS.ship, name: 'Barco (Mar)', cost: BUILD_COSTS.ship },
+        { icon: UI_ICONS.road, name: 'Camino (Tierra)', cost: BUILD_COSTS.road },
+        { icon: UI_ICONS.settlement, name: 'Poblado (+2 PV isla)', cost: BUILD_COSTS.settlement },
+        { icon: UI_ICONS.city, name: 'Ciudad (x2 Oro)', cost: BUILD_COSTS.city }
+      ]
+    },
+    knights: {
+      title: 'Tutorial · Ciudades y Caballeros',
+      badge: 'Mercancías y Bárbaros · Meta 13 PV',
+      icon: UI_ICONS.knight,
+      costs: [
+        { icon: UI_ICONS.knight, name: 'Reclutar Caballero', cost: BUILD_COSTS.knight },
+        { icon: UI_ICONS.bolt, name: 'Activar Caballero', cost: BUILD_COSTS.activateKnight },
+        { icon: UI_ICONS.city, name: 'Ciudad (Mercancías)', cost: BUILD_COSTS.city },
+        { icon: UI_ICONS.crown, name: 'Metrópoli (+2 PV)', text: 'Mejora Nivel 4' }
+      ]
+    },
+    blind: {
+      title: 'Tutorial · Catán Blind',
+      badge: 'Mapa Oculto bajo Niebla · Meta 10 PV',
+      icon: UI_ICONS.blind,
+      costs: [
+        { icon: UI_ICONS.road, name: 'Camino (0 PV)', cost: BUILD_COSTS.road },
+        { icon: UI_ICONS.settlement, name: 'Poblado (1 PV)', cost: BUILD_COSTS.settlement },
+        { icon: UI_ICONS.city, name: 'Ciudad (2 PV)', cost: BUILD_COSTS.city },
+        { icon: UI_ICONS.card, name: 'Carta Desarrollo', cost: BUILD_COSTS.devCard }
+      ]
+    }
+  };
 
   function openTutorial(mode = 'classic') {
-    activeTutMode = mode === 'seafarers' ? 'seafarers' : 'classic';
+    activeTutMode = ['seafarers', 'knights', 'blind'].includes(mode) ? mode : 'classic';
     activeTutStep = 0;
     renderTutorial();
     $('rules-dialog').showModal();
@@ -199,11 +445,14 @@
   function renderTutorial() {
     const steps = TUTORIALS[activeTutMode];
     const step = steps[activeTutStep];
-    $('tut-tab-classic').classList.toggle('active', activeTutMode === 'classic');
-    $('tut-tab-seafarers').classList.toggle('active', activeTutMode === 'seafarers');
+    const meta = TUTORIAL_META[activeTutMode] || TUTORIAL_META.classic;
+
+    $('rules-dialog-title').textContent = meta.title;
+    $('rules-mode-badge').textContent = meta.badge;
+    $('rules-mode-ico').innerHTML = meta.icon;
 
     $('tutorial-card').innerHTML = `
-      <div class="tutorial-step-head">${step.title}</div>
+      <div class="tutorial-step-head">${step.title.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim()}</div>
       <p class="tutorial-step-body">${step.body}</p>
     `;
 
@@ -211,19 +460,91 @@
       .map((_, i) => `<span class="tut-dot ${i === activeTutStep ? 'active' : ''}"></span>`)
       .join('');
 
+    $('tutorial-costs-grid').innerHTML = meta.costs
+      .map((c) => `
+        <div class="cost-item">
+          <strong class="ico-inline">${c.icon} ${c.name}</strong>
+          <span class="cost-svg-row">${c.cost ? miniCostIcons(c.cost) : c.text}</span>
+        </div>
+      `)
+      .join('');
+
     $('btn-tut-prev').disabled = activeTutStep === 0;
     $('btn-tut-next').disabled = activeTutStep === steps.length - 1;
   }
 
-  $('tut-tab-classic').addEventListener('click', () => { activeTutMode = 'classic'; activeTutStep = 0; renderTutorial(); });
-  $('tut-tab-seafarers').addEventListener('click', () => { activeTutMode = 'seafarers'; activeTutStep = 0; renderTutorial(); });
   $('btn-tut-prev').addEventListener('click', () => { if (activeTutStep > 0) { activeTutStep--; renderTutorial(); } });
   $('btn-tut-next').addEventListener('click', () => { if (activeTutStep < TUTORIALS[activeTutMode].length - 1) { activeTutStep++; renderTutorial(); } });
 
   $('btn-lobby-tut-classic').addEventListener('click', () => openTutorial('classic'));
   $('btn-lobby-tut-seafarers').addEventListener('click', () => openTutorial('seafarers'));
+  $('btn-lobby-tut-knights').addEventListener('click', () => openTutorial('knights'));
+  $('btn-lobby-tut-blind').addEventListener('click', () => openTutorial('blind'));
   $('btn-settings-tutorial').addEventListener('click', () => openTutorial(state.room?.settings?.mode || 'classic'));
   $('btn-open-rules').addEventListener('click', () => openTutorial(state.game?.mode || 'classic'));
+
+  // Populate crisp SVG icons & mini resource SVG costs on all Action Tiles once
+  (function initActionTileSVGs() {
+    const heads = [
+      ['tile-head-road', UI_ICONS.road, 'Camino'],
+      ['tile-head-ship', UI_ICONS.ship, 'Barco'],
+      ['tile-head-settlement', UI_ICONS.settlement, 'Poblado'],
+      ['tile-head-city', UI_ICONS.city, 'Ciudad'],
+      ['tile-head-knight', UI_ICONS.knight, 'Caballero'],
+      ['tile-head-activate', UI_ICONS.bolt, 'Activar']
+    ];
+    for (const [id, ico, label] of heads) {
+      const el = $(id);
+      if (el) el.innerHTML = `${ico}<strong>${label}</strong>`;
+    }
+    const devHead = $('tile-head-dev');
+    if (devHead) devHead.innerHTML = `${UI_ICONS.card}<strong>Carta (<span id="dev-deck-count">25</span>)</strong>`;
+
+    const costs = [
+      ['tile-cost-road', BUILD_COSTS.road],
+      ['tile-cost-ship', BUILD_COSTS.ship],
+      ['tile-cost-settlement', BUILD_COSTS.settlement],
+      ['tile-cost-city', BUILD_COSTS.city],
+      ['tile-cost-knight', BUILD_COSTS.knight],
+      ['tile-cost-activate', BUILD_COSTS.activateKnight],
+      ['tile-cost-dev', BUILD_COSTS.devCard]
+    ];
+    for (const [id, costMap] of costs) {
+      const el = $(id);
+      if (el) el.innerHTML = miniCostIcons(costMap);
+    }
+  })();
+
+  // --- Per-Player Building Style Picker (Lobby & Live Mid-Game) ---
+
+  function renderStylePicker(container, activeStyle, playerColor) {
+    if (!container) return;
+    container.innerHTML = '';
+    for (const st of BUILDING_STYLES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `style-card ${activeStyle === st.id ? 'selected' : ''}`;
+      btn.title = st.desc;
+      btn.innerHTML = `
+        <div class="style-preview-pair">
+          ${renderBuildingPreviewSVG(st.id, 'settlement', playerColor, 26)}
+          ${renderBuildingPreviewSVG(st.id, 'city', playerColor, 28)}
+        </div>
+        <strong class="style-card-name">${st.name}</strong>
+      `;
+      btn.addEventListener('click', () => {
+        localStorage.setItem('catan_style', st.id);
+        send({ type: 'set_style', style: st.id });
+      });
+      container.appendChild(btn);
+    }
+  }
+
+  $('btn-open-style').addEventListener('click', () => {
+    const me = state.game && state.game.players.find((p) => p.id === state.youId);
+    if (me) renderStylePicker($('game-style-picker'), me.style || 'classic', me.color.hex);
+    $('style-dialog').showModal();
+  });
 
   // --- WebSocket Connection ---
 
@@ -317,7 +638,7 @@
       const remSec = Math.max(0, Math.ceil((t.turnDeadline - now) / 1000));
       const m = Math.floor(remSec / 60);
       const s = String(remSec % 60).padStart(2, '0');
-      turnPill.textContent = `⏱️ ${m}:${s}`;
+      turnPill.innerHTML = `${UI_ICONS.clock} ${m}:${s}`;
       turnPill.classList.remove('hidden', 'warn', 'danger');
       if (remSec <= 10) turnPill.classList.add('danger');
       else if (remSec <= 25) turnPill.classList.add('warn');
@@ -338,20 +659,41 @@
 
   setInterval(updateTimersUI, 250);
 
-  // --- Lobby Events & Live Room Settings ---
+  // --- Hero Mode Selector & Lobby Events ---
+
+  const HERO_MODE_LABELS = {
+    classic: 'Crear Partida · Clásico',
+    seafarers: 'Crear Partida · Navegantes',
+    knights: 'Crear Partida · Caballeros',
+    blind: 'Crear Partida · Catán Blind'
+  };
+
+  document.querySelectorAll('[data-hero-mode]').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedHeroMode = card.getAttribute('data-hero-mode') || 'classic';
+      document.querySelectorAll('[data-hero-mode]').forEach((c) => {
+        const active = c === card;
+        c.classList.toggle('selected', active);
+        c.setAttribute('aria-checked', String(active));
+      });
+      $('btn-create-room').textContent = HERO_MODE_LABELS[selectedHeroMode] || HERO_MODE_LABELS.classic;
+    });
+  });
 
   $('btn-create-room').addEventListener('click', () => {
     clearLobbyError();
     const name = $('player-name').value.trim() || 'Jugador 1';
-    connectWS(() => send({ type: 'create_room', name }));
+    const style = localStorage.getItem('catan_style') || 'classic';
+    connectWS(() => send({ type: 'create_room', name, mode: selectedHeroMode, style }));
   });
 
   $('btn-join-room').addEventListener('click', () => {
     clearLobbyError();
     const name = $('player-name').value.trim() || 'Jugador';
+    const style = localStorage.getItem('catan_style') || 'classic';
     const code = $('room-code-input').value.trim().toUpperCase();
     if (code.length < 4) return showLobbyError('Ingresa el código de 4 letras de la sala.');
-    connectWS(() => send({ type: 'join_room', code, name }));
+    connectWS(() => send({ type: 'join_room', code, name, style }));
   });
 
   function pushSettingsChange(partial) {
@@ -370,6 +712,46 @@
     $('victory-dialog').close();
     send({ type: 'restart_game' });
   });
+
+  function leaveCurrentRoom() {
+    send({ type: 'leave_room' });
+    sessionStorage.removeItem('catan_room');
+    sessionStorage.removeItem('catan_token');
+    const url = new URL(location.href);
+    url.searchParams.delete('room');
+    history.replaceState(null, '', url.pathname + url.search);
+
+    state.room = null;
+    state.youId = null;
+    state.game = null;
+    state.timers = null;
+    buildMode = null;
+    lastAnimatedRollId = 0;
+    lastSeenChatCount = 0;
+    victoryShownForTurn = -1;
+    wasBlindUnrevealed = false;
+
+    for (const dlg of document.querySelectorAll('dialog[open]')) {
+      dlg.close();
+    }
+    closeDrawer();
+    $('game-view').classList.add('hidden');
+    $('waiting-panel').classList.add('hidden');
+    $('lobby-view').classList.remove('hidden');
+    $('entry-panel').classList.remove('hidden');
+    showToast('Saliste de la partida.');
+  }
+
+  $('btn-leave-lobby').addEventListener('click', leaveCurrentRoom);
+  $('btn-victory-leave').addEventListener('click', leaveCurrentRoom);
+  $('btn-leave-game').addEventListener('click', () => {
+    if (state.game && state.game.phase !== 'finished') {
+      $('leave-dialog').showModal();
+    } else {
+      leaveCurrentRoom();
+    }
+  });
+  $('btn-confirm-leave').addEventListener('click', leaveCurrentRoom);
 
   function copyInviteLink() {
     if (!state.room) return;
@@ -453,6 +835,11 @@
         if (target) {
           renderDieFace(d1El, target.d1);
           renderDieFace(d2El, target.d2);
+          const totalEl = $('btn-dice-total');
+          if (totalEl) {
+            totalEl.textContent = target.total ?? (target.d1 + target.d2);
+            totalEl.classList.remove('hidden');
+          }
         }
         btn.classList.remove('is-rolling');
       }
@@ -483,6 +870,16 @@
 
   $('btn-build-city').addEventListener('click', () => {
     buildMode = buildMode === 'city' ? null : 'city';
+    renderGame();
+  });
+
+  $('btn-recruit-knight').addEventListener('click', () => {
+    buildMode = buildMode === 'recruit_knight' ? null : 'recruit_knight';
+    renderGame();
+  });
+
+  $('btn-activate-knight').addEventListener('click', () => {
+    buildMode = buildMode === 'activate_knight' ? null : 'activate_knight';
     renderGame();
   });
 
@@ -825,12 +1222,6 @@
   // --- One-Shot Roll & Resource Gain Animations (Never Replayed on Re-Render) ---
 
   function triggerRollAnimations(prod) {
-    const diceEl = $('dice-display');
-    diceEl.classList.remove('dice-rolling');
-    void diceEl.offsetWidth;
-    diceEl.classList.add('dice-rolling');
-    setTimeout(() => diceEl.classList.remove('dice-rolling'), 650);
-
     animateDiceButton(prod.dice.d1, prod.dice.d2);
 
     const events = prod.events || [];
@@ -845,7 +1236,7 @@
     const fxSvg = $('catan-fx-overlay');
     const g = state.game;
     if (fxSvg && g) {
-      fxSvg.setAttribute('viewBox', g.isSeafarers ? '-345 -320 690 640' : '-325 -300 650 600');
+      fxSvg.setAttribute('viewBox', g.isSeafarers ? '-395 -255 790 510' : '-325 -300 650 600');
       fxSvg.innerHTML = '';
 
       for (const hid of (prod.hexIds || [])) {
@@ -1026,16 +1417,24 @@
       $(id).disabled = !amHost;
     }
 
+    const meLobby = state.room.players.find((p) => p.id === state.youId);
+    if (meLobby) {
+      renderStylePicker($('lobby-style-picker'), meLobby.style || 'classic', meLobby.color.hex);
+    }
+
     const list = $('lobby-player-list');
     list.innerHTML = '';
 
     for (const p of state.room.players) {
+      const styleObj = BUILDING_STYLES.find((st) => st.id === p.style) || BUILDING_STYLES[0];
       const li = document.createElement('li');
       li.className = 'player-seat';
       li.innerHTML = `
         <div class="seat-left">
           <span class="color-dot" style="background:${p.color.hex}"></span>
+          <span class="seat-style-mini" title="Estilo ${styleObj.name}">${renderBuildingPreviewSVG(styleObj.id, 'settlement', p.color.hex, 20)}</span>
           <strong>${escapeHtml(p.name)}</strong>
+          <span class="badge">${styleObj.name}</span>
           ${p.isHost ? '<span class="badge badge-host">Anfitrión</span>' : ''}
           ${p.isBot ? '<span class="badge">Bot IA</span>' : ''}
           ${p.id === state.youId ? '<span class="badge">Tú</span>' : ''}
@@ -1049,6 +1448,13 @@
         rm.addEventListener('click', () => send({ type: 'remove_bot', botId: p.id }));
         li.appendChild(rm);
       }
+      list.appendChild(li);
+    }
+
+    for (let empty = state.room.players.length; empty < 4; empty++) {
+      const li = document.createElement('li');
+      li.className = 'player-seat empty-seat';
+      li.innerHTML = `<div class="seat-left"><span>Asiento ${empty + 1} · Esperando colono...</span></div>`;
       list.appendChild(li);
     }
 
@@ -1074,36 +1480,101 @@
       buildMode = null;
     }
 
+    // Refresh live style dialog if open
+    const styleDlg = $('style-dialog');
+    if (styleDlg && styleDlg.open && me) {
+      renderStylePicker($('game-style-picker'), me.style || 'classic', me.color.hex);
+    }
+
+    // Detect Catán Blind grand reveal transition (unrevealed -> revealed)
+    if (g.isBlind && !g.boardRevealed) {
+      wasBlindUnrevealed = true;
+    } else if (g.isBlind && g.boardRevealed && wasBlindUnrevealed) {
+      wasBlindUnrevealed = false;
+      showToast('¡La niebla se disipa! Mapa y números revelados.');
+      const fxSvg = $('catan-fx-overlay');
+      if (fxSvg) {
+        fxSvg.setAttribute('viewBox', '-325 -300 650 600');
+        fxSvg.innerHTML = '';
+        for (const hex of g.hexes) {
+          const pts = hex.vertices.map((vid) => `${g.vertices[vid].x},${g.vertices[vid].y}`).join(' ');
+          fxSvg.appendChild(svgEl('polygon', { points: pts, class: 'fx-hex-halo' }));
+        }
+        setTimeout(() => { fxSvg.innerHTML = ''; }, 2200);
+      }
+    }
+
     if (g.lastProduction && g.lastProduction.rollId > lastAnimatedRollId) {
       lastAnimatedRollId = g.lastProduction.rollId;
       triggerRollAnimations(g.lastProduction);
     }
 
-    $('hud-brand').textContent = g.isSeafarers ? '⛵ Navegantes' : '⬡ Catán';
+    $('hud-brand').innerHTML = g.isSeafarers
+      ? `${UI_ICONS.ship} Navegantes`
+      : (g.isKnights ? `${UI_ICONS.knight} Caballeros` : (g.isBlind ? `${UI_ICONS.blind} Catán Blind` : `${UI_ICONS.island} Catán`));
     $('hud-room-code').textContent = state.room.code;
-    $('hud-turn-banner').textContent = isMyTurn ? '⭐ ¡Tu turno!' : `Turno: ${current.name}`;
+    $('hud-turn-banner').innerHTML = isMyTurn ? `${UI_ICONS.star} ¡Tu turno!` : `Turno: ${escapeHtml(current.name)}`;
     $('scoreboard-title').textContent = `Colonos · Meta ${g.victoryTarget} PV`;
-    $('award-road-label').textContent = g.isSeafarers ? '⛵ Ruta Más Larga' : '🛣️ Camino Más Largo';
+    $('award-road-label').innerHTML = g.isSeafarers ? `${UI_ICONS.ship} Ruta Más Larga` : `${UI_ICONS.road} Camino Más Largo`;
     $('phase-prompt').textContent = getPhasePrompt(g, isMyTurn, current);
 
-    // Toggle Seafarers Ship button
+    // Toggle expansion-specific controls
     $('btn-build-ship').classList.toggle('hidden', !g.isSeafarers);
+    $('btn-recruit-knight').classList.toggle('hidden', !g.isKnights);
+    $('btn-activate-knight').classList.toggle('hidden', !g.isKnights);
+    $('knights-hud-bar').classList.toggle('hidden', !g.isKnights);
 
-    // Dice button wiggle when it's YOUR turn to roll
+    if (g.isKnights) {
+      const pipsWrap = $('barbarian-pips');
+      pipsWrap.innerHTML = '';
+      for (let i = 1; i <= 7; i++) {
+        const pip = document.createElement('span');
+        pip.className = `barb-pip ${i <= g.barbarianPos ? 'filled' : ''} ${i === 7 ? 'danger' : ''}`;
+        pipsWrap.appendChild(pip);
+      }
+
+      const upgBar = $('city-upgrades-bar');
+      upgBar.innerHTML = '';
+      const hasMyCity = g.vertices.some((v) => v.building && v.building.playerId === state.youId && v.building.type === 'city');
+      const tracks = [
+        { key: 'paper', icon: UI_ICONS.paper, label: 'Ciencia' },
+        { key: 'cloth', icon: UI_ICONS.cloth, label: 'Comercio' },
+        { key: 'coin', icon: UI_ICONS.coin, label: 'Política' }
+      ];
+      for (const tr of tracks) {
+        const lvl = (me.improvements && me.improvements[tr.key]) || 0;
+        const have = (me.commodities && me.commodities[tr.key]) || 0;
+        const nextCost = lvl + 1;
+        const isMetroOwner = g.metropolisOwners && g.metropolisOwners[tr.key] === state.youId;
+        const canUpgrade = isMyTurn && g.phase === 'main' && hasMyCity && lvl < 5 && have >= nextCost;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `city-upg-btn ${isMetroOwner ? 'metro-owner' : ''}`;
+        btn.disabled = !canUpgrade;
+        btn.title = lvl >= 5
+          ? `${tr.label} al nivel máximo (5)`
+          : `${tr.label} Nv.${lvl} · Tienes ${have} (necesitas ${nextCost} para Nv.${nextCost})`;
+        btn.innerHTML = `${tr.icon} ${tr.label} <strong>Nv.${lvl}</strong> <span class="upg-have">(${have})</span>${isMetroOwner ? UI_ICONS.crown : ''}`;
+        btn.addEventListener('click', () => sendAction('upgrade_city_track', { commodity: tr.key }));
+        upgBar.appendChild(btn);
+      }
+    }
+
+    // Single Unified Dice Button (wiggles when it's YOUR turn to roll)
     const isMyRoll = isMyTurn && g.phase === 'roll';
     $('btn-roll-dice').classList.toggle('dice-my-turn', isMyRoll);
 
+    const btnTotalEl = $('btn-dice-total');
     if (g.lastDice) {
-      $('dice-display').classList.remove('hidden');
-      renderDieFace($('die-1'), g.lastDice.d1);
-      renderDieFace($('die-2'), g.lastDice.d2);
-      $('die-total').textContent = g.lastDice.total;
       if (!diceBtnRollInterval) {
         renderDieFace($('btn-die-1'), g.lastDice.d1);
         renderDieFace($('btn-die-2'), g.lastDice.d2);
+        btnTotalEl.textContent = g.lastDice.total;
+        btnTotalEl.classList.remove('hidden');
       }
     } else {
-      $('dice-display').classList.add('hidden');
+      btnTotalEl.classList.add('hidden');
       if (!diceBtnRollInterval) {
         renderDieFace($('btn-die-1'), 5);
         renderDieFace($('btn-die-2'), 2);
@@ -1134,8 +1605,9 @@
         <div class="player-decks-row">
           <span class="mini-fan-group" title="Cartas de recurso">${renderMiniFan(p.resourceCount, 'res-back')}</span>
           <span class="mini-fan-group" title="Cartas de desarrollo">${renderMiniFan(p.devCardCount, 'dev-back')}</span>
-          <span class="mini-fan-group" title="Caballeros">⚔️ <strong>${p.knightsPlayed}</strong></span>
-          ${g.isSeafarers && p.discoveredIslands > 0 ? `<span class="mini-fan-group" title="Islas descubiertas">🏝️<strong>+${p.discoveredIslands}</strong></span>` : ''}
+          <span class="mini-fan-group" title="Caballeros">${UI_ICONS.sword} <strong>${p.knightsPlayed}</strong></span>
+          ${g.isSeafarers && p.discoveredIslands > 0 ? `<span class="mini-fan-group" title="Islas descubiertas">${UI_ICONS.island}<strong>+${p.discoveredIslands}</strong></span>` : ''}
+          ${g.isKnights && p.defenderVP > 0 ? `<span class="mini-fan-group" title="Defensor de Catán">${UI_ICONS.knight}<strong>+${p.defenderVP}</strong></span>` : ''}
         </div>
       `;
       sb.appendChild(card);
@@ -1165,6 +1637,8 @@
     $('btn-build-ship').disabled = !(isMyTurn && g.isSeafarers && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.ship) && g.validActions.ships.length > 0);
     $('btn-build-settlement').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.settlement) && g.validActions.settlements.length > 0);
     $('btn-build-city').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.city) && g.validActions.cities.length > 0);
+    $('btn-recruit-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.knight) && (g.validActions.knightSpots || []).length > 0);
+    $('btn-activate-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.activateKnight) && (g.validActions.activateKnights || []).length > 0);
     $('btn-buy-dev').disabled = !(isMyTurn && g.phase === 'main' && g.devDeckCount > 0 && hasRes(me.resources, BUILD_COSTS.devCard));
     $('btn-open-trade').disabled = !(isMyTurn && g.phase === 'main');
     $('btn-end-turn').disabled = !(isMyTurn && g.phase === 'main');
@@ -1173,6 +1647,8 @@
     $('btn-build-ship').classList.toggle('active-mode', buildMode === 'ship');
     $('btn-build-settlement').classList.toggle('active-mode', buildMode === 'settlement');
     $('btn-build-city').classList.toggle('active-mode', buildMode === 'city');
+    $('btn-recruit-knight').classList.toggle('active-mode', buildMode === 'recruit_knight');
+    $('btn-activate-knight').classList.toggle('active-mode', buildMode === 'activate_knight');
 
     renderTradeBanner(g, me);
 
@@ -1195,7 +1671,7 @@
   function getPhasePrompt(g, isMyTurn, current) {
     if (g.phase === 'finished') {
       const winner = g.players.find((p) => p.id === g.winnerId);
-      return `🏆 ¡${winner ? winner.name : 'Alguien'} ha ganado la partida!`;
+      return `¡${winner ? winner.name : 'Alguien'} ha ganado la partida!`;
     }
     if (g.phase === 'discard') {
       return g.pendingDiscards[state.youId]
@@ -1204,7 +1680,7 @@
     }
     if (g.phase === 'gold_pick') {
       return g.pendingGoldPicks[state.youId]
-        ? `✨ ¡Río de Oro! Elige ${g.pendingGoldPicks[state.youId]} recurso(s) libre(s).`
+        ? `¡Río de Oro! Elige ${g.pendingGoldPicks[state.youId]} recurso(s) libre(s).`
         : 'Esperando elección de Río de Oro...';
     }
     if (!isMyTurn) return `Esperando a ${current.name}...`;
@@ -1223,6 +1699,8 @@
         if (buildMode === 'ship') return 'Toca una arista dorada en el mar para construir barco';
         if (buildMode === 'settlement') return 'Toca un vértice dorado para construir poblado';
         if (buildMode === 'city') return 'Toca uno de tus poblados para mejorarlo a ciudad';
+        if (buildMode === 'recruit_knight') return 'Toca un vértice dorado conectado a tu camino para reclutar un Caballero';
+        if (buildMode === 'activate_knight') return 'Toca uno de tus Caballeros inactivos para activarlo con 1 Trigo';
         return 'Construye, comercia o termina tu turno';
       default: return '';
     }
@@ -1239,15 +1717,15 @@
     container.classList.remove('hidden');
 
     const shortMeta = {
-      knight: { ico: '⚔️', lbl: 'Caballero' },
-      vp: { ico: '⭐', lbl: '+1 PV' },
-      road_building: { ico: '🛣️', lbl: '2 Caminos' },
-      year_of_plenty: { ico: '🌾', lbl: 'Abundancia' },
-      monopoly: { ico: '💰', lbl: 'Monopolio' }
+      knight: { ico: UI_ICONS.knight, lbl: 'Caballero' },
+      vp: { ico: UI_ICONS.star, lbl: '+1 PV' },
+      road_building: { ico: UI_ICONS.road, lbl: '2 Caminos' },
+      year_of_plenty: { ico: RES_META.wheat.svg, lbl: 'Abundancia' },
+      monopoly: { ico: UI_ICONS.coin, lbl: 'Monopolio' }
     };
 
     for (const card of cards) {
-      const m = shortMeta[card.type] || { ico: '🃏', lbl: card.type };
+      const m = shortMeta[card.type] || { ico: UI_ICONS.card, lbl: card.type };
       const isNew = card.boughtTurn === g.turnNumber;
       const canPlay =
         isMyTurn &&
@@ -1448,6 +1926,11 @@
         <stop offset="68%" stop-color="#0f4c75" stop-opacity="0.58"/>
         <stop offset="100%" stop-color="#08243b" stop-opacity="0.25"/>
       </radialGradient>
+      <linearGradient id="terr-hidden" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#312e81"/>
+        <stop offset="55%" stop-color="#1e1b4b"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
       <linearGradient id="terr-sea" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.45"/>
         <stop offset="100%" stop-color="#0369a1" stop-opacity="0.65"/>
@@ -1505,7 +1988,14 @@
       transform: scale !== 1 ? `translate(${x},${y}) scale(${scale}) translate(${-x},${-y})` : ''
     });
 
-    if (hex.terrain === 'sea') {
+    if (hex.terrain === 'hidden') {
+      art.innerHTML += `
+        <path d="M ${x - 34} ${y + 12} Q ${x - 10} ${y - 4} ${x + 14} ${y + 12} T ${x + 36} ${y + 8}" fill="none" stroke="#c084fc" stroke-width="2" opacity="0.28"/>
+        <path d="M ${x - 28} ${y - 18} Q ${x} ${y - 30} ${x + 28} ${y - 18}" fill="none" stroke="#a5b4fc" stroke-width="1.6" opacity="0.25"/>
+        <circle cx="${x}" cy="${y}" r="20" fill="rgba(15, 23, 42, 0.55)" stroke="#c084fc" stroke-width="1.4" stroke-dasharray="3 3"/>
+        <text x="${x}" y="${y + 2}" text-anchor="middle" dominant-baseline="central" fill="#fde68a" font-family="Cinzel, Georgia, serif" font-size="24" font-weight="800">?</text>
+      `;
+    } else if (hex.terrain === 'sea') {
       art.innerHTML += `
         <path d="M ${x - 22} ${y - 6} Q ${x - 11} ${y - 12} ${x} ${y - 6} T ${x + 22} ${y - 6}" fill="none" stroke="#bae6fd" stroke-width="1.6" opacity="0.4"/>
         <path d="M ${x - 16} ${y + 10} Q ${x - 6} ${y + 4} ${x + 4} ${y + 10} T ${x + 20} ${y + 10}" fill="none" stroke="#bae6fd" stroke-width="1.4" opacity="0.32"/>
@@ -1579,22 +2069,50 @@
 
   function renderBoardSVG(g, isMyTurn) {
     const svg = $('catan-board');
-    svg.setAttribute('viewBox', g.isSeafarers ? '-345 -320 690 640' : '-325 -300 650 600');
+    svg.setAttribute('viewBox', g.isSeafarers ? '-395 -255 790 510' : '-325 -300 650 600');
     svg.innerHTML = '';
     svg.appendChild(buildBoardDefs());
 
-    const artScale = g.isSeafarers ? 0.78 : 1;
+    const artScale = g.isSeafarers ? 0.8 : 1;
     const playerColorMap = {};
-    for (const p of g.players) playerColorMap[p.id] = p.color.hex;
+    const playerStyleMap = {};
+    for (const p of g.players) {
+      playerColorMap[p.id] = p.color.hex;
+      playerStyleMap[p.id] = p.style || 'classic';
+    }
 
-    // 1. Ocean Ring
+    // 1. Ocean Frame (Classic circular sea vs Seafarers wide nautical chart frame)
     const oceanLayer = svgEl('g');
-    oceanLayer.appendChild(svgEl('circle', {
-      cx: 0, cy: 0, r: g.isSeafarers ? 314 : 292,
-      fill: 'url(#sea-ring)',
-      stroke: 'rgba(252, 211, 77, 0.25)',
-      'stroke-width': 2
-    }));
+    if (g.isSeafarers) {
+      oceanLayer.appendChild(svgEl('rect', {
+        x: -380, y: -242, width: 760, height: 484, rx: 32,
+        fill: 'url(#sea-ring)',
+        stroke: 'rgba(252, 211, 77, 0.35)',
+        'stroke-width': 2.5
+      }));
+      oceanLayer.appendChild(svgEl('rect', {
+        x: -368, y: -230, width: 736, height: 460, rx: 24,
+        fill: 'none',
+        stroke: 'rgba(186, 230, 253, 0.18)',
+        'stroke-width': 1.2,
+        'stroke-dasharray': '7 6'
+      }));
+      // Subtle nautical compass rose in bottom-left ocean corner
+      oceanLayer.innerHTML += `
+        <g transform="translate(-334, 194)" opacity="0.28">
+          <circle cx="0" cy="0" r="18" fill="none" stroke="#fde68a" stroke-width="1.2"/>
+          <polygon points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4" fill="#fde68a"/>
+          <circle cx="0" cy="0" r="3" fill="#0b192b"/>
+        </g>
+      `;
+    } else {
+      oceanLayer.appendChild(svgEl('circle', {
+        cx: 0, cy: 0, r: 292,
+        fill: 'url(#sea-ring)',
+        stroke: 'rgba(252, 211, 77, 0.25)',
+        'stroke-width': 2
+      }));
+    }
     svg.appendChild(oceanLayer);
 
     // 2. Illustrated Hexes
@@ -1653,20 +2171,22 @@
         grp.appendChild(svgEl('circle', { cx: rx, cy: ry - 10, r: 6.5, fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.5 }));
       }
 
-      // Pirate Ship Pawn (Sea - Seafarers)
+      // Pirate Ship Pawn (Sea - Seafarers, crisp vector corsair galleon)
       if (g.isSeafarers && hex.id === g.pirateHex) {
         const px = hex.x, py = hex.y;
-        grp.appendChild(svgEl('path', {
-          d: `M ${px - 14} ${py + 4} L ${px + 14} ${py + 4} L ${px + 9} ${py + 12} L ${px - 9} ${py + 12} Z`,
-          fill: '#111827', stroke: '#f8fafc', 'stroke-width': 1.3
-        }));
-        grp.appendChild(svgEl('polygon', {
-          points: `${px - 2},${py + 3} ${px - 2},${py - 15} ${px + 11},${py - 4}`,
-          fill: '#1f2937', stroke: '#f8fafc', 'stroke-width': 1.2
-        }));
-        const skull = svgEl('text', { x: px + 2, y: py - 3, 'text-anchor': 'middle', 'font-size': '9' });
-        skull.textContent = '☠️';
-        grp.appendChild(skull);
+        const pShip = svgEl('g', { transform: `translate(${px},${py})` });
+        pShip.innerHTML = `
+          <ellipse cx="0" cy="11" rx="15" ry="4" fill="rgba(0,0,0,0.45)"/>
+          <path d="M -15 3 Q 0 6 15 3 L 10 11 H -10 Z" fill="#0f172a" stroke="#f8fafc" stroke-width="1.3" stroke-linejoin="round"/>
+          <line x1="12" y1="3" x2="18" y2="-1" stroke="#cbd5e1" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="-1" y1="4" x2="-1" y2="-17" stroke="#e2e8f0" stroke-width="1.6"/>
+          <path d="M -1 -15 Q 11 -10 10 -1 Q 3 1 -1 1 Z" fill="#1e293b" stroke="#f8fafc" stroke-width="1.2"/>
+          <path d="M -1 -17 L 7 -15 L -1 -13 Z" fill="#e11d48"/>
+          <circle cx="4.2" cy="-8.2" r="2.1" fill="#f8fafc"/>
+          <line x1="2" y1="-5.2" x2="6.4" y2="-3.4" stroke="#f8fafc" stroke-width="1.1" stroke-linecap="round"/>
+          <line x1="6.4" y1="-5.2" x2="2" y2="-3.4" stroke="#f8fafc" stroke-width="1.1" stroke-linecap="round"/>
+        `;
+        grp.appendChild(pShip);
       }
 
       if (canTarget) {
@@ -1862,38 +2382,63 @@
       const v2 = g.vertices[edge.v2];
 
       if (edge.road) {
-        edgeLayer.appendChild(svgEl('line', {
-          x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: '#09121e', 'stroke-width': 9.5, 'stroke-linecap': 'round'
-        }));
-        edgeLayer.appendChild(svgEl('line', {
-          x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: playerColorMap[edge.road], 'stroke-width': 5.8, 'stroke-linecap': 'round'
-        }));
-      } else if (edge.ship) {
-        // Render wooden sailboat hull + player-colored sail along sea edge
+        // Deluxe 3D beveled stone/timber road aligned along the edge
         const mx = (v1.x + v2.x) / 2;
         const my = (v1.y + v2.y) / 2;
+        const dx = v2.x - v1.x;
+        const dy = v2.y - v1.y;
+        const len = Math.max(18, Math.hypot(dx, dy) - 10);
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        const col = playerColorMap[edge.road];
+        const rGrp = svgEl('g', { transform: `translate(${mx},${my}) rotate(${deg})` });
+        rGrp.innerHTML = `
+          <rect x="${-len / 2}" y="-3.2" width="${len}" height="9.2" rx="3.4" fill="rgba(0,0,0,0.45)"/>
+          <rect x="${-len / 2}" y="-4.8" width="${len}" height="9.6" rx="3.4" fill="#0b1322" stroke="#1e293b" stroke-width="0.8"/>
+          <rect x="${-len / 2 + 1.4}" y="-3.4" width="${len - 2.8}" height="6.8" rx="2.4" fill="${col}"/>
+          <rect x="${-len / 2 + 2.5}" y="-2.6" width="${len - 5}" height="2.2" rx="1" fill="rgba(255,255,255,0.34)"/>
+          <line x1="${-len * 0.22}" y1="-3.2" x2="${-len * 0.22}" y2="3.2" stroke="rgba(15,23,42,0.42)" stroke-width="1.1"/>
+          <line x1="0" y1="-3.2" x2="0" y2="3.2" stroke="rgba(15,23,42,0.42)" stroke-width="1.1"/>
+          <line x1="${len * 0.22}" y1="-3.2" x2="${len * 0.22}" y2="3.2" stroke="rgba(15,23,42,0.42)" stroke-width="1.1"/>
+        `;
+        edgeLayer.appendChild(rGrp);
+      } else if (edge.ship) {
+        // Deluxe medieval caravel sailboat along sea route
+        const mx = (v1.x + v2.x) / 2;
+        const my = (v1.y + v2.y) / 2;
+        const col = playerColorMap[edge.ship];
+        const sScale = g.isSeafarers ? 0.92 : 1;
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
-          stroke: playerColorMap[edge.ship], 'stroke-width': 3.5, 'stroke-dasharray': '5 4', opacity: '0.75'
+          stroke: col, 'stroke-width': 3.2, 'stroke-dasharray': '4 5', opacity: '0.68', 'stroke-linecap': 'round'
         }));
-        edgeLayer.appendChild(svgEl('path', {
-          d: `M ${mx - 9} ${my + 2} L ${mx + 9} ${my + 2} L ${mx + 6} ${my + 7} L ${mx - 6} ${my + 7} Z`,
-          fill: '#78350f', stroke: '#0f172a', 'stroke-width': 1.2
-        }));
-        edgeLayer.appendChild(svgEl('polygon', {
-          points: `${mx - 1},${my + 1} ${mx - 1},${my - 11} ${mx + 8},${my - 2}`,
-          fill: playerColorMap[edge.ship], stroke: '#0f172a', 'stroke-width': 1.2
-        }));
+        const sGrp = svgEl('g', { transform: `translate(${mx},${my}) scale(${sScale})` });
+        sGrp.innerHTML = `
+          <ellipse cx="0" cy="8.5" rx="13" ry="3.2" fill="rgba(186,230,253,0.28)"/>
+          <path d="M -12 2.5 Q 0 5.5 12 2.5 L 8.5 8.5 H -8.5 Z" fill="#78350f" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M -11 3 Q 0 5.6 11 3" fill="none" stroke="#fde68a" stroke-width="1.1" opacity="0.85"/>
+          <line x1="10" y1="2.5" x2="15.5" y2="-1" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/>
+          <line x1="-1" y1="3.5" x2="-1" y2="-14.5" stroke="#fef3c7" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="-6" y1="-10.5" x2="7.5" y2="-10.5" stroke="#fef3c7" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M -1 -12.5 Q 11 -7 9.5 1 Q 3 2.2 -1 1.6 Z" fill="${col}" stroke="#0f172a" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M -1 -12.5 Q 4.5 -7 3.5 1.2 L -1 1.6 Z" fill="rgba(255,255,255,0.25)"/>
+          <path d="M -2 -9.5 Q -8.5 -5 -7 1.2 L -2 1.2 Z" fill="${col}" stroke="#0f172a" stroke-width="1" opacity="0.9"/>
+          <path d="M -1 -14.5 L 6.5 -13 L -1 -11.5 Z" fill="${col}" stroke="#0f172a" stroke-width="0.8"/>
+        `;
+        edgeLayer.appendChild(sGrp);
       } else if (validRoadSet.has(edge.id) || validShipSet.has(edge.id)) {
-        const isShipClick = validShipSet.has(edge.id) && !validRoadSet.has(edge.id);
-        const validLine = svgEl('line', {
+        const isPureSeaSetup = g.phase === 'setup_road' && g.isSeafarers && edge.isSeaEdge && !edge.isLandEdge;
+        const isShipClick = isPureSeaSetup || (validShipSet.has(edge.id) && !validRoadSet.has(edge.id));
+        const hitGrp = svgEl('g', { style: 'cursor:pointer;' });
+        hitGrp.appendChild(svgEl('line', {
+          x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
+          stroke: 'transparent', 'stroke-width': 18, 'stroke-linecap': 'round'
+        }));
+        hitGrp.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
           class: 'edge-valid',
-          style: isShipClick ? 'stroke: rgba(56, 189, 248, 0.92);' : ''
-        });
-        validLine.addEventListener('click', () => {
+          style: isShipClick ? 'stroke: rgba(56, 189, 248, 0.94);' : ''
+        }));
+        hitGrp.addEventListener('click', () => {
           if (g.phase === 'setup_road') sendAction('place_setup_road', { edgeId: edge.id });
           else if (isShipClick || buildMode === 'ship') {
             sendAction('build_ship', { edgeId: edge.id });
@@ -1903,23 +2448,29 @@
             buildMode = null;
           }
         });
-        edgeLayer.appendChild(validLine);
+        edgeLayer.appendChild(hitGrp);
       }
     }
     svg.appendChild(edgeLayer);
 
-    // 5. Vertices (Settlements & Cities)
+    // 5. Vertices (Customizable Settlements & Cities + Vector Board Knights)
     const vertexLayer = svgEl('g');
     const validVertexSet = new Set();
+    const validKnightSpotSet = new Set();
+    const validActivateKnightSet = new Set();
     if (isMyTurn) {
       if (g.phase === 'setup_settlement') g.validActions.setupSettlements.forEach((id) => validVertexSet.add(id));
       else if (g.phase === 'main' && buildMode === 'settlement') g.validActions.settlements.forEach((id) => validVertexSet.add(id));
       else if (g.phase === 'main' && buildMode === 'city') g.validActions.cities.forEach((id) => validVertexSet.add(id));
+      else if (g.phase === 'main' && buildMode === 'recruit_knight') (g.validActions.knightSpots || []).forEach((id) => validKnightSpotSet.add(id));
+      else if (g.phase === 'main' && buildMode === 'activate_knight') (g.validActions.activateKnights || []).forEach((id) => validActivateKnightSet.add(id));
     }
 
+    const bScale = g.isSeafarers ? 0.9 : 1;
     for (const v of g.vertices) {
       if (v.building) {
         const color = playerColorMap[v.building.playerId];
+        const styleId = playerStyleMap[v.building.playerId] || 'classic';
         const isUpgradeTarget = validVertexSet.has(v.id);
         const bGrp = svgEl('g', { style: isUpgradeTarget ? 'cursor:pointer;' : '' });
 
@@ -1930,19 +2481,10 @@
           }));
         }
 
-        bGrp.appendChild(svgEl('ellipse', { cx: v.x, cy: v.y + 9, rx: 10, ry: 3.5, fill: 'rgba(0,0,0,0.42)' }));
-
-        if (v.building.type === 'settlement') {
-          bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x},${v.y - 11} ${v.x + 10},${v.y - 2} ${v.x + 8},${v.y + 9} ${v.x - 8},${v.y + 9} ${v.x - 10},${v.y - 2}`,
-            fill: color, stroke: '#0f172a', 'stroke-width': 2, 'stroke-linejoin': 'round'
-          }));
-        } else {
-          bGrp.appendChild(svgEl('polygon', {
-            points: `${v.x - 12},${v.y + 10} ${v.x - 12},${v.y - 3} ${v.x - 4},${v.y - 3} ${v.x - 4},${v.y - 13} ${v.x + 5},${v.y - 13} ${v.x + 5},${v.y - 6} ${v.x + 12},${v.y - 6} ${v.x + 12},${v.y + 10}`,
-            fill: color, stroke: '#0f172a', 'stroke-width': 2.2, 'stroke-linejoin': 'round'
-          }));
-        }
+        bGrp.appendChild(svgEl('ellipse', { cx: v.x, cy: v.y + 9 * bScale, rx: 10.5 * bScale, ry: 3.6 * bScale, fill: 'rgba(0,0,0,0.44)' }));
+        const piece = svgEl('g', { transform: `translate(${v.x},${v.y}) scale(${bScale})` });
+        piece.innerHTML = getBuildingInnerSVG(styleId, v.building.type, color);
+        bGrp.appendChild(piece);
 
         if (isUpgradeTarget) {
           bGrp.addEventListener('click', () => {
@@ -1951,6 +2493,43 @@
           });
         }
         vertexLayer.appendChild(bGrp);
+      } else if (v.knight) {
+        const color = playerColorMap[v.knight.playerId];
+        const isActivateTarget = validActivateKnightSet.has(v.id);
+        const kGrp = svgEl('g', { style: isActivateTarget ? 'cursor:pointer;' : '' });
+
+        const kTitle = svgEl('title');
+        kTitle.textContent = v.knight.active
+          ? `Caballero Activo (Fuerza ${v.knight.level})`
+          : `Caballero Inactivo (Fuerza ${v.knight.level}) — Actívalo con 1 Trigo`;
+        kGrp.appendChild(kTitle);
+
+        if (isActivateTarget) {
+          kGrp.appendChild(svgEl('circle', {
+            cx: v.x, cy: v.y, r: 16,
+            fill: 'rgba(253, 224, 71, 0.32)', stroke: '#fde047', 'stroke-width': 2.2
+          }));
+        }
+
+        kGrp.appendChild(svgEl('ellipse', { cx: v.x, cy: v.y + 9.5, rx: 9.5, ry: 3.2, fill: 'rgba(0,0,0,0.45)' }));
+        const shield = svgEl('g', { transform: `translate(${v.x},${v.y})`, opacity: v.knight.active ? '1' : '0.78' });
+        shield.innerHTML = `
+          <path d="M 0,-11 L 9,-7.5 V 0.5 C 9,6 4.8,9.8 0,11.5 C -4.8,9.8 -9,6 -9,0.5 V -7.5 Z"
+            fill="${color}" stroke="${v.knight.active ? '#fde047' : '#cbd5e1'}" stroke-width="${v.knight.active ? 2.4 : 1.7}" stroke-linejoin="round"/>
+          ${v.knight.active
+            ? `<path d="M -4,-5 L 4,4 M 4,-5 L -4,4" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/><circle cx="0" cy="-0.5" r="2" fill="#fffbeb"/>`
+            : `<path d="M -4.5,-2 H 4.5 M 0,-6 V 5" stroke="#e2e8f0" stroke-width="1.6" stroke-linecap="round"/>`
+          }
+        `;
+        kGrp.appendChild(shield);
+
+        if (isActivateTarget) {
+          kGrp.addEventListener('click', () => {
+            sendAction('activate_knight', { vertexId: v.id });
+            buildMode = null;
+          });
+        }
+        vertexLayer.appendChild(kGrp);
       } else if (validVertexSet.has(v.id)) {
         const dot = svgEl('circle', {
           cx: v.x, cy: v.y, r: g.isSeafarers ? 8.5 : 9.5,
@@ -1964,6 +2543,17 @@
           }
         });
         vertexLayer.appendChild(dot);
+      } else if (validKnightSpotSet.has(v.id)) {
+        const kDot = svgEl('circle', {
+          cx: v.x, cy: v.y, r: 9.5,
+          class: 'vertex-valid',
+          style: 'fill: rgba(244, 63, 94, 0.88); stroke: #fde047;'
+        });
+        kDot.addEventListener('click', () => {
+          sendAction('recruit_knight', { vertexId: v.id });
+          buildMode = null;
+        });
+        vertexLayer.appendChild(kDot);
       }
     }
     svg.appendChild(vertexLayer);

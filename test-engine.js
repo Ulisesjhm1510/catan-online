@@ -81,4 +81,98 @@ seafarers.pickGoldResource('p1', ['ore', 'ore']);
 assert.strictEqual(sfP1.resources.ore, beforeOre + 2, 'Gold pick must grant chosen resources');
 assert.strictEqual(seafarers.phase, 'main');
 
-console.log('✅ All Classic & Seafarers Catan engine assertions passed!');
+// 3. Catán Blind mode tests
+const blind = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'blind', victoryPoints: 10 });
+
+assert.strictEqual(blind.isBlind, true);
+assert.strictEqual(blind.boardRevealed, false);
+const hiddenView = blind.getStateFor('p1');
+assert.strictEqual(hiddenView.boardRevealed, false);
+assert.strictEqual(hiddenView.robberHex, null, 'Robber must stay hidden before reveal');
+assert(hiddenView.hexes.every((h) => h.terrain === 'hidden' && h.number === null), 'All hexes and numbers must be hidden during setup');
+
+const blindOrder = ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'];
+for (let i = 0; i < blindOrder.length; i++) {
+  const pid = blindOrder[i];
+  blind.placeSetupSettlement(pid, blind.getValidSetupSettlements()[0]);
+  assert.strictEqual(blind.boardRevealed, false, 'Still hidden before final road');
+  blind.placeSetupRoad(pid, blind.getValidSetupRoads()[0]);
+}
+
+assert.strictEqual(blind.boardRevealed, true, 'Board must reveal once all setup houses/roads are placed');
+const revealedView = blind.getStateFor('p1');
+assert.strictEqual(revealedView.boardRevealed, true);
+assert(revealedView.hexes.every((h) => h.terrain !== 'hidden'), 'All hexes must reveal real terrains');
+assert(revealedView.hexes.some((h) => h.number !== null), 'Numbers must reveal');
+assert.notStrictEqual(revealedView.robberHex, null, 'Robber must reveal');
+
+// 4. Cities & Knights Expansion tests
+const knights = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'knights', victoryPoints: 13 });
+
+assert.strictEqual(knights.isKnights, true);
+assert.strictEqual(knights.victoryTarget, 13);
+assert.strictEqual(knights.hexes.length, 19, 'Cities & Knights uses authentic 19-hex board');
+
+// Verify fixed terrain distribution (randomized placement, fixed counts)
+const terrainCounts = {};
+for (const h of knights.hexes) terrainCounts[h.terrain] = (terrainCounts[h.terrain] || 0) + 1;
+assert.strictEqual(terrainCounts.wood, 4);
+assert.strictEqual(terrainCounts.brick, 3);
+assert.strictEqual(terrainCounts.sheep, 4);
+assert.strictEqual(terrainCounts.wheat, 4);
+assert.strictEqual(terrainCounts.ore, 3);
+assert.strictEqual(terrainCounts.desert, 1);
+
+const ckOrder = ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'];
+for (const pid of ckOrder) {
+  knights.placeSetupSettlement(pid, knights.getValidSetupSettlements()[0]);
+  knights.placeSetupRoad(pid, knights.getValidSetupRoads()[0]);
+}
+
+// Each player should start with 1 settlement + 1 city (3 VP)
+for (const pid of ['p1', 'p2', 'p3']) {
+  const cities = knights.vertices.filter((v) => v.building && v.building.playerId === pid && v.building.type === 'city');
+  const settlements = knights.vertices.filter((v) => v.building && v.building.playerId === pid && v.building.type === 'settlement');
+  assert.strictEqual(cities.length, 1, '2nd setup house must be a City in Cities & Knights');
+  assert.strictEqual(settlements.length, 1);
+  assert.strictEqual(knights.getPublicVP(pid), 3);
+}
+
+knights.phase = 'main';
+const ckP1 = knights.getPlayer('p1');
+ckP1.resources = { wood: 5, brick: 5, sheep: 5, wheat: 5, ore: 5 };
+ckP1.commodities = { paper: 10, cloth: 10, coin: 10 };
+
+// Recruit and activate a Knight
+const kSpots = knights.getValidKnightSpots('p1');
+assert(kSpots.length > 0, 'Must have valid knight placement spots along roads');
+knights.recruitKnight('p1', kSpots[0]);
+assert.strictEqual(knights.vertices[kSpots[0]].knight.playerId, 'p1');
+assert.strictEqual(knights.vertices[kSpots[0]].knight.active, false);
+
+knights.activateKnight('p1', kSpots[0]);
+assert.strictEqual(knights.vertices[kSpots[0]].knight.active, true);
+
+// Upgrade City track to level 4 -> Metropolis (+2 VP)
+for (let lvl = 1; lvl <= 4; lvl++) {
+  knights.upgradeCityTrack('p1', 'paper');
+}
+assert.strictEqual(ckP1.improvements.paper, 4);
+assert.strictEqual(knights.metropolisOwners.paper, 'p1', 'Level 4 must award Metropolis');
+assert.strictEqual(knights.getPublicVP('p1'), 5, '3 base + 2 Metropolis = 5 VP');
+
+// Barbarian attack resolution: with 3 cities and 1 active knight -> barbarians win, p2/p3 (0 knights) lose a city
+knights.barbarianPos = 7;
+knights.resolveBarbarianAttack();
+assert.strictEqual(knights.barbarianPos, 0, 'Barbarian track resets to 0 after attack');
+assert.strictEqual(knights.vertices[kSpots[0]].knight.active, false, 'Knights deactivate after barbarian battle');
+
+console.log('✅ All Classic, Seafarers, Catán Blind & Cities & Knights assertions passed!');

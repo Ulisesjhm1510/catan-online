@@ -67,7 +67,8 @@ function syncRoomTimers(room) {
     return;
   }
 
-  const turnKey = `${g.turnNumber}:${g.setupStep}:${g.currentPlayer.id}`;
+  const setupSub = (g.phase === 'setup_settlement' || g.phase === 'setup_road') ? g.phase : 'play';
+  const turnKey = `${g.turnNumber}:${g.setupStep}:${setupSub}:${g.currentPlayer.id}`;
   if (room.lastTurnKey !== turnKey) {
     room.lastTurnKey = turnKey;
     room.botOfferedTradeThisTurn = false;
@@ -92,6 +93,7 @@ function broadcastRoom(room) {
     id: p.id,
     name: p.name,
     isBot: p.isBot,
+    style: p.style || 'classic',
     connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
     isHost: p.id === room.hostId,
     color: PLAYER_COLORS[idx]
@@ -388,6 +390,10 @@ function executeBotStep(room, botId) {
 
   if (game.phase === 'setup_settlement') {
     const valid = game.getValidSetupSettlements();
+    if (game.isBlind && !game.boardRevealed) {
+      game.placeSetupSettlement(botId, valid[Math.floor(Math.random() * valid.length)]);
+      return;
+    }
     valid.sort((a, b) => {
       const sa = game.vertices[a].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
       const sb = game.vertices[b].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
@@ -441,6 +447,32 @@ function executeBotStep(room, botId) {
       if (settlements.length > 0) {
         game.buildSettlement(botId, settlements[0]);
         return;
+      }
+    }
+    // 2b. In Cities & Knights, upgrade city track, recruit or activate knights to defend against Barbarians
+    if (game.isKnights) {
+      for (const comm of ['paper', 'cloth', 'coin']) {
+        const nextCost = bot.improvements[comm] + 1;
+        if (bot.improvements[comm] < 5 && bot.commodities[comm] >= nextCost) {
+          try {
+            game.upgradeCityTrack(botId, comm);
+            return;
+          } catch (_e) { /* no city */ }
+        }
+      }
+      if (hasResources(bot.resources, BUILD_COSTS.activateKnight)) {
+        const toAct = game.getValidActivateKnights(botId);
+        if (toAct.length > 0) {
+          game.activateKnight(botId, toAct[0]);
+          return;
+        }
+      }
+      if (hasResources(bot.resources, BUILD_COSTS.knight)) {
+        const spots = game.getValidKnightSpots(botId);
+        if (spots.length > 0 && bot.knightsLeft > 3) {
+          game.recruitKnight(botId, spots[0]);
+          return;
+        }
       }
     }
     // 3. In Seafarers, build a ship to explore islands if possible
@@ -512,20 +544,28 @@ wss.on('connection', (ws) => {
     try {
       switch (msg.type) {
         case 'create_room': {
+          const validStyles = ['classic', 'nordic', 'oriental', 'desert', 'fortress'];
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const style = validStyles.includes(msg.style) ? msg.style : 'classic';
           const code = generateRoomCode();
           const player = {
             id: generateId('p'),
             token: generateId('t'),
             name,
             isBot: false,
+            style,
             ws
           };
+          const initSettings = defaultSettings();
+          if (['classic', 'seafarers', 'blind', 'knights'].includes(msg.mode)) {
+            initSettings.mode = msg.mode;
+            initSettings.victoryPoints = msg.mode === 'knights' ? 13 : (msg.mode === 'seafarers' ? 12 : 10);
+          }
           const room = {
             code,
             hostId: player.id,
             players: [player],
-            settings: defaultSettings(),
+            settings: initSettings,
             game: null,
             chat: [],
             botTimer: null,
@@ -544,8 +584,10 @@ wss.on('connection', (ws) => {
         }
 
         case 'join_room': {
+          const validStyles = ['classic', 'nordic', 'oriental', 'desert', 'fortress'];
           const code = String(msg.code || '').trim().toUpperCase();
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const style = validStyles.includes(msg.style) ? msg.style : 'classic';
           const token = msg.token || null;
           const room = rooms.get(code);
           if (!room) throw new Error(`No existe la sala "${code}".`);
@@ -570,6 +612,7 @@ wss.on('connection', (ws) => {
             token: generateId('t'),
             name,
             isBot: false,
+            style,
             ws
           };
           room.players.push(player);
@@ -580,19 +623,32 @@ wss.on('connection', (ws) => {
           break;
         }
 
+        case 'set_style': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          const validStyles = ['classic', 'nordic', 'oriental', 'desert', 'fortress'];
+          if (!validStyles.includes(msg.style)) throw new Error('Estilo de arquitectura inválido.');
+          currentPlayer.style = msg.style;
+          if (currentRoom.game) {
+            const gPlayer = currentRoom.game.players.find((p) => p.id === currentPlayer.id);
+            if (gPlayer) gPlayer.style = msg.style;
+          }
+          broadcastRoom(currentRoom);
+          break;
+        }
+
         case 'update_settings': {
           if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede cambiar las reglas.');
           if (currentRoom.game) throw new Error('No puedes cambiar reglas con la partida iniciada.');
 
           const s = msg.settings || {};
-          if (s.mode === 'classic' || s.mode === 'seafarers') {
+          if (['classic', 'seafarers', 'blind', 'knights'].includes(s.mode)) {
             if (s.mode !== currentRoom.settings.mode && s.victoryPoints === undefined) {
-              currentRoom.settings.victoryPoints = s.mode === 'seafarers' ? 12 : 10;
+              currentRoom.settings.victoryPoints = s.mode === 'knights' ? 13 : (s.mode === 'seafarers' ? 12 : 10);
             }
             currentRoom.settings.mode = s.mode;
           }
-          if ([8, 10, 12, 14].includes(Number(s.victoryPoints))) {
+          if ([8, 10, 12, 13, 14].includes(Number(s.victoryPoints))) {
             currentRoom.settings.victoryPoints = Number(s.victoryPoints);
           }
           if (typeof s.timersEnabled === 'boolean') {
@@ -615,6 +671,7 @@ wss.on('connection', (ws) => {
           if (currentRoom.players.length >= 4) throw new Error('Máximo 4 jugadores.');
 
           const botNames = ['Bot Marco', 'Bot Sofía', 'Bot León', 'Bot Clara'];
+          const botStyles = ['nordic', 'oriental', 'desert', 'fortress'];
           const used = new Set(currentRoom.players.map((p) => p.name));
           const botName = botNames.find((n) => !used.has(n)) || `Bot ${currentRoom.players.length + 1}`;
           currentRoom.players.push({
@@ -622,6 +679,7 @@ wss.on('connection', (ws) => {
             token: null,
             name: botName,
             isBot: true,
+            style: botStyles[currentRoom.players.length % botStyles.length],
             ws: null
           });
           broadcastRoom(currentRoom);
@@ -648,7 +706,7 @@ wss.on('connection', (ws) => {
           }
           currentRoom.lastTurnKey = null;
           currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot })),
+            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic' })),
             currentRoom.settings
           );
           broadcastRoom(currentRoom);
@@ -660,10 +718,58 @@ wss.on('connection', (ws) => {
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede reiniciar.');
           currentRoom.lastTurnKey = null;
           currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot })),
+            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic' })),
             currentRoom.settings
           );
           broadcastRoom(currentRoom);
+          break;
+        }
+
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) {
+            sendJson(ws, { type: 'left_room' });
+            break;
+          }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          leaving.token = null;
+
+          if (!room.game) {
+            // Waiting lobby: remove player completely
+            room.players = room.players.filter((p) => p.id !== leaving.id);
+            const nextHuman = room.players.find((p) => !p.isBot);
+            if (!nextHuman) {
+              if (room.botTimer) clearTimeout(room.botTimer);
+              rooms.delete(room.code);
+            } else {
+              if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+              broadcastRoom(room);
+            }
+          } else {
+            // Active game: hand over seat to a Bot IA so other players can finish the match
+            leaving.isBot = true;
+            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            const gPlayer = room.game.players.find((p) => p.id === leaving.id);
+            if (gPlayer) {
+              gPlayer.isBot = true;
+              gPlayer.name = leaving.name;
+            }
+            room.game.addLog(`🚪 ${leaving.name.replace(' (Bot)', '')} dejó la partida. Un Bot IA tomó el control.`, 'turn');
+
+            const nextHuman = room.players.find((p) => !p.isBot);
+            if (!nextHuman) {
+              if (room.botTimer) clearTimeout(room.botTimer);
+              rooms.delete(room.code);
+            } else {
+              if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+              broadcastRoom(room);
+            }
+          }
+
+          sendJson(ws, { type: 'left_room' });
           break;
         }
 
@@ -723,6 +829,15 @@ wss.on('connection', (ws) => {
               break;
             case 'build_city':
               g.buildCity(pid, Number(msg.vertexId));
+              break;
+            case 'recruit_knight':
+              g.recruitKnight(pid, Number(msg.vertexId));
+              break;
+            case 'activate_knight':
+              g.activateKnight(pid, Number(msg.vertexId));
+              break;
+            case 'upgrade_city_track':
+              g.upgradeCityTrack(pid, msg.commodity);
               break;
             case 'buy_dev_card':
               g.buyDevCard(pid);
