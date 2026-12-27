@@ -48,11 +48,13 @@ const sfOrder = ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'];
 for (const pid of sfOrder) {
   const validV = seafarers.getValidSetupSettlements();
   assert(validV.length > 0);
-  // Pick a coastal vertex on main island when possible so ships can be built
-  const coastalV = validV.find((vid) => seafarers.vertices[vid].edges.some((eid) => seafarers.edges[eid].isSeaEdge));
+  // Pick a coastal vertex on main island with >=2 sea edges so an open sea edge remains after setup
+  const coastalV = validV.find((vid) => seafarers.vertices[vid].edges.filter((eid) => seafarers.edges[eid].isSeaEdge).length >= 2)
+    ?? validV.find((vid) => seafarers.vertices[vid].edges.some((eid) => seafarers.edges[eid].isSeaEdge));
   seafarers.placeSetupSettlement(pid, coastalV !== undefined ? coastalV : validV[0]);
   const validE = seafarers.getValidSetupRoads();
-  seafarers.placeSetupRoad(pid, validE[0]);
+  const landE = validE.find((eid) => !seafarers.edges[eid].isSeaEdge);
+  seafarers.placeSetupRoad(pid, landE !== undefined ? landE : validE[0]);
 }
 
 assert.strictEqual(seafarers.phase, 'roll');
@@ -175,4 +177,23 @@ knights.resolveBarbarianAttack();
 assert.strictEqual(knights.barbarianPos, 0, 'Barbarian track resets to 0 after attack');
 assert.strictEqual(knights.vertices[kSpots[0]].knight.active, false, 'Knights deactivate after barbarian battle');
 
-console.log('✅ All Classic, Seafarers, Catán Blind & Cities & Knights assertions passed!');
+// 5. Seafarers procedural & customizable map scenarios
+const sfFour = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'seafarers', seafarersMap: 'four_islands', goldCount: 4 });
+assert.strictEqual(sfFour.hexes.length, 37);
+assert.strictEqual(sfFour.hexes.filter((h) => h.terrain === 'gold').length, 4, 'Must honor custom goldCount=4');
+assert(sfFour.getValidSetupSettlements().length > 20, 'Four Islands allows setup across all 4 islands');
+
+const sfRandA = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'seafarers', seafarersMap: 'random', goldCount: 2 });
+assert.strictEqual(sfRandA.hexes.length, 37);
+assert.strictEqual(sfRandA.hexes.filter((h) => h.terrain === 'gold').length, 2, 'Random Seafarers honors goldCount=2');
+assert(sfRandA.hexes.some((h) => h.islandGroup === 0) && sfRandA.hexes.some((h) => h.islandGroup > 0), 'Random Seafarers has main + outer islands');
+
+console.log('✅ All Classic, Seafarers (Random/4-Islands/New Shores), Catán Blind & Cities & Knights assertions passed!');

@@ -703,8 +703,135 @@
   $('set-mode').addEventListener('change', (e) => pushSettingsChange({ mode: e.target.value }));
   $('set-vp').addEventListener('change', (e) => pushSettingsChange({ victoryPoints: Number(e.target.value) }));
   $('set-bot-speed').addEventListener('change', (e) => pushSettingsChange({ botDelayMs: Number(e.target.value) }));
+  $('set-seafarers-map').addEventListener('change', (e) => pushSettingsChange({ seafarersMap: e.target.value }));
+  $('set-gold-count').addEventListener('change', (e) => pushSettingsChange({ goldCount: Number(e.target.value) }));
   $('set-timers').addEventListener('change', (e) => pushSettingsChange({ timersEnabled: e.target.checked }));
   $('set-friendly-robber').addEventListener('change', (e) => pushSettingsChange({ friendlyRobber: e.target.checked }));
+
+  // --- Smooth Map Zoom & Pan Controller (Buttons, Wheel, Drag & Pinch-to-Zoom) ---
+  let boardZoom = 1;
+  let boardPanX = 0;
+  let boardPanY = 0;
+  let panDragging = false;
+  let panMoved = false;
+  let panStartX = 0;
+  let panStartY = 0;
+  let panOriginX = 0;
+  let panOriginY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+
+  function clampBoardPan() {
+    const container = $('board-container');
+    if (!container) return;
+    if (boardZoom <= 1) {
+      boardPanX = 0;
+      boardPanY = 0;
+      return;
+    }
+    const maxX = (container.clientWidth * (boardZoom - 1)) / 2 + 40;
+    const maxY = (container.clientHeight * (boardZoom - 1)) / 2 + 40;
+    boardPanX = Math.max(-maxX, Math.min(maxX, boardPanX));
+    boardPanY = Math.max(-maxY, Math.min(maxY, boardPanY));
+  }
+
+  function applyBoardTransform() {
+    clampBoardPan();
+    const vp = $('board-viewport');
+    const container = $('board-container');
+    if (vp) {
+      vp.style.transform = `translate3d(${boardPanX}px, ${boardPanY}px, 0) scale(${boardZoom})`;
+    }
+    if (container) {
+      container.classList.toggle('is-zoomed', boardZoom > 1.01);
+    }
+    const pctBtn = $('btn-zoom-reset');
+    if (pctBtn) pctBtn.textContent = `${Math.round(boardZoom * 100)}%`;
+  }
+
+  function setBoardZoom(nextZoom) {
+    boardZoom = Math.max(1, Math.min(2.8, Math.round(nextZoom * 100) / 100));
+    applyBoardTransform();
+  }
+
+  $('btn-zoom-in').addEventListener('click', () => setBoardZoom(boardZoom + 0.3));
+  $('btn-zoom-out').addEventListener('click', () => setBoardZoom(boardZoom - 0.3));
+  $('btn-zoom-reset').addEventListener('click', () => {
+    boardZoom = 1;
+    boardPanX = 0;
+    boardPanY = 0;
+    applyBoardTransform();
+  });
+
+  (function initBoardZoomGestures() {
+    const container = $('board-container');
+    if (!container) return;
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.18 : -0.18;
+      setBoardZoom(boardZoom + delta);
+    }, { passive: false });
+
+    container.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.zoom-controls')) return;
+      if (boardZoom <= 1.01 || e.button !== 0) return;
+      panDragging = true;
+      panMoved = false;
+      panStartX = e.clientX;
+      panStartY = e.clientY;
+      panOriginX = boardPanX;
+      panOriginY = boardPanY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!panDragging) return;
+      const dx = e.clientX - panStartX;
+      const dy = e.clientY - panStartY;
+      if (Math.hypot(dx, dy) > 5) panMoved = true;
+      if (panMoved) {
+        boardPanX = panOriginX + dx;
+        boardPanY = panOriginY + dy;
+        applyBoardTransform();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      panDragging = false;
+      setTimeout(() => { panMoved = false; }, 0);
+    });
+
+    // Swallow accidental SVG click right after a drag-pan gesture
+    container.addEventListener('click', (e) => {
+      if (panMoved) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+
+    // 2-finger pinch-to-zoom on touch screens
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        panDragging = false;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = boardZoom;
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        setBoardZoom(pinchStartZoom * (dist / pinchStartDist));
+      }
+    }, { passive: false });
+  })();
 
   $('btn-add-bot').addEventListener('click', () => send({ type: 'add_bot' }));
   $('btn-start-game').addEventListener('click', () => send({ type: 'start_game' }));
@@ -726,6 +853,10 @@
     state.game = null;
     state.timers = null;
     buildMode = null;
+    boardZoom = 1;
+    boardPanX = 0;
+    boardPanY = 0;
+    applyBoardTransform();
     lastAnimatedRollId = 0;
     lastSeenChatCount = 0;
     victoryShownForTurn = -1;
@@ -1060,7 +1191,7 @@
     $('btn-confirm-bank-trade').disabled = !validBank;
     if (validBank) {
       const rate = g.bankRates[bankGiveSelected] || 4;
-      summaryEl.textContent = `⚓ Entregas ${rate} ${RES_META[bankGiveSelected].icon} ${RES_META[bankGiveSelected].label}  ➔  Recibes 1 ${RES_META[bankReceiveSelected].icon} ${RES_META[bankReceiveSelected].label}`;
+      summaryEl.innerHTML = `<span class="ico-inline">Entregas <strong>${rate}</strong> <span class="cost-svg-pip">${RES_META[bankGiveSelected].svg}</span> ${RES_META[bankGiveSelected].label} ➔ Recibes <strong>1</strong> <span class="cost-svg-pip">${RES_META[bankReceiveSelected].svg}</span> ${RES_META[bankReceiveSelected].label}</span>`;
     } else {
       summaryEl.textContent = 'Toca una carta que puedas entregar y luego la carta que deseas recibir.';
     }
@@ -1072,7 +1203,7 @@
       const row = document.createElement('div');
       row.className = 'stepper-row';
       row.innerHTML = `
-        <span>${RES_META[r].icon} ${RES_META[r].label}</span>
+        <span class="ico-inline"><span class="cost-svg-pip">${RES_META[r].svg}</span> ${RES_META[r].label}</span>
         <div class="stepper-btns">
           <button type="button" data-dir="-1">−</button>
           <strong>${mapObj[r]}</strong>
@@ -1273,9 +1404,9 @@
 
     const banner = $('production-banner');
     if (prod.dice.total === 7) {
-      banner.innerHTML = `<span class="prod-chip">🎲 7 · 🏴‍☠️ ¡El Ladrón entra en acción!</span>`;
+      banner.innerHTML = `<span class="prod-chip ico-inline">${UI_ICONS.dice} 7 · ${UI_ICONS.barbarian} ¡El Ladrón entra en acción!</span>`;
     } else if (events.length === 0) {
-      banner.innerHTML = `<span class="prod-chip">🎲 ${prod.dice.total} · Nadie recibe recursos</span>`;
+      banner.innerHTML = `<span class="prod-chip ico-inline">${UI_ICONS.dice} ${prod.dice.total} · Nadie recibe recursos</span>`;
     } else {
       const byPlayer = new Map();
       for (const ev of events) {
@@ -1287,11 +1418,11 @@
       }
       const chips = [...byPlayer.values()].map((p) => {
         const resStr = Object.entries(p.gains)
-          .map(([r, n]) => `+${n}${RES_META[r].icon}`)
+          .map(([r, n]) => `<span class="ico-inline">+${n}<span class="cost-svg-pip">${RES_META[r].svg || ''}</span></span>`)
           .join(' ');
-        return `<span class="prod-chip"><span class="color-dot" style="background:${p.color}"></span>${escapeHtml(p.name)} ${resStr}</span>`;
+        return `<span class="prod-chip ico-inline"><span class="color-dot" style="background:${p.color}"></span>${escapeHtml(p.name)} ${resStr}</span>`;
       });
-      banner.innerHTML = `<span class="prod-chip" style="background:rgba(245,158,11,0.28);color:#fde68a;">🎲 ${prod.dice.total}</span>${chips.join('')}`;
+      banner.innerHTML = `<span class="prod-chip ico-inline" style="background:rgba(245,158,11,0.28);color:#fde68a;">${UI_ICONS.dice} ${prod.dice.total}</span>${chips.join('')}`;
     }
     banner.classList.remove('hidden');
 
@@ -1410,10 +1541,16 @@
     $('set-mode').value = s.mode || 'classic';
     $('set-vp').value = String(s.victoryPoints || 10);
     $('set-bot-speed').value = String(s.botDelayMs || 2000);
+    $('set-seafarers-map').value = s.seafarersMap || 'random';
+    $('set-gold-count').value = String(s.goldCount || 3);
     $('set-timers').checked = Boolean(s.timersEnabled);
     $('set-friendly-robber').checked = Boolean(s.friendlyRobber);
 
-    for (const id of ['set-mode', 'set-vp', 'set-bot-speed', 'set-timers', 'set-friendly-robber']) {
+    const isSf = (s.mode || 'classic') === 'seafarers';
+    $('seafarers-map-field').classList.toggle('hidden', !isSf);
+    $('seafarers-gold-field').classList.toggle('hidden', !isSf);
+
+    for (const id of ['set-mode', 'set-vp', 'set-bot-speed', 'set-seafarers-map', 'set-gold-count', 'set-timers', 'set-friendly-robber']) {
       $(id).disabled = !amHost;
     }
 
@@ -1660,7 +1797,11 @@
 
     const chatList = $('chat-list');
     chatList.innerHTML = state.room.chat
-      .map((m) => `<li class="chat-item"><strong>${escapeHtml(m.sender)}:</strong>${escapeHtml(m.text)}</li>`)
+      .map((m) => {
+        const senderPlayer = g.players.find((p) => p.id === m.senderId);
+        const col = m.senderColor || (senderPlayer && senderPlayer.color && senderPlayer.color.hex) || '#fbbf24';
+        return `<li class="chat-item"><span class="chat-sender" style="color:${col}"><span class="chat-sender-dot" style="background:${col}"></span>${escapeHtml(m.sender)}:</span>${escapeHtml(m.text)}</li>`;
+      })
       .join('');
     chatList.scrollTop = chatList.scrollHeight;
 

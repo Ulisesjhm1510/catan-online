@@ -35,10 +35,10 @@ const COMMODITY_FOR_TERRAIN = {
 };
 
 const PLAYER_COLORS = [
-  { id: 'red', name: 'Rojo', hex: '#d9483b', light: '#fca5a5' },
-  { id: 'blue', name: 'Azul', hex: '#2563eb', light: '#93c5fd' },
-  { id: 'orange', name: 'Naranja', hex: '#ea580c', light: '#fdba74' },
-  { id: 'white', name: 'Blanco', hex: '#e2e8f0', light: '#f8fafc' }
+  { id: 'red', name: 'Rojo', hex: '#e11d48', light: '#fda4af' },
+  { id: 'blue', name: 'Azul', hex: '#3b82f6', light: '#93c5fd' },
+  { id: 'orange', name: 'Naranja', hex: '#f59e0b', light: '#fde68a' },
+  { id: 'white', name: 'Blanco', hex: '#f1f5f9', light: '#ffffff' }
 ];
 
 // Classic 19-hex island (radius 2)
@@ -221,7 +221,167 @@ function assignFairNumbers(coords, terrains) {
   return terrains.map((t) => (t === 'desert' || t === 'sea' ? null : candidate[idx++]));
 }
 
-function generateBoard(mode = 'classic') {
+function generateSeafarersLayout(seafarersMap = 'random', goldCount = 3) {
+  const coords = SEAFARERS_LAYOUT.map(({ q, r }) => ({ q, r }));
+  const n = coords.length;
+  const gCount = Math.min(4, Math.max(2, Number(goldCount) || 3));
+
+  // Precompute neighbor indices for the 37-hex grid
+  const neighbors = coords.map((a, i) => {
+    const list = [];
+    for (let j = 0; j < n; j++) {
+      if (i !== j && hexDistance(a, coords[j]) === 1) list.push(j);
+    }
+    return list;
+  });
+
+  if (seafarersMap === 'four_islands') {
+    // 4 balanced islands in the 4 quadrants separated by a central cross sea channel
+    const islandDef = [
+      // NW island (group 0) - 6 hexes
+      0, 1, 2, 7, 8, 9,
+      // NE island (group 1) - 5 hexes
+      4, 5, 6, 12, 13,
+      // SW island (group 2) - 5 hexes
+      22, 23, 24, 30, 31,
+      // SE island (group 3) - 6 hexes
+      27, 28, 29, 34, 35, 36
+    ];
+    const groupByIdx = new Map();
+    [0, 1, 2, 7, 8, 9].forEach((i) => groupByIdx.set(i, 0));
+    [4, 5, 6, 12, 13].forEach((i) => groupByIdx.set(i, 1));
+    [22, 23, 24, 30, 31].forEach((i) => groupByIdx.set(i, 2));
+    [27, 28, 29, 34, 35, 36].forEach((i) => groupByIdx.set(i, 3));
+
+    const landIndices = shuffle(islandDef);
+    const goldSet = new Set(landIndices.slice(0, gCount));
+    const basePool = shuffle([
+      'wood', 'wood', 'wood', 'wood',
+      'brick', 'brick', 'brick', 'brick',
+      'sheep', 'sheep', 'sheep', 'sheep',
+      'wheat', 'wheat', 'wheat', 'wheat',
+      'ore', 'ore', 'ore', 'desert'
+    ]);
+    let pIdx = 0;
+    const terrains = coords.map((_, i) => {
+      if (!groupByIdx.has(i)) return 'sea';
+      if (goldSet.has(i)) return 'gold';
+      return basePool[pIdx++ % basePool.length];
+    });
+    const islandGroups = coords.map((_, i) => (groupByIdx.has(i) ? groupByIdx.get(i) : null));
+    return { coords, terrains, islandGroups };
+  }
+
+  if (seafarersMap === 'new_shores') {
+    const mainPool = shuffle(SEAFARERS_MAIN_TERRAINS);
+    const outerIndices = [];
+    SEAFARERS_LAYOUT.forEach((cell, i) => {
+      if (cell.kind === 'island' || cell.kind === 'gold') outerIndices.push(i);
+    });
+    const goldSet = new Set(shuffle(outerIndices).slice(0, gCount));
+    const islePool = shuffle(['ore', 'wheat', 'wood', 'brick', 'sheep', 'ore', 'wheat', 'wood', 'desert']);
+    let mIdx = 0;
+    let iIdx = 0;
+    const terrains = SEAFARERS_LAYOUT.map((cell, i) => {
+      if (cell.kind === 'sea') return 'sea';
+      if (cell.kind === 'main') return mainPool[mIdx++];
+      if (goldSet.has(i)) return 'gold';
+      return islePool[iIdx++ % islePool.length];
+    });
+    const islandGroups = SEAFARERS_LAYOUT.map((cell) => (cell.kind === 'sea' ? null : cell.group));
+    return { coords, terrains, islandGroups };
+  }
+
+  // 'random' (Default): Procedurally generated 37-hex Seafarers archipelago every match!
+  for (let attempt = 0; attempt < 30; attempt++) {
+    // Pick a random edge seed for the 14-hex Main Island (west or east side randomly!)
+    const flipEast = Math.random() < 0.5;
+    const seeds = flipEast ? [5, 6, 13, 14, 21, 29, 36] : [0, 7, 8, 15, 22, 23, 30];
+    const startIdx = seeds[Math.floor(Math.random() * seeds.length)];
+
+    const mainSet = new Set([startIdx]);
+    while (mainSet.size < 14) {
+      const frontier = new Set();
+      for (const idx of mainSet) {
+        for (const nb of neighbors[idx]) {
+          if (!mainSet.has(nb)) frontier.add(nb);
+        }
+      }
+      if (frontier.size === 0) break;
+      // Bias slightly toward compact growth on the seed's side of the map
+      const candidates = [...frontier].sort((a, b) => {
+        const ax = coords[a].q + coords[a].r * 0.5;
+        const bx = coords[b].q + coords[b].r * 0.5;
+        const dirScore = flipEast ? (bx - ax) : (ax - bx);
+        return dirScore + (Math.random() - 0.5) * 3.2;
+      });
+      mainSet.add(candidates[0]);
+    }
+
+    // Reserve a 1-hex sea channel around the Main Island
+    const channelSet = new Set();
+    for (const idx of mainSet) {
+      for (const nb of neighbors[idx]) {
+        if (!mainSet.has(nb)) channelSet.add(nb);
+      }
+    }
+
+    const outerPool = [];
+    for (let i = 0; i < n; i++) {
+      if (!mainSet.has(i) && !channelSet.has(i)) outerPool.push(i);
+    }
+    if (outerPool.length < 7) continue;
+
+    // Pick 8-9 outer island hexes randomly
+    const outerTarget = Math.min(outerPool.length, 9);
+    const outerSet = new Set(shuffle(outerPool).slice(0, outerTarget));
+
+    // Group connected outer hexes into distinct islandGroups (1, 2, 3...)
+    const islandGroups = new Array(n).fill(null);
+    for (const idx of mainSet) islandGroups[idx] = 0;
+
+    let nextGroup = 1;
+    const visitedOuter = new Set();
+    for (const idx of outerSet) {
+      if (visitedOuter.has(idx)) continue;
+      const queue = [idx];
+      visitedOuter.add(idx);
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        islandGroups[cur] = nextGroup;
+        for (const nb of neighbors[cur]) {
+          if (outerSet.has(nb) && !visitedOuter.has(nb)) {
+            visitedOuter.add(nb);
+            queue.push(nb);
+          }
+        }
+      }
+      nextGroup++;
+    }
+
+    const mainRes = shuffle(SEAFARERS_MAIN_TERRAINS);
+    const outerArr = shuffle([...outerSet]);
+    const goldSet = new Set(outerArr.slice(0, Math.min(gCount, outerArr.length)));
+    const isleRes = shuffle(['ore', 'wheat', 'wood', 'brick', 'sheep', 'ore', 'wheat', 'wood', 'desert']);
+
+    let mIdx = 0;
+    let iIdx = 0;
+    const terrains = coords.map((_, i) => {
+      if (mainSet.has(i)) return mainRes[mIdx++];
+      if (outerSet.has(i)) {
+        if (goldSet.has(i)) return 'gold';
+        return isleRes[iIdx++ % isleRes.length];
+      }
+      return 'sea';
+    });
+
+    return { coords, terrains, islandGroups };
+  }
+
+  return generateSeafarersLayout('new_shores', gCount);
+}
+
+function generateBoard(mode = 'classic', options = {}) {
   const isSeafarers = mode === 'seafarers';
   const hexSize = isSeafarers ? 47 : 62;
 
@@ -234,18 +394,10 @@ function generateBoard(mode = 'classic') {
     terrains = shuffle(CLASSIC_TERRAIN_POOL);
     islandGroups = coords.map(() => 0);
   } else {
-    coords = SEAFARERS_LAYOUT.map(({ q, r }) => ({ q, r }));
-    const mainPool = shuffle(SEAFARERS_MAIN_TERRAINS);
-    const islePool = shuffle(SEAFARERS_ISLAND_TERRAINS);
-    let mIdx = 0;
-    let iIdx = 0;
-    terrains = SEAFARERS_LAYOUT.map((cell) => {
-      if (cell.kind === 'sea') return 'sea';
-      if (cell.kind === 'gold') return 'gold';
-      if (cell.kind === 'main') return mainPool[mIdx++];
-      return islePool[iIdx++ % islePool.length];
-    });
-    islandGroups = SEAFARERS_LAYOUT.map((cell) => (cell.kind === 'sea' ? null : cell.group));
+    const sf = generateSeafarersLayout(options.seafarersMap || 'random', options.goldCount || 3);
+    coords = sf.coords;
+    terrains = sf.terrains;
+    islandGroups = sf.islandGroups;
   }
 
   const numbers = assignFairNumbers(coords, terrains);
@@ -379,29 +531,33 @@ function generateBoard(mode = 'classic') {
       ports.push({ id: p, type, v1: edge.v1, v2: edge.v2, x: px, y: py });
     }
   } else {
-    // Place 6 coastal ports along the outer perimeter of the Main Island (pointing outward into the sea frame,
-    // keeping the inner Sea Channel 100% clear for building and clicking Ships!)
-    const outerMainEdges = edges.filter((e) => {
+    // Place 6 coastal ports along the outer perimeter of land hexes (pointing outward into the ocean border,
+    // keeping all inner Sea Channels 100% clear for building and clicking Ships!)
+    const outerLandEdges = edges.filter((e) => {
       if (e.hexes.length !== 1) return false;
-      return hexes[e.hexes[0]].islandGroup === 0;
+      const h = hexes[e.hexes[0]];
+      return h.terrain !== 'sea' && (options.seafarersMap === 'four_islands' ? true : h.islandGroup === 0);
     });
-    outerMainEdges.sort((e1, e2) => {
+    const portPoolEdges = outerLandEdges.length >= 6
+      ? outerLandEdges
+      : edges.filter((e) => e.hexes.length === 1 && hexes[e.hexes[0]].terrain !== 'sea');
+
+    portPoolEdges.sort((e1, e2) => {
       const m1x = (vertices[e1.v1].x + vertices[e1.v2].x) / 2;
       const m1y = (vertices[e1.v1].y + vertices[e1.v2].y) / 2;
       const m2x = (vertices[e2.v1].x + vertices[e2.v2].x) / 2;
       const m2y = (vertices[e2.v1].y + vertices[e2.v2].y) / 2;
-      return Math.atan2(m1y, m1x + 140) - Math.atan2(m2y, m2x + 140);
+      return Math.atan2(m1y, m1x) - Math.atan2(m2y, m2x);
     });
     const seafarerPorts = shuffle(['3:1', 'wood', 'sheep', '3:1', 'wheat', 'ore']);
-    const step = Math.max(1, Math.floor(outerMainEdges.length / seafarerPorts.length));
-    for (let p = 0; p < seafarerPorts.length && p * step < outerMainEdges.length; p++) {
-      const edge = outerMainEdges[p * step];
+    const step = Math.max(1, Math.floor(portPoolEdges.length / seafarerPorts.length));
+    for (let p = 0; p < seafarerPorts.length && p * step < portPoolEdges.length; p++) {
+      const edge = portPoolEdges[p * step];
       const h = hexes[edge.hexes[0]];
       const v1 = vertices[edge.v1];
       const v2 = vertices[edge.v2];
       const mx = (v1.x + v2.x) / 2;
       const my = (v1.y + v2.y) / 2;
-      // Push port outward away from its land hex center
       const dx = mx - h.x;
       const dy = my - h.y;
       const dist = Math.hypot(dx, dy) || 1;
@@ -432,6 +588,8 @@ class CatanGame {
 
     this.mode = ['seafarers', 'blind', 'knights'].includes(options.mode) ? options.mode : 'classic';
     this.isSeafarers = this.mode === 'seafarers';
+    this.seafarersMap = ['random', 'four_islands', 'new_shores'].includes(options.seafarersMap) ? options.seafarersMap : 'random';
+    this.goldCount = Math.min(4, Math.max(2, Number(options.goldCount) || 3));
     this.isBlind = this.mode === 'blind';
     this.isKnights = this.mode === 'knights';
     this.boardRevealed = !this.isBlind;
@@ -443,7 +601,10 @@ class CatanGame {
     this.barbarianPos = 0; // 0..7 (attack at 7)
     this.metropolisOwners = { paper: null, cloth: null, coin: null };
 
-    const board = generateBoard(this.isSeafarers ? 'seafarers' : 'classic');
+    const board = generateBoard(this.isSeafarers ? 'seafarers' : 'classic', {
+      seafarersMap: this.seafarersMap,
+      goldCount: this.goldCount
+    });
     this.hexes = board.hexes;
     this.vertices = board.vertices;
     this.edges = board.edges;
@@ -600,8 +761,8 @@ class CatanGame {
     const v = this.vertices[vertexId];
     if (!v || v.building) return false;
     if (!this.vertexHasLand(vertexId)) return false;
-    // In Seafarers, starting settlements go on the main island
-    if (this.isSeafarers && !this.vertexIsMainIsland(vertexId)) return false;
+    // In Seafarers (except Four Islands), starting settlements go on the main island
+    if (this.isSeafarers && this.seafarersMap !== 'four_islands' && !this.vertexIsMainIsland(vertexId)) return false;
     return v.neighbors.every((nid) => !this.vertices[nid].building);
   }
 

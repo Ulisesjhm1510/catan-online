@@ -59,7 +59,7 @@
             <span class="mode-card-ico"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M4 19 H24 L20 24 H8 Z" fill="#92400e" stroke="#fef3c7" stroke-width="1.4"/><line x1="13" y1="19" x2="13" y2="5" stroke="#fef3c7" stroke-width="1.6"/><path d="M13 6 Q22 11 13 17 Z" fill="#38bdf8" stroke="#fef3c7" stroke-width="1.2"/><path d="M12 8 Q6 12 12 17 Z" fill="#bae6fd"/></svg></span>
             <div class="mode-card-info">
               <strong>Navegantes (Seafarers)</strong>
-              <span>Archipiélago panorámico, barcos, Ríos de Oro y Pirata.</span>
+              <span>Archipiélago aleatorio o Cuatro Islas, barcos, Ríos de Oro y Pirata.</span>
             </div>
             <span class="mode-card-badge">12 PV</span>
           </button>
@@ -192,6 +192,24 @@
             </select>
           </label>
 
+          <label id="seafarers-map-field" class="setting-field hidden">
+            <span>Mapa de Navegantes</span>
+            <select id="set-seafarers-map">
+              <option value="random">Archipiélago Aleatorio</option>
+              <option value="four_islands">Cuatro Islas (Clásico)</option>
+              <option value="new_shores">Nuevas Costas (Clásico)</option>
+            </select>
+          </label>
+
+          <label id="seafarers-gold-field" class="setting-field hidden">
+            <span>Ríos de Oro</span>
+            <select id="set-gold-count">
+              <option value="2">2 Ríos de Oro</option>
+              <option value="3" selected>3 Ríos de Oro (Estándar)</option>
+              <option value="4">4 Ríos de Oro (Rico)</option>
+            </select>
+          </label>
+
           <div class="setting-toggles">
             <label class="toggle-row">
               <input id="set-timers" type="checkbox" checked>
@@ -309,10 +327,21 @@
           <div id="city-upgrades-bar" class="city-upgrades-bar"></div>
         </div>
 
-        <!-- Board SVG + Independent One-Shot FX Overlay -->
-        <div class="board-container">
-          <svg id="catan-board" viewBox="-325 -300 650 600" aria-label="Tablero ilustrado de Catán"></svg>
-          <svg id="catan-fx-overlay" class="board-fx-overlay" viewBox="-325 -300 650 600" aria-hidden="true"></svg>
+        <!-- Board SVG + Independent One-Shot FX Overlay (Zoomable & Pannable) -->
+        <div id="board-container" class="board-container">
+          <div id="board-viewport" class="board-viewport">
+            <svg id="catan-board" viewBox="-325 -300 650 600" aria-label="Tablero ilustrado de Catán"></svg>
+            <svg id="catan-fx-overlay" class="board-fx-overlay" viewBox="-325 -300 650 600" aria-hidden="true"></svg>
+          </div>
+          <div class="zoom-controls" aria-label="Controles de zoom del mapa">
+            <button id="btn-zoom-in" type="button" class="zoom-btn" title="Acercar mapa" aria-label="Acercar">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+            <button id="btn-zoom-reset" type="button" class="zoom-btn zoom-pct" title="Restablecer zoom">100%</button>
+            <button id="btn-zoom-out" type="button" class="zoom-btn" title="Alejar mapa" aria-label="Alejar">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
         </div>
 
         <!-- Animated Production Banner -->

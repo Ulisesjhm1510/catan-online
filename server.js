@@ -27,7 +27,9 @@ const rooms = new Map();
 
 function defaultSettings() {
   return {
-    mode: 'classic', // 'classic' | 'seafarers'
+    mode: 'classic', // 'classic' | 'seafarers' | 'knights' | 'blind'
+    seafarersMap: 'random', // 'random' | 'four_islands' | 'new_shores'
+    goldCount: 3, // 2 | 3 | 4
     victoryPoints: 10,
     timersEnabled: true,
     diceSeconds: 5,
@@ -660,6 +662,12 @@ wss.on('connection', (ws) => {
           if ([1200, 2000, 2800].includes(Number(s.botDelayMs))) {
             currentRoom.settings.botDelayMs = Number(s.botDelayMs);
           }
+          if (['random', 'four_islands', 'new_shores'].includes(s.seafarersMap)) {
+            currentRoom.settings.seafarersMap = s.seafarersMap;
+          }
+          if ([2, 3, 4].includes(Number(s.goldCount))) {
+            currentRoom.settings.goldCount = Number(s.goldCount);
+          }
           broadcastRoom(currentRoom);
           break;
         }
@@ -777,10 +785,13 @@ wss.on('connection', (ws) => {
           if (!currentRoom || !currentPlayer) return;
           const text = String(msg.text || '').trim().slice(0, 200);
           if (!text) return;
+          const pIdx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          const senderColor = (PLAYER_COLORS[pIdx] && PLAYER_COLORS[pIdx].hex) || '#fbbf24';
           currentRoom.chat.push({
             id: generateId('m'),
             sender: currentPlayer.name,
             senderId: currentPlayer.id,
+            senderColor,
             text,
             ts: Date.now()
           });
