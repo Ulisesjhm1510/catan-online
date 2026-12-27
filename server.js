@@ -55,6 +55,19 @@ function generateId(prefix = 'p') {
   return `${prefix}_${crypto.randomBytes(6).toString('hex')}`;
 }
 
+function getColorObj(colorId, fallbackIdx = 0) {
+  return PLAYER_COLORS.find((c) => c.id === colorId) || PLAYER_COLORS[fallbackIdx % PLAYER_COLORS.length];
+}
+
+function pickAvailableColorId(room, preferredId = null) {
+  const used = new Set((room ? room.players : []).map((p) => p.colorId).filter(Boolean));
+  if (preferredId && PLAYER_COLORS.some((c) => c.id === preferredId) && !used.has(preferredId)) {
+    return preferredId;
+  }
+  const free = PLAYER_COLORS.find((c) => !used.has(c.id));
+  return free ? free.id : PLAYER_COLORS[0].id;
+}
+
 function sendJson(ws, payload) {
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify(payload));
@@ -96,9 +109,10 @@ function broadcastRoom(room) {
     name: p.name,
     isBot: p.isBot,
     style: p.style || 'classic',
+    colorId: p.colorId || PLAYER_COLORS[idx % PLAYER_COLORS.length].id,
     connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
     isHost: p.id === room.hostId,
-    color: PLAYER_COLORS[idx]
+    color: getColorObj(p.colorId, idx)
   }));
 
   const now = Date.now();
@@ -120,6 +134,7 @@ function broadcastRoom(room) {
         hostId: room.hostId,
         started: Boolean(room.game),
         settings: room.settings,
+        availableColors: PLAYER_COLORS,
         players: lobbyPlayers,
         chat: room.chat.slice(-40)
       },
@@ -549,6 +564,7 @@ wss.on('connection', (ws) => {
           const validStyles = ['classic', 'nordic', 'oriental', 'desert', 'fortress'];
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
           const style = validStyles.includes(msg.style) ? msg.style : 'classic';
+          const colorId = pickAvailableColorId(null, msg.colorId);
           const code = generateRoomCode();
           const player = {
             id: generateId('p'),
@@ -556,6 +572,7 @@ wss.on('connection', (ws) => {
             name,
             isBot: false,
             style,
+            colorId,
             ws
           };
           const initSettings = defaultSettings();
@@ -609,12 +626,14 @@ wss.on('connection', (ws) => {
           if (room.game) throw new Error('La partida ya comenzó.');
           if (room.players.length >= 4) throw new Error('La sala está llena (máximo 4 jugadores).');
 
+          const colorId = pickAvailableColorId(room, msg.colorId);
           const player = {
             id: generateId('p'),
             token: generateId('t'),
             name,
             isBot: false,
             style,
+            colorId,
             ws
           };
           room.players.push(player);
@@ -633,6 +652,35 @@ wss.on('connection', (ws) => {
           if (currentRoom.game) {
             const gPlayer = currentRoom.game.players.find((p) => p.id === currentPlayer.id);
             if (gPlayer) gPlayer.style = msg.style;
+          }
+          broadcastRoom(currentRoom);
+          break;
+        }
+
+        case 'set_color': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          const targetColor = PLAYER_COLORS.find((c) => c.id === msg.colorId);
+          if (!targetColor) throw new Error('Color inválido.');
+          if (currentPlayer.colorId === targetColor.id) break;
+
+          const occupant = currentRoom.players.find((p) => p.id !== currentPlayer.id && p.colorId === targetColor.id);
+          if (occupant) {
+            if (!occupant.isBot) {
+              throw new Error(`El color ${targetColor.name} ya lo usa ${occupant.name}.`);
+            }
+            // Swap bot to the player's previous color so humans can always claim any bot's color
+            const oldColorId = currentPlayer.colorId;
+            occupant.colorId = oldColorId;
+            if (currentRoom.game) {
+              const gOcc = currentRoom.game.players.find((p) => p.id === occupant.id);
+              if (gOcc) gOcc.color = getColorObj(oldColorId);
+            }
+          }
+
+          currentPlayer.colorId = targetColor.id;
+          if (currentRoom.game) {
+            const gPlayer = currentRoom.game.players.find((p) => p.id === currentPlayer.id);
+            if (gPlayer) gPlayer.color = targetColor;
           }
           broadcastRoom(currentRoom);
           break;
@@ -688,6 +736,7 @@ wss.on('connection', (ws) => {
             name: botName,
             isBot: true,
             style: botStyles[currentRoom.players.length % botStyles.length],
+            colorId: pickAvailableColorId(currentRoom),
             ws: null
           });
           broadcastRoom(currentRoom);
@@ -714,7 +763,7 @@ wss.on('connection', (ws) => {
           }
           currentRoom.lastTurnKey = null;
           currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic' })),
+            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic', colorId: p.colorId })),
             currentRoom.settings
           );
           broadcastRoom(currentRoom);
@@ -726,7 +775,7 @@ wss.on('connection', (ws) => {
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede reiniciar.');
           currentRoom.lastTurnKey = null;
           currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic' })),
+            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic', colorId: p.colorId })),
             currentRoom.settings
           );
           broadcastRoom(currentRoom);
@@ -786,7 +835,7 @@ wss.on('connection', (ws) => {
           const text = String(msg.text || '').trim().slice(0, 200);
           if (!text) return;
           const pIdx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
-          const senderColor = (PLAYER_COLORS[pIdx] && PLAYER_COLORS[pIdx].hex) || '#fbbf24';
+          const senderColor = getColorObj(currentPlayer.colorId, pIdx >= 0 ? pIdx : 0).hex;
           currentRoom.chat.push({
             id: generateId('m'),
             sender: currentPlayer.name,

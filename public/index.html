@@ -142,12 +142,13 @@
         </div>
       </div>
 
-      <!-- Per-Player Architecture Style Selector -->
+      <!-- Per-Player Color & Architecture Style Selector -->
       <div class="style-picker-box">
         <div class="settings-header">
-          <h2>Tu Estilo de Casas y Ciudades</h2>
+          <h2>Tu Color y Estilo de Casas</h2>
           <span class="seats-hint">Cada jugador elige el suyo</span>
         </div>
+        <div id="lobby-color-picker" class="color-picker-row" role="radiogroup" aria-label="Elige tu color"></div>
         <div id="lobby-style-picker" class="style-picker-grid"></div>
       </div>
 
@@ -615,14 +616,15 @@
     </div>
   </dialog>
 
-  <!-- 9. Per-Player Architecture Style Dialog (Live Mid-Game Picker) -->
+  <!-- 9. Per-Player Color & Architecture Style Dialog (Live Mid-Game Picker) -->
   <dialog id="style-dialog" closedby="any" aria-labelledby="style-dialog-title">
     <div class="dialog-header">
-      <h1 id="style-dialog-title" class="display-font">Estilo de Casas y Ciudades</h1>
+      <h1 id="style-dialog-title" class="display-font">Color y Estilo de Casas</h1>
       <button type="button" class="btn-icon-close" data-close-dialog="style-dialog" aria-label="Cerrar">✕</button>
     </div>
     <div class="dialog-body">
-      <p class="helper-text">Elige el diseño de tus poblados y ciudades en el tablero. Los demás jugadores verán tu estilo al instante.</p>
+      <p class="helper-text">Elige tu color y el diseño de tus poblados y ciudades. Los demás jugadores verán tu cambio al instante.</p>
+      <div id="game-color-picker" class="color-picker-row" role="radiogroup" aria-label="Elige tu color"></div>
       <div id="game-style-picker" class="style-picker-grid"></div>
     </div>
     <div class="dialog-footer">

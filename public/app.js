@@ -515,7 +515,43 @@
     }
   })();
 
-  // --- Per-Player Building Style Picker (Lobby & Live Mid-Game) ---
+  // --- Per-Player Color & Building Style Picker (Lobby & Live Mid-Game) ---
+
+  const DEFAULT_COLORS = [
+    { id: 'red', name: 'Rojo', hex: '#e11d48' },
+    { id: 'blue', name: 'Azul', hex: '#3b82f6' },
+    { id: 'orange', name: 'Naranja', hex: '#f59e0b' },
+    { id: 'emerald', name: 'Verde', hex: '#10b981' },
+    { id: 'purple', name: 'Morado', hex: '#a855f7' },
+    { id: 'white', name: 'Blanco', hex: '#f1f5f9' }
+  ];
+
+  function renderColorPicker(container, activeColorId, players = []) {
+    if (!container) return;
+    const palette = (state.room && state.room.availableColors) || DEFAULT_COLORS;
+    container.innerHTML = '';
+
+    for (const c of palette) {
+      const occupant = players.find((p) => p.id !== state.youId && ((p.color && p.color.id === c.id) || p.colorId === c.id));
+      const takenByHuman = Boolean(occupant && !occupant.isBot);
+      const isSelected = activeColorId === c.id;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `color-swatch-btn ${isSelected ? 'selected' : ''}`;
+      btn.disabled = takenByHuman;
+      btn.setAttribute('aria-checked', String(isSelected));
+      btn.title = takenByHuman
+        ? `${c.name} (usado por ${occupant.name})`
+        : (occupant && occupant.isBot ? `Elegir ${c.name} (intercambia con ${occupant.name})` : `Elegir ${c.name}`);
+      btn.innerHTML = `<span class="color-swatch-dot" style="background:${c.hex}"></span><span>${c.name}</span>`;
+      btn.addEventListener('click', () => {
+        localStorage.setItem('catan_color', c.id);
+        send({ type: 'set_color', colorId: c.id });
+      });
+      container.appendChild(btn);
+    }
+  }
 
   function renderStylePicker(container, activeStyle, playerColor) {
     if (!container) return;
@@ -542,7 +578,10 @@
 
   $('btn-open-style').addEventListener('click', () => {
     const me = state.game && state.game.players.find((p) => p.id === state.youId);
-    if (me) renderStylePicker($('game-style-picker'), me.style || 'classic', me.color.hex);
+    if (me) {
+      renderColorPicker($('game-color-picker'), me.color.id, state.game.players);
+      renderStylePicker($('game-style-picker'), me.style || 'classic', me.color.hex);
+    }
     $('style-dialog').showModal();
   });
 
@@ -684,16 +723,18 @@
     clearLobbyError();
     const name = $('player-name').value.trim() || 'Jugador 1';
     const style = localStorage.getItem('catan_style') || 'classic';
-    connectWS(() => send({ type: 'create_room', name, mode: selectedHeroMode, style }));
+    const colorId = localStorage.getItem('catan_color') || null;
+    connectWS(() => send({ type: 'create_room', name, mode: selectedHeroMode, style, colorId }));
   });
 
   $('btn-join-room').addEventListener('click', () => {
     clearLobbyError();
     const name = $('player-name').value.trim() || 'Jugador';
     const style = localStorage.getItem('catan_style') || 'classic';
+    const colorId = localStorage.getItem('catan_color') || null;
     const code = $('room-code-input').value.trim().toUpperCase();
     if (code.length < 4) return showLobbyError('Ingresa el código de 4 letras de la sala.');
-    connectWS(() => send({ type: 'join_room', code, name, style }));
+    connectWS(() => send({ type: 'join_room', code, name, style, colorId }));
   });
 
   function pushSettingsChange(partial) {
@@ -724,13 +765,13 @@
   function clampBoardPan() {
     const container = $('board-container');
     if (!container) return;
-    if (boardZoom <= 1) {
+    if (boardZoom <= 1.01) {
       boardPanX = 0;
       boardPanY = 0;
       return;
     }
-    const maxX = (container.clientWidth * (boardZoom - 1)) / 2 + 40;
-    const maxY = (container.clientHeight * (boardZoom - 1)) / 2 + 40;
+    const maxX = (container.clientWidth * (boardZoom - 1)) / 2 + 120;
+    const maxY = (container.clientHeight * (boardZoom - 1)) / 2 + 120;
     boardPanX = Math.max(-maxX, Math.min(maxX, boardPanX));
     boardPanY = Math.max(-maxY, Math.min(maxY, boardPanY));
   }
@@ -750,12 +791,12 @@
   }
 
   function setBoardZoom(nextZoom) {
-    boardZoom = Math.max(1, Math.min(2.8, Math.round(nextZoom * 100) / 100));
+    boardZoom = Math.max(0.75, Math.min(3.0, Math.round(nextZoom * 100) / 100));
     applyBoardTransform();
   }
 
-  $('btn-zoom-in').addEventListener('click', () => setBoardZoom(boardZoom + 0.3));
-  $('btn-zoom-out').addEventListener('click', () => setBoardZoom(boardZoom - 0.3));
+  $('btn-zoom-in').addEventListener('click', () => setBoardZoom(boardZoom + 0.25));
+  $('btn-zoom-out').addEventListener('click', () => setBoardZoom(boardZoom - 0.25));
   $('btn-zoom-reset').addEventListener('click', () => {
     boardZoom = 1;
     boardPanX = 0;
@@ -769,7 +810,7 @@
 
     container.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.18 : -0.18;
+      const delta = e.deltaY < 0 ? 0.16 : -0.16;
       setBoardZoom(boardZoom + delta);
     }, { passive: false });
 
@@ -782,6 +823,7 @@
       panStartY = e.clientY;
       panOriginX = boardPanX;
       panOriginY = boardPanY;
+      container.classList.add('is-panning');
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -798,6 +840,7 @@
 
     window.addEventListener('pointerup', () => {
       panDragging = false;
+      container.classList.remove('is-panning');
       setTimeout(() => { panMoved = false; }, 0);
     });
 
@@ -1556,6 +1599,7 @@
 
     const meLobby = state.room.players.find((p) => p.id === state.youId);
     if (meLobby) {
+      renderColorPicker($('lobby-color-picker'), meLobby.color.id, state.room.players);
       renderStylePicker($('lobby-style-picker'), meLobby.style || 'classic', meLobby.color.hex);
     }
 
@@ -1617,9 +1661,10 @@
       buildMode = null;
     }
 
-    // Refresh live style dialog if open
+    // Refresh live style & color dialog if open
     const styleDlg = $('style-dialog');
     if (styleDlg && styleDlg.open && me) {
+      renderColorPicker($('game-color-picker'), me.color.id, g.players);
       renderStylePicker($('game-style-picker'), me.style || 'classic', me.color.hex);
     }
 

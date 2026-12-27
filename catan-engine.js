@@ -38,6 +38,8 @@ const PLAYER_COLORS = [
   { id: 'red', name: 'Rojo', hex: '#e11d48', light: '#fda4af' },
   { id: 'blue', name: 'Azul', hex: '#3b82f6', light: '#93c5fd' },
   { id: 'orange', name: 'Naranja', hex: '#f59e0b', light: '#fde68a' },
+  { id: 'emerald', name: 'Verde', hex: '#10b981', light: '#6ee7b7' },
+  { id: 'purple', name: 'Morado', hex: '#a855f7', light: '#d8b4fe' },
   { id: 'white', name: 'Blanco', hex: '#f1f5f9', light: '#ffffff' }
 ];
 
@@ -617,7 +619,7 @@ class CatanGame {
       name: spec.name,
       isBot: !!spec.isBot,
       style: spec.style || 'classic',
-      color: PLAYER_COLORS[idx],
+      color: PLAYER_COLORS.find((c) => c.id === spec.colorId) || PLAYER_COLORS[idx % PLAYER_COLORS.length],
       resources: emptyResources(),
       commodities: { paper: 0, cloth: 0, coin: 0 },
       improvements: { paper: 0, cloth: 0, coin: 0 }, // 0..5

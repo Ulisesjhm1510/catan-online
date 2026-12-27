@@ -48,8 +48,11 @@ const sfOrder = ['p1', 'p2', 'p3', 'p3', 'p2', 'p1'];
 for (const pid of sfOrder) {
   const validV = seafarers.getValidSetupSettlements();
   assert(validV.length > 0);
-  // Pick a coastal vertex on main island with >=2 sea edges so an open sea edge remains after setup
-  const coastalV = validV.find((vid) => seafarers.vertices[vid].edges.filter((eid) => seafarers.edges[eid].isSeaEdge).length >= 2)
+  // Pick a coastal vertex on main island with open sea edges not blocked by the Pirate
+  const coastalV = validV.find((vid) => seafarers.vertices[vid].edges.filter((eid) => {
+    const e = seafarers.edges[eid];
+    return e.isSeaEdge && !e.hexes.includes(seafarers.pirateHex);
+  }).length >= 2)
     ?? validV.find((vid) => seafarers.vertices[vid].edges.some((eid) => seafarers.edges[eid].isSeaEdge));
   seafarers.placeSetupSettlement(pid, coastalV !== undefined ? coastalV : validV[0]);
   const validE = seafarers.getValidSetupRoads();
