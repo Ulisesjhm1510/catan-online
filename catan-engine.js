@@ -383,15 +383,136 @@ function generateSeafarersLayout(seafarersMap = 'random', goldCount = 3) {
   return generateSeafarersLayout('new_shores', gCount);
 }
 
+function generateMegaLayout(goldCount = 4) {
+  // 51-hex Grand Oceanic Map (7 rows: 6-7-8-9-8-7-6) centered around (0,0)
+  const rowDefs = [
+    { r: -3, cols: [-3, -2, -1, 0, 1, 2] },       // 6
+    { r: -2, cols: [-3, -2, -1, 0, 1, 2, 3] },    // 7
+    { r: -1, cols: [-4, -3, -2, -1, 0, 1, 2, 3] },// 8
+    { r: 0,  cols: [-4, -3, -2, -1, 0, 1, 2, 3, 4] }, // 9
+    { r: 1,  cols: [-4, -3, -2, -1, 0, 1, 2, 3] },// 8
+    { r: 2,  cols: [-3, -2, -1, 0, 1, 2, 3] },    // 7
+    { r: 3,  cols: [-3, -2, -1, 0, 1, 2] }        // 6
+  ];
+  const coords = [];
+  for (const row of rowDefs) {
+    for (const col of row.cols) {
+      const q = col - Math.floor((row.r - (row.r & 1)) / 2);
+      coords.push({ q, r: row.r });
+    }
+  }
+  const n = coords.length; // 51 hexes
+  const gCount = Math.min(5, Math.max(3, Number(goldCount) || 4));
+
+  const neighbors = coords.map((a, i) => {
+    const list = [];
+    for (let j = 0; j < n; j++) {
+      if (i !== j && hexDistance(a, coords[j]) === 1) list.push(j);
+    }
+    return list;
+  });
+
+  // 19-hex Main Continent on the west or east side, surrounded by a sea channel + 13 outer island hexes
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const flipEast = Math.random() < 0.5;
+    const seeds = flipEast ? [5, 12, 20, 29, 37, 44, 50] : [0, 6, 13, 21, 30, 38, 45];
+    const startIdx = seeds[Math.floor(Math.random() * seeds.length)];
+
+    const mainSet = new Set([startIdx]);
+    while (mainSet.size < 19) {
+      const frontier = new Set();
+      for (const idx of mainSet) {
+        for (const nb of neighbors[idx]) {
+          if (!mainSet.has(nb)) frontier.add(nb);
+        }
+      }
+      if (frontier.size === 0) break;
+      const candidates = [...frontier].sort((a, b) => {
+        const ax = coords[a].q + coords[a].r * 0.5;
+        const bx = coords[b].q + coords[b].r * 0.5;
+        const dirScore = flipEast ? (bx - ax) : (ax - bx);
+        return dirScore + (Math.random() - 0.5) * 3.0;
+      });
+      mainSet.add(candidates[0]);
+    }
+
+    const channelSet = new Set();
+    for (const idx of mainSet) {
+      for (const nb of neighbors[idx]) {
+        if (!mainSet.has(nb)) channelSet.add(nb);
+      }
+    }
+
+    const outerPool = [];
+    for (let i = 0; i < n; i++) {
+      if (!mainSet.has(i) && !channelSet.has(i)) outerPool.push(i);
+    }
+    if (outerPool.length < 11) continue;
+
+    const outerTarget = Math.min(outerPool.length, 13);
+    const outerSet = new Set(shuffle(outerPool).slice(0, outerTarget));
+
+    const islandGroups = new Array(n).fill(null);
+    for (const idx of mainSet) islandGroups[idx] = 0;
+
+    let nextGroup = 1;
+    const visitedOuter = new Set();
+    for (const idx of outerSet) {
+      if (visitedOuter.has(idx)) continue;
+      const queue = [idx];
+      visitedOuter.add(idx);
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        islandGroups[cur] = nextGroup;
+        for (const nb of neighbors[cur]) {
+          if (outerSet.has(nb) && !visitedOuter.has(nb)) {
+            visitedOuter.add(nb);
+            queue.push(nb);
+          }
+        }
+      }
+      nextGroup++;
+    }
+
+    const mainRes = shuffle(CLASSIC_TERRAIN_POOL); // 19 hexes exact classic balance!
+    const outerArr = shuffle([...outerSet]);
+    const goldSet = new Set(outerArr.slice(0, Math.min(gCount, outerArr.length)));
+    const isleRes = shuffle([
+      'ore', 'ore', 'wheat', 'wheat', 'wood', 'wood', 'brick', 'brick', 'sheep', 'sheep', 'desert'
+    ]);
+
+    let mIdx = 0;
+    let iIdx = 0;
+    const terrains = coords.map((_, i) => {
+      if (mainSet.has(i)) return mainRes[mIdx++];
+      if (outerSet.has(i)) {
+        if (goldSet.has(i)) return 'gold';
+        return isleRes[iIdx++ % isleRes.length];
+      }
+      return 'sea';
+    });
+
+    return { coords, terrains, islandGroups };
+  }
+
+  return generateSeafarersLayout('random', gCount);
+}
+
 function generateBoard(mode = 'classic', options = {}) {
-  const isSeafarers = mode === 'seafarers';
-  const hexSize = isSeafarers ? 47 : 62;
+  const isMega = mode === 'mega';
+  const isSeafarers = mode === 'seafarers' || isMega;
+  const hexSize = isMega ? 43 : (isSeafarers ? 47 : 62);
 
   let coords;
   let terrains;
   let islandGroups;
 
-  if (!isSeafarers) {
+  if (isMega) {
+    const mg = generateMegaLayout(options.goldCount || 4);
+    coords = mg.coords;
+    terrains = mg.terrains;
+    islandGroups = mg.islandGroups;
+  } else if (!isSeafarers) {
     coords = CLASSIC_HEX_COORDS;
     terrains = shuffle(CLASSIC_TERRAIN_POOL);
     islandGroups = coords.map(() => 0);
@@ -613,9 +734,9 @@ class CatanGame {
     this.harbormasterOwner = null;
     this.harbormasterPoints = 0;
 
-    const board = generateBoard(this.isSeafarers ? 'seafarers' : 'classic', {
+    const board = generateBoard(this.isMega ? 'mega' : (this.isSeafarers ? 'seafarers' : 'classic'), {
       seafarersMap: this.seafarersMap,
-      goldCount: this.goldCount
+      goldCount: this.isMega ? Math.max(4, this.goldCount) : this.goldCount
     });
     this.hexes = board.hexes;
     this.vertices = board.vertices;
@@ -624,7 +745,7 @@ class CatanGame {
     this.robberHex = board.robberHex;
     this.pirateHex = board.pirateHex;
 
-    // Explorers & Pirates / Mega: outer seas & islands start under exploration fog + 3 Pirate Lairs
+    // Explorers & Pirates / Mega: outer seas & islands start under exploration fog + Pirate Lairs
     if (this.isExplorers) {
       const mainHexes = this.hexes.filter((h) => h.islandGroup === 0);
       const nearMainSet = new Set(mainHexes.map((h) => h.id));
@@ -638,7 +759,8 @@ class CatanGame {
         h.pirateLair = false;
       }
       const outerLand = shuffle(this.hexes.filter((h) => h.islandGroup !== null && h.islandGroup > 0));
-      for (const lh of outerLand.slice(0, 3)) {
+      const lairCount = this.isMega ? 4 : 3;
+      for (const lh of outerLand.slice(0, lairCount)) {
         lh.pirateLair = true;
       }
     } else {
@@ -1389,15 +1511,42 @@ class CatanGame {
     const d2 = Math.floor(Math.random() * 6) + 1;
     const total = d1 + d2;
     this.rollSeq++;
-    this.lastDice = { d1, d2, total };
+
+    // Official Cities & Knights 6-sided Event Die:
+    // 3 faces = Barbarian Ship (50% advance rate -> ~14 rolls per attack)
+    // 3 faces = City Gates (Science/Paper, Trade/Cloth, Politics/Coin)
+    let eventDie = null;
+    if (this.isKnights) {
+      const eventFaces = ['barbarian', 'barbarian', 'barbarian', 'paper', 'cloth', 'coin'];
+      eventDie = eventFaces[Math.floor(Math.random() * eventFaces.length)];
+      this.lastEventDie = eventDie;
+    }
+
+    this.lastDice = { d1, d2, total, eventDie };
     this.addLog(`🎲 ${this.currentPlayer.name} tiró ${d1} + ${d2} = ${total}.`, 'dice');
 
-    // Cities & Knights: Barbarian ship advances on every roll (attack at 7)
-    if (this.isKnights) {
-      this.barbarianPos++;
-      if (this.barbarianPos >= 7) {
-        this.resolveBarbarianAttack();
-        if (this.checkVictory()) return this.lastDice;
+    if (this.isKnights && eventDie) {
+      if (eventDie === 'barbarian') {
+        this.barbarianPos++;
+        this.addLog(`🏴‍☠️ Dado de Evento: Barco Bárbaro avanza (${this.barbarianPos}/7).`, 'robber');
+        if (this.barbarianPos >= 7) {
+          this.resolveBarbarianAttack();
+          if (this.checkVictory()) return this.lastDice;
+        }
+      } else {
+        const gateNames = { paper: 'Ciencia (Papel)', cloth: 'Comercio (Tela)', coin: 'Política (Moneda)' };
+        const rewarded = [];
+        for (const pl of this.players) {
+          if (pl.improvements[eventDie] >= 1) {
+            pl.commodities[eventDie]++;
+            rewarded.push(pl.name);
+          }
+        }
+        if (rewarded.length > 0) {
+          this.addLog(`🏛️ Dado de Evento: Puerta de ${gateNames[eventDie]} (+1 mercancía para ${rewarded.join(', ')}).`, 'bonus');
+        } else {
+          this.addLog(`🏛️ Dado de Evento: Puerta de ${gateNames[eventDie]} (los Bárbaros no avanzan).`, 'info');
+        }
       }
     }
 

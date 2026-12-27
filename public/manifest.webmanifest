@@ -1,0 +1,20 @@
+{
+  "name": "Catán Online — Edición Deluxe",
+  "short_name": "Catán Online",
+  "description": "Catán multijugador 3-4 jugadores: Clásico, Navegantes, Ciudades y Caballeros, Blind, Explorers & Pirates, Traders & Barbarians y Mega Catán.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#081524",
+  "theme_color": "#081524",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1528,7 +1528,7 @@
     const fxSvg = $('catan-fx-overlay');
     const g = state.game;
     if (fxSvg && g) {
-      fxSvg.setAttribute('viewBox', g.isSeafarers ? '-395 -255 790 510' : '-325 -300 650 600');
+      fxSvg.setAttribute('viewBox', g.isMega ? '-425 -320 850 640' : (g.isSeafarers ? '-395 -255 790 510' : '-325 -300 650 600'));
       fxSvg.innerHTML = '';
 
       for (const hid of (prod.hexIds || [])) {
@@ -1913,6 +1913,26 @@
         const pip = document.createElement('span');
         pip.className = `barb-pip ${i <= g.barbarianPos ? 'filled' : ''} ${i === 7 ? 'danger' : ''}`;
         pipsWrap.appendChild(pip);
+      }
+
+      const evBadge = $('event-die-badge');
+      const evFace = g.lastDice && g.lastDice.eventDie;
+      if (evBadge) {
+        if (evFace) {
+          const evMeta = {
+            barbarian: { ico: UI_ICONS.barbarian, txt: 'Evento: Bárbaros', isGate: false },
+            paper: { ico: UI_ICONS.paper, txt: 'Puerta Ciencia', isGate: true },
+            cloth: { ico: UI_ICONS.cloth, txt: 'Puerta Comercio', isGate: true },
+            coin: { ico: UI_ICONS.coin, txt: 'Puerta Política', isGate: true }
+          }[evFace];
+          if (evMeta) {
+            evBadge.innerHTML = `${evMeta.ico} ${evMeta.txt}`;
+            evBadge.classList.toggle('gate', evMeta.isGate);
+            evBadge.classList.remove('hidden');
+          }
+        } else {
+          evBadge.classList.add('hidden');
+        }
       }
 
       const upgBar = $('city-upgrades-bar');
@@ -2602,11 +2622,11 @@
 
   function renderBoardSVG(g, isMyTurn) {
     const svg = $('catan-board');
-    svg.setAttribute('viewBox', g.isSeafarers ? '-395 -255 790 510' : '-325 -300 650 600');
+    svg.setAttribute('viewBox', g.isMega ? '-425 -320 850 640' : (g.isSeafarers ? '-395 -255 790 510' : '-325 -300 650 600'));
     svg.innerHTML = '';
     svg.appendChild(buildBoardDefs());
 
-    const artScale = g.isSeafarers ? 0.8 : 1;
+    const artScale = g.isMega ? 0.72 : (g.isSeafarers ? 0.8 : 1);
     const playerColorMap = {};
     const playerStyleMap = {};
     for (const p of g.players) {
@@ -2614,17 +2634,21 @@
       playerStyleMap[p.id] = p.style || 'classic';
     }
 
-    // 1. Ocean Frame (Classic circular sea vs Seafarers wide nautical chart frame)
+    // 1. Ocean Frame (Classic circular sea vs Seafarers / Mega wide nautical chart frame)
     const oceanLayer = svgEl('g');
     if (g.isSeafarers) {
+      const fx = g.isMega ? -410 : -380;
+      const fy = g.isMega ? -306 : -242;
+      const fw = g.isMega ? 820 : 760;
+      const fh = g.isMega ? 612 : 484;
       oceanLayer.appendChild(svgEl('rect', {
-        x: -380, y: -242, width: 760, height: 484, rx: 32,
+        x: fx, y: fy, width: fw, height: fh, rx: 32,
         fill: 'url(#sea-ring)',
         stroke: 'rgba(252, 211, 77, 0.35)',
         'stroke-width': 2.5
       }));
       oceanLayer.appendChild(svgEl('rect', {
-        x: -368, y: -230, width: 736, height: 460, rx: 24,
+        x: fx + 12, y: fy + 12, width: fw - 24, height: fh - 24, rx: 24,
         fill: 'none',
         stroke: 'rgba(186, 230, 253, 0.18)',
         'stroke-width': 1.2,
@@ -2632,7 +2656,7 @@
       }));
       // Subtle nautical compass rose in bottom-left ocean corner
       oceanLayer.innerHTML += `
-        <g transform="translate(-334, 194)" opacity="0.28">
+        <g transform="translate(${fx + 46}, ${fy + fh - 48})" opacity="0.28">
           <circle cx="0" cy="0" r="18" fill="none" stroke="#fde68a" stroke-width="1.2"/>
           <polygon points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4" fill="#fde68a"/>
           <circle cx="0" cy="0" r="3" fill="#0b192b"/>
@@ -3119,6 +3143,32 @@
     }
     svg.appendChild(vertexLayer);
   }
+
+  // --- PWA Service Worker & Install App Prompt ---
+  let deferredInstallPrompt = null;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = $('btn-install-app');
+    if (btn) btn.classList.remove('hidden');
+  });
+  const installBtn = $('btn-install-app');
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_e) { /* ignore */ }
+      deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+  }
+  window.addEventListener('appinstalled', () => {
+    if (installBtn) installBtn.classList.add('hidden');
+    showToast('¡Catán Online instalada como App!');
+  });
 
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => ({

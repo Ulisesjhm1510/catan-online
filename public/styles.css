@@ -670,20 +670,19 @@ input[type="text"]:focus, select:focus {
 }
 
 .trade-banner {
-  position: absolute;
-  top: 44px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 6;
+  position: relative;
+  flex-shrink: 0;
+  z-index: 8;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 5px 12px;
+  margin-bottom: 4px;
   border-radius: 12px;
   background: rgba(13, 34, 56, 0.97);
   border: 1.5px solid var(--gold-bright);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-  max-width: 94%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  max-width: 98%;
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -2490,24 +2489,49 @@ dialog.trade-modal {
   line-height: 1;
 }
 
-/* Cities & Knights Top HUD Bar (Docked Above Map — Never Overlaps Hexes) */
+/* Cities & Knights Top HUD Bar (Docked Single-Row — Never Overlaps Hexes) */
 .knights-hud-bar {
   position: relative;
   flex-shrink: 0;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 5px 12px;
-  margin-bottom: 4px;
-  border-radius: 12px;
-  max-width: 98%;
-  background: rgba(11, 22, 38, 0.9);
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-content: safe center;
+  padding: 4px 10px;
+  margin-bottom: 3px;
+  border-radius: 10px;
+  max-width: 100%;
+  background: rgba(11, 22, 38, 0.92);
   border: 1px solid rgba(251, 113, 133, 0.38);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  max-width: 95%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.knights-hud-bar::-webkit-scrollbar,
+.expansion-hud-bar::-webkit-scrollbar,
+.build-group::-webkit-scrollbar { display: none; }
+
+.event-die-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.22);
+  border: 1px solid rgba(251, 113, 133, 0.55);
+  color: #ffe4e6;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.event-die-pill.gate {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(125, 211, 252, 0.55);
+  color: #e0f2fe;
 }
 
 .barbarian-track {
@@ -3112,17 +3136,46 @@ dialog.trade-modal {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
+  justify-content: safe center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 6px;
-  padding: 5px 10px;
-  margin-bottom: 4px;
-  border-radius: 12px;
-  background: rgba(8, 22, 40, 0.88);
+  padding: 4px 10px;
+  margin-bottom: 3px;
+  border-radius: 10px;
+  background: rgba(8, 22, 40, 0.9);
   border: 1px solid rgba(56, 189, 248, 0.32);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
   z-index: 6;
-  max-width: 98%;
+  max-width: 100%;
+}
+
+.expansion-hud-bar > *,
+.knights-hud-bar > * {
+  flex-shrink: 0;
+}
+
+.dock-actions {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.build-group {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  padding-bottom: 1px;
+}
+
+.build-group .action-tile {
+  flex-shrink: 0;
+}
+
+.utility-group {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .exp-pill {
