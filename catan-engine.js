@@ -588,20 +588,30 @@ class CatanGame {
       throw new Error('Catan requiere entre 3 y 4 jugadores.');
     }
 
-    this.mode = ['seafarers', 'blind', 'knights'].includes(options.mode) ? options.mode : 'classic';
-    this.isSeafarers = this.mode === 'seafarers';
+    const validModes = ['classic', 'seafarers', 'blind', 'knights', 'explorers', 'traders', 'mega'];
+    this.mode = validModes.includes(options.mode) ? options.mode : 'classic';
+    this.isSeafarers = ['seafarers', 'explorers', 'mega'].includes(this.mode);
+    this.isKnights = ['knights', 'mega'].includes(this.mode);
+    this.isExplorers = ['explorers', 'mega'].includes(this.mode);
+    this.isTraders = ['traders', 'mega'].includes(this.mode);
+    this.isBlind = this.mode === 'blind';
+    this.isMega = this.mode === 'mega';
     this.seafarersMap = ['random', 'four_islands', 'new_shores'].includes(options.seafarersMap) ? options.seafarersMap : 'random';
     this.goldCount = Math.min(4, Math.max(2, Number(options.goldCount) || 3));
-    this.isBlind = this.mode === 'blind';
-    this.isKnights = this.mode === 'knights';
     this.boardRevealed = !this.isBlind;
     this.secondSetupVertices = {};
-    this.victoryTarget = Number(options.victoryPoints) || (this.isKnights ? 13 : (this.isSeafarers ? 12 : 10));
+
+    const defaultVPByMode = { classic: 10, blind: 10, seafarers: 12, traders: 12, knights: 13, explorers: 14, mega: 16 };
+    this.victoryTarget = Number(options.victoryPoints) || defaultVPByMode[this.mode] || 10;
     this.friendlyRobber = Boolean(options.friendlyRobber);
 
     // Cities & Knights state
     this.barbarianPos = 0; // 0..7 (attack at 7)
     this.metropolisOwners = { paper: null, cloth: null, coin: null };
+
+    // Traders & Barbarians state
+    this.harbormasterOwner = null;
+    this.harbormasterPoints = 0;
 
     const board = generateBoard(this.isSeafarers ? 'seafarers' : 'classic', {
       seafarersMap: this.seafarersMap,
@@ -614,6 +624,37 @@ class CatanGame {
     this.robberHex = board.robberHex;
     this.pirateHex = board.pirateHex;
 
+    // Explorers & Pirates / Mega: outer seas & islands start under exploration fog + 3 Pirate Lairs
+    if (this.isExplorers) {
+      const mainHexes = this.hexes.filter((h) => h.islandGroup === 0);
+      const nearMainSet = new Set(mainHexes.map((h) => h.id));
+      for (const h of this.hexes) {
+        if (h.terrain === 'sea' && mainHexes.some((mh) => hexDistance(h, mh) === 1)) {
+          nearMainSet.add(h.id);
+        }
+      }
+      for (const h of this.hexes) {
+        h.discovered = nearMainSet.has(h.id);
+        h.pirateLair = false;
+      }
+      const outerLand = shuffle(this.hexes.filter((h) => h.islandGroup !== null && h.islandGroup > 0));
+      for (const lh of outerLand.slice(0, 3)) {
+        lh.pirateLair = true;
+      }
+    } else {
+      for (const h of this.hexes) {
+        h.discovered = true;
+        h.pirateLair = false;
+      }
+    }
+
+    const DELIVERY_CONTRACTS = [
+      { wood: 1, wheat: 1 },
+      { brick: 1, ore: 1 },
+      { sheep: 1, wood: 1 },
+      { wheat: 1, ore: 1 }
+    ];
+
     this.players = playerSpecs.map((spec, idx) => ({
       id: spec.id,
       name: spec.name,
@@ -624,6 +665,11 @@ class CatanGame {
       commodities: { paper: 0, cloth: 0, coin: 0 },
       improvements: { paper: 0, cloth: 0, coin: 0 }, // 0..5
       defenderVP: 0,
+      goldCoins: this.isExplorers ? 2 : 0,
+      lairsCleared: 0,
+      fish: this.isTraders ? 1 : 0,
+      deliveries: 0,
+      deliveryContract: { ...DELIVERY_CONTRACTS[idx % DELIVERY_CONTRACTS.length] },
       devCards: [],
       knightsPlayed: 0,
       roadsLeft: MAX_PIECES.road,
@@ -727,7 +773,177 @@ class CatanGame {
         if (this.metropolisOwners[comm] === playerId) vp += 2;
       }
     }
+    if (this.isExplorers && p) {
+      vp += p.lairsCleared;
+    }
+    if (this.isTraders && p) {
+      vp += p.deliveries;
+      if (this.harbormasterOwner === playerId) vp += 2;
+    }
     return vp;
+  }
+
+  updateHarbormaster() {
+    if (!this.isTraders) return;
+    let bestId = this.harbormasterOwner;
+    let bestPts = bestId ? this.getHarborPoints(bestId) : 0;
+    if (bestPts < 3) {
+      bestId = null;
+      bestPts = 0;
+    }
+    for (const p of this.players) {
+      const pts = this.getHarborPoints(p.id);
+      if (pts >= 3 && pts > bestPts) {
+        bestPts = pts;
+        bestId = p.id;
+      }
+    }
+    if (bestId && bestId !== this.harbormasterOwner) {
+      this.harbormasterOwner = bestId;
+      this.harbormasterPoints = bestPts;
+      this.addLog(`⚓ ¡${this.getPlayer(bestId).name} obtuvo el Maestro del Puerto (+2 PV, ${bestPts} pts)!`, 'bonus');
+    } else if (bestId) {
+      this.harbormasterPoints = bestPts;
+    }
+  }
+
+  getHarborPoints(playerId) {
+    let pts = 0;
+    for (const v of this.vertices) {
+      if (v.building && v.building.playerId === playerId && v.port) {
+        pts += v.building.type === 'city' ? 2 : 1;
+      }
+    }
+    return pts;
+  }
+
+  revealAroundEdge(playerId, edgeId) {
+    if (!this.isExplorers) return;
+    const e = this.edges[edgeId];
+    if (!e) return;
+    const p = this.getPlayer(playerId);
+    const hexIds = new Set();
+    for (const vid of [e.v1, e.v2]) {
+      for (const hid of this.vertices[vid].hexes) hexIds.add(hid);
+    }
+    for (const hid of hexIds) {
+      const h = this.hexes[hid];
+      if (!h || h.discovered) continue;
+      h.discovered = true;
+      if (RESOURCES.includes(h.terrain)) {
+        p.resources[h.terrain]++;
+        this.addLog(`🧭 ¡${p.name} exploró ${resourceNameEs(h.terrain)} y ganó +1 ${resourceNameEs(h.terrain)}!`, 'bonus');
+      } else {
+        p.goldCoins++;
+        this.addLog(`🧭 ¡${p.name} exploró nuevas aguas y encontró +1 Moneda de Oro!`, 'bonus');
+      }
+      if (h.pirateLair) {
+        this.addLog(`🏴‍☠️ ¡Se descubrió una Guarida Pirata! Asáltala con 1 Oveja + 1 Piedra (+1 PV, +2 Oro).`, 'robber');
+      }
+    }
+  }
+
+  getValidPirateLairs(playerId) {
+    if (!this.isExplorers) return [];
+    return this.hexes
+      .filter((h) => h.pirateLair && h.discovered && (
+        h.edges.some((eid) => this.edges[eid].ship === playerId) ||
+        h.vertices.some((vid) => this.vertices[vid].building && this.vertices[vid].building.playerId === playerId)
+      ))
+      .map((h) => h.id);
+  }
+
+  buyWithGold(playerId, resource) {
+    this.assertTurn(playerId);
+    if (!this.isExplorers || this.phase !== 'main') throw new Error('Solo disponible en Exploradores o Mega Catán.');
+    if (!RESOURCES.includes(resource)) throw new Error('Recurso inválido.');
+    const p = this.currentPlayer;
+    if (p.goldCoins < 2) throw new Error('Necesitas 2 Monedas de Oro para comprar 1 recurso.');
+    p.goldCoins -= 2;
+    p.resources[resource]++;
+    this.addLog(`🪙 ${p.name} gastó 2 Oro y compró 1 ${resourceNameEs(resource)}.`, 'trade');
+  }
+
+  raidPirateLair(playerId, hexId) {
+    this.assertTurn(playerId);
+    if (!this.isExplorers || this.phase !== 'main') throw new Error('Solo disponible en Exploradores o Mega Catán.');
+    const h = this.hexes[hexId];
+    if (!h || !h.pirateLair || !h.discovered) throw new Error('No hay una Guarida Pirata activa en esa casilla.');
+    if (!this.getValidPirateLairs(playerId).includes(hexId)) {
+      throw new Error('Debes tener un barco o poblado adyacente a la Guarida Pirata.');
+    }
+    const p = this.currentPlayer;
+    const cost = { sheep: 1, ore: 1 };
+    if (!hasResources(p.resources, cost)) throw new Error('Necesitas 1 Oveja y 1 Piedra (tripulación) para asaltar la guarida.');
+    deductResources(p.resources, cost);
+    h.pirateLair = false;
+    p.lairsCleared++;
+    p.goldCoins += 2;
+    this.addLog(`🏴‍☠️ ¡${p.name} capturó una Guarida Pirata (+1 PV, +2 Oro)!`, 'bonus');
+    this.checkVictory();
+  }
+
+  spendFish(playerId, cost, payload = {}) {
+    this.assertTurn(playerId);
+    if (!this.isTraders || this.phase !== 'main') throw new Error('El Mercado de Peces solo está en Mercaderes o Mega Catán.');
+    const p = this.currentPlayer;
+    const c = Number(cost);
+    if (![2, 3, 4, 5].includes(c)) throw new Error('Acción de peces inválida.');
+    if (p.fish < c) throw new Error(`Necesitas ${c} Peces para esta ventaja.`);
+
+    if (c === 2) {
+      p.fish -= 2;
+      this.robberHex = null;
+      this.addLog(`🐟 ${p.name} gastó 2 Peces y ahuyentó al Ladrón fuera del tablero.`, 'bonus');
+      return;
+    }
+    if (c === 3) {
+      const res = payload.resource;
+      if (!RESOURCES.includes(res)) throw new Error('Elige un recurso válido.');
+      p.fish -= 3;
+      p.resources[res]++;
+      this.addLog(`🐟 ${p.name} gastó 3 Peces y obtuvo 1 ${resourceNameEs(res)}.`, 'bonus');
+      return;
+    }
+    if (c === 4) {
+      p.fish -= 4;
+      this.roadBuildingRemaining = 1;
+      this.phase = 'road_building';
+      this.addLog(`🐟 ${p.name} gastó 4 Peces para construir 1 Camino gratis.`, 'bonus');
+      return;
+    }
+    if (c === 5) {
+      if (this.devDeck.length === 0) throw new Error('No quedan cartas de desarrollo.');
+      p.fish -= 5;
+      const cardType = this.devDeck.pop();
+      p.devCards.push({ id: this.nextDevCardId++, type: cardType, boughtTurn: this.turnNumber });
+      this.addLog(`🐟 ${p.name} gastó 5 Peces y obtuvo 1 Carta de Desarrollo gratis.`, 'bonus');
+      this.checkVictory();
+    }
+  }
+
+  completeDelivery(playerId) {
+    this.assertTurn(playerId);
+    if (!this.isTraders || this.phase !== 'main') throw new Error('Las entregas de caravana solo están en Mercaderes o Mega Catán.');
+    const p = this.currentPlayer;
+    if (p.deliveries >= 3) throw new Error('Ya completaste las 3 entregas de caravana máximas (+3 PV).');
+    if (!hasResources(p.resources, p.deliveryContract)) {
+      throw new Error(`Te faltan recursos para tu contrato (${formatResList(p.deliveryContract)}).`);
+    }
+    deductResources(p.resources, p.deliveryContract);
+    p.deliveries++;
+    if (this.isExplorers) p.goldCoins += 1;
+    else p.fish += 1;
+
+    const nextContracts = [
+      { brick: 1, ore: 1 },
+      { sheep: 1, wood: 1 },
+      { wheat: 1, ore: 1 },
+      { wood: 1, wheat: 1 }
+    ];
+    p.deliveryContract = { ...nextContracts[p.deliveries % nextContracts.length] };
+    this.addLog(`🛒 ¡${p.name} completó una Entrega de Caravana (${p.deliveries}/3 · +1 PV)!`, 'bonus');
+    this.checkVictory();
   }
 
   getTotalVP(playerId) {
@@ -1251,6 +1467,13 @@ class CatanGame {
             playerColor: owner.color.hex, resource: hex.terrain, amount
           });
         }
+
+        // Traders & Barbarians / Mega: coastal buildings also catch 1 Fish token on production
+        if (this.isTraders) {
+          const v = this.vertices[vid];
+          const isCoastal = Boolean(v.port) || v.hexes.length < 3 || v.hexes.some((hid) => this.hexes[hid].terrain === 'sea');
+          if (isCoastal) owner.fish += 1;
+        }
       }
     }
 
@@ -1458,6 +1681,7 @@ class CatanGame {
       p.shipsLeft--;
       this.roadBuildingRemaining--;
       this.addLog(`⛵ ${p.name} botó un barco gratis.`, 'build');
+      this.revealAroundEdge(playerId, edgeId);
       this.updateLongestRoad();
       if (this.checkVictory()) return;
       if (this.roadBuildingRemaining <= 0 || (this.getValidRoads(playerId).length === 0 && this.getValidShips(playerId).length === 0)) {
@@ -1476,6 +1700,7 @@ class CatanGame {
     this.edges[edgeId].ship = playerId;
     p.shipsLeft--;
     this.addLog(`⛵ ${p.name} construyó un barco.`, 'build');
+    this.revealAroundEdge(playerId, edgeId);
     this.updateLongestRoad();
     this.checkVictory();
   }
@@ -1492,7 +1717,7 @@ class CatanGame {
     p.settlementsLeft--;
     this.addLog(`🏠 ${p.name} construyó un poblado.`, 'build');
 
-    // Seafarers: +1 VP Island Discovery bonus when colonizing a new outer island
+    // Seafarers: +2 VP Island Discovery bonus when colonizing a new outer island
     if (this.isSeafarers) {
       for (const hid of this.vertices[vertexId].hexes) {
         const grp = this.hexes[hid].islandGroup;
@@ -1503,6 +1728,7 @@ class CatanGame {
       }
     }
 
+    this.updateHarbormaster();
     this.updateLongestRoad();
     this.checkVictory();
   }
@@ -1519,6 +1745,7 @@ class CatanGame {
     p.citiesLeft--;
     p.settlementsLeft++;
     this.addLog(`🏰 ${p.name} mejoró un poblado a ciudad.`, 'build');
+    this.updateHarbormaster();
     this.checkVictory();
   }
 
@@ -1709,14 +1936,42 @@ class CatanGame {
       throw new Error('El ofertante ya no tiene esos recursos.');
     }
 
+    this.activeTrade.responses[playerId] = 'accepted';
+    this.addLog(`🤝 ${responder.name} aceptó la oferta de ${proposer.name}.`, 'trade');
+  }
+
+  confirmTrade(proposerId, tradeId, partnerId) {
+    if (!this.activeTrade || this.activeTrade.id !== tradeId) {
+      throw new Error('No hay oferta de intercambio activa.');
+    }
+    if (this.activeTrade.fromId !== proposerId) {
+      throw new Error('Solo quien propuso la oferta puede elegir con quién cerrar el trato.');
+    }
+    if (this.activeTrade.responses[partnerId] !== 'accepted') {
+      throw new Error('Ese jugador aún no ha aceptado tu oferta.');
+    }
+
+    const proposer = this.getPlayer(proposerId);
+    const partner = this.getPlayer(partnerId);
+    if (!proposer || !partner) throw new Error('Jugador no encontrado.');
+
+    if (!hasResources(proposer.resources, this.activeTrade.give)) {
+      this.activeTrade = null;
+      throw new Error('Ya no tienes suficientes recursos para completar este intercambio.');
+    }
+    if (!hasResources(partner.resources, this.activeTrade.want)) {
+      this.activeTrade.responses[partnerId] = 'declined';
+      throw new Error(`${partner.name} ya no tiene los recursos suficientes.`);
+    }
+
     for (const r of RESOURCES) {
       proposer.resources[r] -= this.activeTrade.give[r];
-      responder.resources[r] += this.activeTrade.give[r];
-      responder.resources[r] -= this.activeTrade.want[r];
+      partner.resources[r] += this.activeTrade.give[r];
+      partner.resources[r] -= this.activeTrade.want[r];
       proposer.resources[r] += this.activeTrade.want[r];
     }
 
-    this.addLog(`🤝 ¡Trato cerrado entre ${proposer.name} y ${responder.name}!`, 'trade');
+    this.addLog(`🤝 ¡Trato cerrado entre ${proposer.name} y ${partner.name}!`, 'trade');
     this.activeTrade = null;
   }
 
@@ -1751,21 +2006,30 @@ class CatanGame {
       settlements: isMyTurn && this.phase === 'main' ? this.getValidSettlements(viewerId) : [],
       cities: isMyTurn && this.phase === 'main' ? this.getValidCities(viewerId) : [],
       knightSpots: isMyTurn && this.phase === 'main' ? this.getValidKnightSpots(viewerId) : [],
-      activateKnights: isMyTurn && this.phase === 'main' ? this.getValidActivateKnights(viewerId) : []
+      activateKnights: isMyTurn && this.phase === 'main' ? this.getValidActivateKnights(viewerId) : [],
+      pirateLairs: isMyTurn && this.phase === 'main' ? this.getValidPirateLairs(viewerId) : []
     };
 
-    const visibleHexes = this.boardRevealed
-      ? this.hexes
-      : this.hexes.map((h) => ({ ...h, terrain: 'hidden', number: null }));
+    const visibleHexes = this.hexes.map((h) => {
+      if (!this.boardRevealed || (this.isExplorers && !h.discovered)) {
+        return { ...h, terrain: 'hidden', number: null, pirateLair: false };
+      }
+      return h;
+    });
 
     return {
       mode: this.mode,
       isSeafarers: this.isSeafarers,
       isBlind: this.isBlind,
       isKnights: this.isKnights,
+      isExplorers: this.isExplorers,
+      isTraders: this.isTraders,
+      isMega: this.isMega,
       boardRevealed: this.boardRevealed,
       barbarianPos: this.barbarianPos,
       metropolisOwners: this.metropolisOwners,
+      harbormasterOwner: this.harbormasterOwner,
+      harbormasterPoints: this.harbormasterPoints,
       victoryTarget: this.victoryTarget,
       friendlyRobber: this.friendlyRobber,
       hexes: visibleHexes,
@@ -1810,6 +2074,11 @@ class CatanGame {
           commodities: isSelf || isFinished ? p.commodities : null,
           improvements: p.improvements,
           defenderVP: p.defenderVP,
+          goldCoins: p.goldCoins,
+          lairsCleared: p.lairsCleared,
+          fish: p.fish,
+          deliveries: p.deliveries,
+          deliveryContract: isSelf || isFinished ? p.deliveryContract : null,
           devCardCount: p.devCards.length,
           devCards: isSelf || isFinished ? p.devCards : null,
           knightsPlayed: p.knightsPlayed,

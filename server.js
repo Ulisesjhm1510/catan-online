@@ -361,8 +361,27 @@ function scheduleBotTurn(room) {
       return;
     }
 
-    // If the active trade was proposed BY the current bot, give human players 6.5s to accept/decline
+    // If the active trade was proposed BY the current bot:
+    // 1) If someone accepted (preferring human accepters), confirm the trade!
+    // 2) Otherwise give human players 6.5s to accept/decline before withdrawing.
     if (game.activeTrade.fromId === game.currentPlayer.id && game.currentPlayer.isBot) {
+      const acceptedIds = Object.keys(game.activeTrade.responses).filter((pid) => game.activeTrade.responses[pid] === 'accepted');
+      if (acceptedIds.length > 0) {
+        const chosenId = acceptedIds.find((pid) => {
+          const pl = game.getPlayer(pid);
+          return pl && !pl.isBot;
+        }) || acceptedIds[0];
+        room.botTimer = setTimeout(() => {
+          try {
+            if (game.activeTrade && game.activeTrade.fromId === game.currentPlayer.id) {
+              game.confirmTrade(game.currentPlayer.id, game.activeTrade.id, chosenId);
+              broadcastRoom(room);
+            }
+          } catch (_err) { /* ignore */ }
+        }, 650);
+        return;
+      }
+
       const elapsed = Date.now() - (game.activeTrade.createdAt || Date.now());
       const waitLeft = Math.max(500, 6500 - elapsed);
       room.botTimer = setTimeout(() => {
@@ -492,7 +511,34 @@ function executeBotStep(room, botId) {
         }
       }
     }
-    // 3. In Seafarers, build a ship to explore islands if possible
+    // 2c. Explorers & Pirates / Mega: raid Pirate Lairs or spend Gold Coins
+    if (game.isExplorers) {
+      if (hasResources(bot.resources, { sheep: 1, ore: 1 })) {
+        const lairs = game.getValidPirateLairs(botId);
+        if (lairs.length > 0) {
+          game.raidPirateLair(botId, lairs[0]);
+          return;
+        }
+      }
+      if (bot.goldCoins >= 2) {
+        const scarce = RESOURCES.find((r) => bot.resources[r] === 0) || RESOURCES[0];
+        game.buyWithGold(botId, scarce);
+        return;
+      }
+    }
+    // 2d. Traders & Barbarians / Mega: complete Caravan Delivery or spend Fish
+    if (game.isTraders) {
+      if (bot.deliveries < 3 && hasResources(bot.resources, bot.deliveryContract)) {
+        game.completeDelivery(botId);
+        return;
+      }
+      if (bot.fish >= 3) {
+        const scarce = RESOURCES.find((r) => bot.resources[r] === 0) || RESOURCES[0];
+        game.spendFish(botId, 3, { resource: scarce });
+        return;
+      }
+    }
+    // 3. In Seafarers/Explorers/Mega, build a ship to explore islands if possible
     if (game.isSeafarers && hasResources(bot.resources, BUILD_COSTS.ship)) {
       const ships = game.getValidShips(botId);
       if (ships.length > 0 && bot.shipsLeft > 5 && Math.random() < 0.65) {
@@ -576,9 +622,11 @@ wss.on('connection', (ws) => {
             ws
           };
           const initSettings = defaultSettings();
-          if (['classic', 'seafarers', 'blind', 'knights'].includes(msg.mode)) {
+          const allModes = ['classic', 'seafarers', 'blind', 'knights', 'explorers', 'traders', 'mega'];
+          const vpDefaults = { classic: 10, blind: 10, seafarers: 12, traders: 12, knights: 13, explorers: 14, mega: 16 };
+          if (allModes.includes(msg.mode)) {
             initSettings.mode = msg.mode;
-            initSettings.victoryPoints = msg.mode === 'knights' ? 13 : (msg.mode === 'seafarers' ? 12 : 10);
+            initSettings.victoryPoints = vpDefaults[msg.mode] || 10;
           }
           const room = {
             code,
@@ -692,13 +740,15 @@ wss.on('connection', (ws) => {
           if (currentRoom.game) throw new Error('No puedes cambiar reglas con la partida iniciada.');
 
           const s = msg.settings || {};
-          if (['classic', 'seafarers', 'blind', 'knights'].includes(s.mode)) {
+          const allModes = ['classic', 'seafarers', 'blind', 'knights', 'explorers', 'traders', 'mega'];
+          const vpDefaults = { classic: 10, blind: 10, seafarers: 12, traders: 12, knights: 13, explorers: 14, mega: 16 };
+          if (allModes.includes(s.mode)) {
             if (s.mode !== currentRoom.settings.mode && s.victoryPoints === undefined) {
-              currentRoom.settings.victoryPoints = s.mode === 'knights' ? 13 : (s.mode === 'seafarers' ? 12 : 10);
+              currentRoom.settings.victoryPoints = vpDefaults[s.mode] || 10;
             }
             currentRoom.settings.mode = s.mode;
           }
-          if ([8, 10, 12, 13, 14].includes(Number(s.victoryPoints))) {
+          if ([8, 10, 12, 13, 14, 16].includes(Number(s.victoryPoints))) {
             currentRoom.settings.victoryPoints = Number(s.victoryPoints);
           }
           if (typeof s.timersEnabled === 'boolean') {
@@ -762,10 +812,15 @@ wss.on('connection', (ws) => {
             throw new Error('Se necesitan 3 o 4 jugadores para empezar.');
           }
           currentRoom.lastTurnKey = null;
-          currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic', colorId: p.colorId })),
-            currentRoom.settings
-          );
+          const shuffled = currentRoom.players.map((p) => ({
+            id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic', colorId: p.colorId
+          }));
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          currentRoom.game = new CatanGame(shuffled, currentRoom.settings);
+          currentRoom.game.addLog(`🎲 Orden aleatorio de turnos: ${shuffled.map((p) => p.name).join(' → ')}.`, 'turn');
           broadcastRoom(currentRoom);
           break;
         }
@@ -774,10 +829,15 @@ wss.on('connection', (ws) => {
           if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede reiniciar.');
           currentRoom.lastTurnKey = null;
-          currentRoom.game = new CatanGame(
-            currentRoom.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic', colorId: p.colorId })),
-            currentRoom.settings
-          );
+          const shuffled = currentRoom.players.map((p) => ({
+            id: p.id, name: p.name, isBot: p.isBot, style: p.style || 'classic', colorId: p.colorId
+          }));
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          currentRoom.game = new CatanGame(shuffled, currentRoom.settings);
+          currentRoom.game.addLog(`🎲 Nuevo orden aleatorio: ${shuffled.map((p) => p.name).join(' → ')}.`, 'turn');
           broadcastRoom(currentRoom);
           break;
         }
@@ -899,6 +959,18 @@ wss.on('connection', (ws) => {
             case 'upgrade_city_track':
               g.upgradeCityTrack(pid, msg.commodity);
               break;
+            case 'buy_gold_resource':
+              g.buyWithGold(pid, msg.resource);
+              break;
+            case 'raid_pirate_lair':
+              g.raidPirateLair(pid, Number(msg.hexId));
+              break;
+            case 'spend_fish':
+              g.spendFish(pid, Number(msg.cost), msg.payload || {});
+              break;
+            case 'complete_delivery':
+              g.completeDelivery(pid);
+              break;
             case 'buy_dev_card':
               g.buyDevCard(pid);
               break;
@@ -913,6 +985,9 @@ wss.on('connection', (ws) => {
               break;
             case 'respond_trade':
               g.respondTrade(pid, Number(msg.tradeId), Boolean(msg.accept));
+              break;
+            case 'confirm_trade':
+              g.confirmTrade(pid, Number(msg.tradeId), msg.partnerId);
               break;
             case 'cancel_trade':
               g.cancelTrade(pid);

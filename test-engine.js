@@ -199,4 +199,57 @@ assert.strictEqual(sfRandA.hexes.length, 37);
 assert.strictEqual(sfRandA.hexes.filter((h) => h.terrain === 'gold').length, 2, 'Random Seafarers honors goldCount=2');
 assert(sfRandA.hexes.some((h) => h.islandGroup === 0) && sfRandA.hexes.some((h) => h.islandGroup > 0), 'Random Seafarers has main + outer islands');
 
-console.log('✅ All Classic, Seafarers (Random/4-Islands/New Shores), Catán Blind & Cities & Knights assertions passed!');
+// 6. Explorers & Pirates mode tests
+const exp = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'explorers' });
+assert.strictEqual(exp.isExplorers, true);
+assert.strictEqual(exp.victoryTarget, 14);
+const expView = exp.getStateFor('p1');
+assert(expView.hexes.some((h) => h.terrain === 'hidden'), 'Explorers starts with undiscovered outer fog hexes');
+assert(exp.hexes.filter((h) => h.pirateLair).length > 0, 'Explorers spawns Pirate Lairs');
+exp.phase = 'main';
+exp.currentPlayerIndex = 0;
+const expP1 = exp.getPlayer('p1');
+assert.strictEqual(expP1.goldCoins, 2);
+exp.buyWithGold('p1', 'ore');
+assert.strictEqual(expP1.goldCoins, 0);
+assert.strictEqual(expP1.resources.ore, 1);
+
+// 7. Traders & Barbarians mode tests
+const traders = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'traders' });
+assert.strictEqual(traders.isTraders, true);
+assert.strictEqual(traders.victoryTarget, 12);
+traders.phase = 'main';
+traders.currentPlayerIndex = 0;
+const trP1 = traders.getPlayer('p1');
+trP1.fish = 5;
+traders.spendFish('p1', 2);
+assert.strictEqual(traders.robberHex, null, '2 Fish removes robber');
+traders.spendFish('p1', 3, { resource: 'wheat' });
+assert.strictEqual(trP1.resources.wheat, 1);
+trP1.resources = { wood: 3, brick: 3, sheep: 3, wheat: 3, ore: 3 };
+traders.completeDelivery('p1');
+assert.strictEqual(trP1.deliveries, 1);
+assert.strictEqual(traders.getPublicVP('p1'), 1);
+
+// 8. Mega Catán (All-in-One) mode tests
+const mega = new CatanGame([
+  { id: 'p1', name: 'Ana', isBot: false },
+  { id: 'p2', name: 'Luis', isBot: false },
+  { id: 'p3', name: 'Sofía', isBot: false }
+], { mode: 'mega' });
+assert.strictEqual(mega.isMega, true);
+assert.strictEqual(mega.isSeafarers, true);
+assert.strictEqual(mega.isKnights, true);
+assert.strictEqual(mega.isExplorers, true);
+assert.strictEqual(mega.isTraders, true);
+assert.strictEqual(mega.victoryTarget, 16);
+
+console.log('✅ All 7 Game Modes (Classic, Seafarers, Knights, Blind, Explorers, Traders & Mega Catán) passed!');

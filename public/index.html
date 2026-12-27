@@ -79,7 +79,34 @@
               <strong>Catán Blind</strong>
               <span>Mapa y números ocultos bajo niebla hasta colocar todas las casas.</span>
             </div>
-            <span class="mode-card-badge badge-blind">NUEVO</span>
+            <span class="mode-card-badge badge-blind">10 PV</span>
+          </button>
+
+          <button type="button" class="mode-card mode-card-explorers" data-hero-mode="explorers" aria-checked="false">
+            <span class="mode-card-ico"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/><polygon points="14,5 17,14 14,23 11,14" fill="#fbbf24"/><polygon points="14,5 17,14 14,14 11,14" fill="#f43f5e"/><circle cx="14" cy="14" r="2" fill="#fff"/></svg></span>
+            <div class="mode-card-info">
+              <strong>Explorers &amp; Pirates</strong>
+              <span>Mares bajo niebla, monedas de Oro y Guaridas Piratas por asaltar.</span>
+            </div>
+            <span class="mode-card-badge badge-explorers">14 PV</span>
+          </button>
+
+          <button type="button" class="mode-card mode-card-traders" data-hero-mode="traders" aria-checked="false">
+            <span class="mode-card-ico"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M5 17 H23 L21 11 H8 Z" fill="#b45309" stroke="#fde68a" stroke-width="1.4"/><circle cx="10" cy="20" r="2.8" fill="#451a03" stroke="#fde68a" stroke-width="1.3"/><circle cx="19" cy="20" r="2.8" fill="#451a03" stroke="#fde68a" stroke-width="1.3"/><path d="M8 11 Q14 5 21 11" fill="none" stroke="#fef3c7" stroke-width="1.5"/></svg></span>
+            <div class="mode-card-info">
+              <strong>Traders &amp; Barbarians</strong>
+              <span>Mercado de Peces, entregas de Caravanas y Maestro del Puerto.</span>
+            </div>
+            <span class="mode-card-badge badge-traders">12 PV</span>
+          </button>
+
+          <button type="button" class="mode-card mode-card-mega" data-hero-mode="mega" aria-checked="false">
+            <span class="mode-card-ico"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><polygon points="14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5" fill="#92400e" stroke="#fde047" stroke-width="1.8"/><path d="M7 18 L9 10 L13 13 L14 8 L15 13 L19 10 L21 18 Z" fill="#fde047" stroke="#451a03" stroke-width="1.1"/></svg></span>
+            <div class="mode-card-info">
+              <strong>MEGA CATÁN (Todo en Uno)</strong>
+              <span>Navegantes + Caballeros + Exploradores + Mercaderes en una gran campaña.</span>
+            </div>
+            <span class="mode-card-badge badge-mega">16 PV</span>
           </button>
         </div>
 
@@ -89,6 +116,9 @@
           <button id="btn-lobby-tut-seafarers" type="button" class="btn btn-ghost btn-sm">Navegantes</button>
           <button id="btn-lobby-tut-knights" type="button" class="btn btn-ghost btn-sm">Caballeros</button>
           <button id="btn-lobby-tut-blind" type="button" class="btn btn-ghost btn-sm">Blind</button>
+          <button id="btn-lobby-tut-explorers" type="button" class="btn btn-ghost btn-sm">Explorers</button>
+          <button id="btn-lobby-tut-traders" type="button" class="btn btn-ghost btn-sm">Traders</button>
+          <button id="btn-lobby-tut-mega" type="button" class="btn btn-ghost btn-sm">Mega Catán</button>
         </div>
       </div>
 
@@ -170,6 +200,9 @@
               <option value="seafarers">Navegantes (Seafarers)</option>
               <option value="knights">Ciudades y Caballeros</option>
               <option value="blind">Catán Blind (Oculto)</option>
+              <option value="explorers">Explorers &amp; Pirates</option>
+              <option value="traders">Traders &amp; Barbarians</option>
+              <option value="mega">Mega Catán (Todo en Uno)</option>
             </select>
           </label>
 
@@ -178,9 +211,10 @@
             <select id="set-vp">
               <option value="8">8 PV (Rápida)</option>
               <option value="10">10 PV (Clásica)</option>
-              <option value="12">12 PV (Navegantes)</option>
+              <option value="12">12 PV (Navegantes / Traders)</option>
               <option value="13">13 PV (Caballeros)</option>
-              <option value="14">14 PV (Épica)</option>
+              <option value="14">14 PV (Explorers)</option>
+              <option value="16">16 PV (Mega Catán)</option>
             </select>
           </label>
 
@@ -302,6 +336,13 @@
             </span>
             <strong id="award-army-owner">—</strong>
           </div>
+          <div class="award-chip hidden" id="award-harbor">
+            <span class="award-label">
+              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2" fill="none" stroke="#38bdf8" stroke-width="1.8"/><path d="M12 7.5V20M7 11H17M5 14C5 18 8 20 12 20C16 20 19 18 19 14" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/></svg>
+              Maestro del Puerto
+            </span>
+            <strong id="award-harbor-owner">—</strong>
+          </div>
         </div>
       </aside>
 
@@ -327,6 +368,9 @@
           </div>
           <div id="city-upgrades-bar" class="city-upgrades-bar"></div>
         </div>
+
+        <!-- Explorers & Pirates / Traders & Barbarians / Mega Catán HUD Bar -->
+        <div id="expansion-hud-bar" class="expansion-hud-bar hidden" aria-label="Acciones de expansión"></div>
 
         <!-- Board SVG + Independent One-Shot FX Overlay (Zoomable & Pannable) -->
         <div id="board-container" class="board-container">
@@ -629,6 +673,47 @@
     </div>
     <div class="dialog-footer">
       <button type="button" class="btn btn-primary" data-close-dialog="style-dialog" autofocus>Listo</button>
+    </div>
+  </dialog>
+
+  <!-- 10. Incoming Trade Offer Modal (Impossible to Miss) -->
+  <dialog id="incoming-trade-dialog" class="incoming-trade-modal" closedby="any" aria-labelledby="incoming-trade-title">
+    <div class="dialog-header">
+      <h1 id="incoming-trade-title" class="display-font">Oferta de Intercambio</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="incoming-trade-dialog" aria-label="Minimizar al tablero">✕</button>
+    </div>
+    <div class="dialog-body">
+      <div id="incoming-trade-proposer" class="incoming-trade-proposer"></div>
+      <div class="incoming-trade-exchange">
+        <div class="incoming-trade-col incoming-receive">
+          <span class="incoming-col-label">Tú recibes</span>
+          <div id="incoming-give-cards" class="incoming-cards-wrap"></div>
+        </div>
+        <div class="incoming-trade-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 9 H18 L14 5 M20 15 H6 L10 19" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="incoming-trade-col incoming-deliver">
+          <span class="incoming-col-label">Tú entregas</span>
+          <div id="incoming-want-cards" class="incoming-cards-wrap"></div>
+        </div>
+      </div>
+      <p id="incoming-trade-hint" class="incoming-trade-hint hidden"></p>
+    </div>
+    <div class="dialog-footer incoming-trade-footer">
+      <button id="btn-incoming-decline" type="button" class="btn btn-danger">Rechazar</button>
+      <button id="btn-incoming-accept" type="button" class="btn btn-primary btn-accept-trade" autofocus>Aceptar Intercambio</button>
+    </div>
+  </dialog>
+
+  <!-- 11. Expansion 1-Tap Resource Picker (2 Gold or 3 Fish) -->
+  <dialog id="expansion-res-dialog" closedby="any" aria-labelledby="expansion-res-title">
+    <div class="dialog-header">
+      <h1 id="expansion-res-title" class="display-font">Elige un Recurso</h1>
+      <button type="button" class="btn-icon-close" data-close-dialog="expansion-res-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p id="expansion-res-desc" class="helper-text">Toca el recurso que deseas obtener:</p>
+      <div id="expansion-res-grid" class="trade-card-picker"></div>
     </div>
   </dialog>
 

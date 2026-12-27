@@ -68,7 +68,12 @@
     trade: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 H18 L14 5 M20 15 H6 L10 19" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     dice: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="#fffbeb" stroke="#78350f" stroke-width="1.5"/><circle cx="9" cy="9" r="1.5" fill="#0f172a"/><circle cx="15" cy="9" r="1.5" fill="#0f172a"/><circle cx="12" cy="12" r="1.5" fill="#dc2626"/><circle cx="9" cy="15" r="1.5" fill="#0f172a"/><circle cx="15" cy="15" r="1.5" fill="#0f172a"/></svg>`,
     clock: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5 V12 L15 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-    trophy: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 H17 V10 C17 13 14.8 15 12 15 C9.2 15 7 13 7 10 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.3"/><path d="M7 6 H4 C4 9 5.5 11 7 11 M17 6 H20 C20 9 18.5 11 17 11" fill="none" stroke="#fbbf24" stroke-width="1.5"/><path d="M12 15 V19 M8 19 H16" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/></svg>`
+    trophy: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 H17 V10 C17 13 14.8 15 12 15 C9.2 15 7 13 7 10 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.3"/><path d="M7 6 H4 C4 9 5.5 11 7 11 M17 6 H20 C20 9 18.5 11 17 11" fill="none" stroke="#fbbf24" stroke-width="1.5"/><path d="M12 15 V19 M8 19 H16" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    compass: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5"/><polygon points="12,5 14.5,12 12,19 9.5,12" fill="#fbbf24"/><polygon points="12,5 14.5,12 12,12 9.5,12" fill="#f43f5e"/></svg>`,
+    fish: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 Q10 5 18 12 Q10 19 4 12 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.3"/><polygon points="17,12 22,8 22,16" fill="#0284c7" stroke="#e0f2fe" stroke-width="1.1"/><circle cx="8.5" cy="11" r="1.2" fill="#0f172a"/></svg>`,
+    wagon: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15 H20 L18 9 H7 Z" fill="#d97706" stroke="#fef3c7" stroke-width="1.3"/><circle cx="8.5" cy="18" r="2.2" fill="#451a03" stroke="#fde68a" stroke-width="1.2"/><circle cx="16.5" cy="18" r="2.2" fill="#451a03" stroke="#fde68a" stroke-width="1.2"/></svg>`,
+    mega: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 21,7.5 21,16.5 12,22 3,16.5 3,7.5" fill="#92400e" stroke="#fde047" stroke-width="1.6"/><path d="M7 15 L8.5 9 L11.5 11.5 L12 7.5 L12.5 11.5 L15.5 9 L17 15 Z" fill="#fde047"/></svg>`,
+    anchor: `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="none" stroke="#38bdf8" stroke-width="1.7"/><path d="M12 7V19M7 11H17M5 14C5 18 8 19.5 12 19.5C16 19.5 19 18 19 14" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round"/></svg>`
   };
 
   // 5 Distinct Per-Player Settlement & City SVG Architecture Styles
@@ -282,8 +287,62 @@
         body: 'En el instante en que el último jugador coloca su último camino inicial, toda la niebla se disipa a la vez: se revelan los 19 terrenos, todos los números, el Desierto y recibes los recursos de tu segundo poblado.'
       },
       {
-        title: '4. Adapta tu Estrategia 🤝',
+        title: '4. Adapta tu Estrategia',
         body: 'A partir del revelado se juega con las reglas clásicas de Catán: usa el comercio con la mesa, los puertos y las cartas de desarrollo para remontar si la suerte te jugó una mala pasada. ¡Meta: 10 PV!'
+      }
+    ],
+    explorers: [
+      {
+        title: '1. Mares Inexplorados bajo Niebla',
+        body: 'Todos comienzan en la isla principal, pero las aguas y tierras lejanas están cubiertas por niebla. Cada vez que construyes un Barco junto a una casilla oculta, la revelas al instante y ganas +1 Recurso o +1 Moneda de Oro.'
+      },
+      {
+        title: '2. Monedas de Oro (Economía Flexible)',
+        body: 'Comienzas con 2 Monedas de Oro y ganas más al explorar aguas nuevas o asaltar Guaridas Piratas. En cualquier momento de tu turno puedes gastar 2 Oro en la barra superior para comprar cualquier recurso.'
+      },
+      {
+        title: '3. Guaridas Piratas (+1 PV y +2 Oro)',
+        body: 'Las islas exteriores esconden 3 Guaridas Piratas fortificadas. Llega con un barco o poblado adyacente y toca la Guarida con 1 Oveja + 1 Piedra (tripulación) para capturarla y ganar +1 PV y +2 Oro.'
+      },
+      {
+        title: '4. Coloniza el Archipiélago (14 PV)',
+        body: 'Combina poblados, ciudades, islas descubiertas (+2 PV cada una), Guaridas Piratas y Ruta Más Larga para alcanzar los 14 PV.'
+      }
+    ],
+    traders: [
+      {
+        title: '1. Pesca Costera y Mercado de Peces',
+        body: 'Cada vez que un poblado o ciudad en la costa produce recursos, también pesca +1 Pez. Gasta tus Peces en la barra superior: 2 Peces quitan al Ladrón, 3 Peces te dan cualquier recurso, 4 Peces un Camino gratis y 5 Peces una Carta de Desarrollo.'
+      },
+      {
+        title: '2. Entregas de Caravanas (+1 PV)',
+        body: 'Cada jugador tiene un contrato comercial activo de 2 recursos en la barra superior. Al entregarlo completas una Caravana (+1 PV y +1 Pez extra, hasta 3 entregas = +3 PV).'
+      },
+      {
+        title: '3. Maestro del Puerto (+2 PV)',
+        body: 'Cada poblado en un puerto vale 1 punto portuario y cada ciudad en un puerto vale 2 puntos. El primero en alcanzar 3 o más puntos obtiene el trofeo Maestro del Puerto (+2 PV).'
+      },
+      {
+        title: '4. Domina el Comercio (12 PV)',
+        body: 'Aprovecha el Mercado de Peces, tus Caravanas y el Maestro del Puerto para alcanzar la meta de 12 PV.'
+      }
+    ],
+    mega: [
+      {
+        title: '1. ¡La Gran Campaña Todo en Uno!',
+        body: 'Mega Catán fusiona Navegantes + Ciudades y Caballeros + Exploradores y Piratas + Mercaderes y Bárbaros en un solo tablero oceánico épico.'
+      },
+      {
+        title: '2. Ciudad Inicial, Metrópolis y Bárbaros',
+        body: 'Tu 2.ª casa nace como Ciudad: produce Mercancías (Ciencia, Comercio y Política) para fundar Metrópolis (+2 PV) y recluta/activa Caballeros antes de que los Bárbaros lleguen a 7.'
+      },
+      {
+        title: '3. Niebla, Guaridas Piratas y Oro',
+        body: 'Navega con barcos hacia los mares ocultos para revelar islas, ganar Oro (2 Oro → cualquier recurso) y asaltar Guaridas Piratas (+1 PV, +2 Oro).'
+      },
+      {
+        title: '4. Mercado de Peces, Caravanas y Puertos',
+        body: 'Pesca en las costas para usar el Mercado de Peces (2/3/4/5), cumple contratos de Caravana (+1 PV) y compite por el Maestro del Puerto (+2 PV). ¡Meta épica: 16 PV!'
       }
     ]
   };
@@ -432,11 +491,45 @@
         { icon: UI_ICONS.city, name: 'Ciudad (2 PV)', cost: BUILD_COSTS.city },
         { icon: UI_ICONS.card, name: 'Carta Desarrollo', cost: BUILD_COSTS.devCard }
       ]
+    },
+    explorers: {
+      title: 'Tutorial · Explorers & Pirates',
+      badge: 'Niebla, Oro y Guaridas · Meta 14 PV',
+      icon: UI_ICONS.compass,
+      costs: [
+        { icon: UI_ICONS.ship, name: 'Barco (Explora)', cost: BUILD_COSTS.ship },
+        { icon: UI_ICONS.barbarian, name: 'Asaltar Guarida (+1 PV)', cost: { sheep: 1, ore: 1 } },
+        { icon: UI_ICONS.coin, name: 'Comprar Recurso', text: '2 Monedas de Oro' },
+        { icon: UI_ICONS.island, name: 'Nueva Isla', text: '+2 PV Descubrimiento' }
+      ]
+    },
+    traders: {
+      title: 'Tutorial · Traders & Barbarians',
+      badge: 'Peces, Caravanas y Puertos · Meta 12 PV',
+      icon: UI_ICONS.wagon,
+      costs: [
+        { icon: UI_ICONS.fish, name: 'Mercado de Peces', text: '2 Ladrón · 3 Rec · 4 Cam · 5 Carta' },
+        { icon: UI_ICONS.wagon, name: 'Caravana (+1 PV)', text: 'Entrega tu contrato (máx. 3)' },
+        { icon: UI_ICONS.anchor, name: 'Maestro del Puerto', text: '3+ pts en puertos (+2 PV)' },
+        { icon: UI_ICONS.city, name: 'Ciudad (2 PV)', cost: BUILD_COSTS.city }
+      ]
+    },
+    mega: {
+      title: 'Tutorial · MEGA CATÁN',
+      badge: 'Todas las Expansiones · Meta 16 PV',
+      icon: UI_ICONS.mega,
+      costs: [
+        { icon: UI_ICONS.ship, name: 'Barco (Explora Niebla)', cost: BUILD_COSTS.ship },
+        { icon: UI_ICONS.knight, name: 'Caballero / Guarida', cost: BUILD_COSTS.knight },
+        { icon: UI_ICONS.fish, name: 'Peces y Oro', text: '2 Oro = 1 Rec · 2/3/4/5 Peces' },
+        { icon: UI_ICONS.crown, name: 'Metrópoli y Puertos', text: 'Nv.4 (+2 PV) · Puerto (+2 PV)' }
+      ]
     }
   };
 
   function openTutorial(mode = 'classic') {
-    activeTutMode = ['seafarers', 'knights', 'blind'].includes(mode) ? mode : 'classic';
+    const valid = ['classic', 'seafarers', 'knights', 'blind', 'explorers', 'traders', 'mega'];
+    activeTutMode = valid.includes(mode) ? mode : 'classic';
     activeTutStep = 0;
     renderTutorial();
     $('rules-dialog').showModal();
@@ -480,8 +573,30 @@
   $('btn-lobby-tut-seafarers').addEventListener('click', () => openTutorial('seafarers'));
   $('btn-lobby-tut-knights').addEventListener('click', () => openTutorial('knights'));
   $('btn-lobby-tut-blind').addEventListener('click', () => openTutorial('blind'));
+  $('btn-lobby-tut-explorers').addEventListener('click', () => openTutorial('explorers'));
+  $('btn-lobby-tut-traders').addEventListener('click', () => openTutorial('traders'));
+  $('btn-lobby-tut-mega').addEventListener('click', () => openTutorial('mega'));
   $('btn-settings-tutorial').addEventListener('click', () => openTutorial(state.room?.settings?.mode || 'classic'));
   $('btn-open-rules').addEventListener('click', () => openTutorial(state.game?.mode || 'classic'));
+
+  function openExpansionResPicker(title, desc, onPick) {
+    $('expansion-res-title').textContent = title;
+    $('expansion-res-desc').textContent = desc;
+    const grid = $('expansion-res-grid');
+    grid.innerHTML = '';
+    for (const r of RESOURCES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `trade-pick-card card-${r}`;
+      btn.innerHTML = `${RES_META[r].svg}<span class="pick-lbl">${RES_META[r].label}</span>`;
+      btn.addEventListener('click', () => {
+        $('expansion-res-dialog').close();
+        onPick(r);
+      });
+      grid.appendChild(btn);
+    }
+    $('expansion-res-dialog').showModal();
+  }
 
   // Populate crisp SVG icons & mini resource SVG costs on all Action Tiles once
   (function initActionTileSVGs() {
@@ -704,7 +819,10 @@
     classic: 'Crear Partida · Clásico',
     seafarers: 'Crear Partida · Navegantes',
     knights: 'Crear Partida · Caballeros',
-    blind: 'Crear Partida · Catán Blind'
+    blind: 'Crear Partida · Catán Blind',
+    explorers: 'Crear Partida · Explorers & Pirates',
+    traders: 'Crear Partida · Traders & Barbarians',
+    mega: 'Crear Partida · MEGA CATÁN'
   };
 
   document.querySelectorAll('[data-hero-mode]').forEach((card) => {
@@ -1589,7 +1707,7 @@
     $('set-timers').checked = Boolean(s.timersEnabled);
     $('set-friendly-robber').checked = Boolean(s.friendlyRobber);
 
-    const isSf = (s.mode || 'classic') === 'seafarers';
+    const isSf = ['seafarers', 'explorers', 'mega'].includes(s.mode || 'classic');
     $('seafarers-map-field').classList.toggle('hidden', !isSf);
     $('seafarers-gold-field').classList.toggle('hidden', !isSf);
 
@@ -1691,9 +1809,16 @@
       triggerRollAnimations(g.lastProduction);
     }
 
-    $('hud-brand').innerHTML = g.isSeafarers
-      ? `${UI_ICONS.ship} Navegantes`
-      : (g.isKnights ? `${UI_ICONS.knight} Caballeros` : (g.isBlind ? `${UI_ICONS.blind} Catán Blind` : `${UI_ICONS.island} Catán`));
+    const brandByMode = {
+      mega: `${UI_ICONS.mega} Mega Catán`,
+      explorers: `${UI_ICONS.compass} Explorers`,
+      traders: `${UI_ICONS.wagon} Traders`,
+      knights: `${UI_ICONS.knight} Caballeros`,
+      seafarers: `${UI_ICONS.ship} Navegantes`,
+      blind: `${UI_ICONS.blind} Catán Blind`,
+      classic: `${UI_ICONS.island} Catán`
+    };
+    $('hud-brand').innerHTML = brandByMode[g.mode] || brandByMode.classic;
     $('hud-room-code').textContent = state.room.code;
     $('hud-turn-banner').innerHTML = isMyTurn ? `${UI_ICONS.star} ¡Tu turno!` : `Turno: ${escapeHtml(current.name)}`;
     $('scoreboard-title').textContent = `Colonos · Meta ${g.victoryTarget} PV`;
@@ -1705,6 +1830,81 @@
     $('btn-recruit-knight').classList.toggle('hidden', !g.isKnights);
     $('btn-activate-knight').classList.toggle('hidden', !g.isKnights);
     $('knights-hud-bar').classList.toggle('hidden', !g.isKnights);
+    $('award-harbor').classList.toggle('hidden', !g.isTraders);
+
+    // Render Explorers & Pirates / Traders & Barbarians / Mega HUD Bar
+    const expBar = $('expansion-hud-bar');
+    if (g.isExplorers || g.isTraders) {
+      expBar.classList.remove('hidden');
+      expBar.innerHTML = '';
+      const canAct = isMyTurn && g.phase === 'main';
+
+      if (g.isExplorers) {
+        const goldPill = document.createElement('span');
+        goldPill.className = 'exp-pill';
+        goldPill.title = 'Monedas de Oro ganadas explorando o asaltando guaridas';
+        goldPill.innerHTML = `${UI_ICONS.coin} Oro: <strong>${me.goldCoins || 0}</strong>`;
+        expBar.appendChild(goldPill);
+
+        const buyGoldBtn = document.createElement('button');
+        buyGoldBtn.type = 'button';
+        buyGoldBtn.className = 'exp-btn';
+        buyGoldBtn.disabled = !(canAct && (me.goldCoins || 0) >= 2);
+        buyGoldBtn.innerHTML = `${UI_ICONS.coin} 2 Oro ➔ Recurso`;
+        buyGoldBtn.addEventListener('click', () => {
+          openExpansionResPicker('Comprar con 2 Oro', 'Gasta 2 Monedas de Oro y elige cualquier recurso:', (res) => {
+            sendAction('buy_gold_resource', { resource: res });
+          });
+        });
+        expBar.appendChild(buyGoldBtn);
+      }
+
+      if (g.isTraders) {
+        const fishCount = me.fish || 0;
+        const fishPill = document.createElement('span');
+        fishPill.className = 'exp-pill';
+        fishPill.title = 'Peces pescados en tus poblados costeros';
+        fishPill.innerHTML = `${UI_ICONS.fish} Peces: <strong>${fishCount}</strong>`;
+        expBar.appendChild(fishPill);
+
+        const fishActions = [
+          { cost: 2, label: '2: Quitar Ladrón', onClick: () => sendAction('spend_fish', { cost: 2 }) },
+          {
+            cost: 3,
+            label: '3: Recurso',
+            onClick: () => openExpansionResPicker('Mercado de Peces (3 Peces)', 'Elige 1 recurso gratis:', (res) => {
+              sendAction('spend_fish', { cost: 3, payload: { resource: res } });
+            })
+          },
+          { cost: 4, label: '4: Camino', onClick: () => sendAction('spend_fish', { cost: 4 }) },
+          { cost: 5, label: '5: Carta', onClick: () => sendAction('spend_fish', { cost: 5 }) }
+        ];
+        for (const fa of fishActions) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'exp-btn';
+          btn.disabled = !(canAct && fishCount >= fa.cost && (fa.cost !== 5 || g.devDeckCount > 0));
+          btn.textContent = fa.label;
+          btn.addEventListener('click', fa.onClick);
+          expBar.appendChild(btn);
+        }
+
+        const delivBtn = document.createElement('button');
+        delivBtn.type = 'button';
+        delivBtn.className = 'exp-btn';
+        const contract = me.deliveryContract || {};
+        const doneDeliv = (me.deliveries || 0) >= 3;
+        delivBtn.disabled = !(canAct && !doneDeliv && hasRes(me.resources, contract));
+        delivBtn.title = doneDeliv ? 'Completaste las 3 caravanas (+3 PV)' : 'Entrega los recursos del contrato para ganar +1 PV';
+        delivBtn.innerHTML = doneDeliv
+          ? `${UI_ICONS.wagon} Caravana 3/3`
+          : `${UI_ICONS.wagon} Caravana (${me.deliveries || 0}/3): ${miniCostIcons(contract)}`;
+        delivBtn.addEventListener('click', () => sendAction('complete_delivery'));
+        expBar.appendChild(delivBtn);
+      }
+    } else {
+      expBar.classList.add('hidden');
+    }
 
     if (g.isKnights) {
       const pipsWrap = $('barbarian-pips');
@@ -1790,6 +1990,8 @@
           <span class="mini-fan-group" title="Caballeros">${UI_ICONS.sword} <strong>${p.knightsPlayed}</strong></span>
           ${g.isSeafarers && p.discoveredIslands > 0 ? `<span class="mini-fan-group" title="Islas descubiertas">${UI_ICONS.island}<strong>+${p.discoveredIslands}</strong></span>` : ''}
           ${g.isKnights && p.defenderVP > 0 ? `<span class="mini-fan-group" title="Defensor de Catán">${UI_ICONS.knight}<strong>+${p.defenderVP}</strong></span>` : ''}
+          ${g.isExplorers ? `<span class="mini-fan-group" title="Monedas de Oro">${UI_ICONS.coin}<strong>${p.goldCoins || 0}</strong></span>` : ''}
+          ${g.isTraders ? `<span class="mini-fan-group" title="Peces">${UI_ICONS.fish}<strong>${p.fish || 0}</strong></span>` : ''}
         </div>
       `;
       sb.appendChild(card);
@@ -1809,6 +2011,8 @@
     $('award-road-owner').textContent = lrOwner ? `${lrOwner.name} (${g.longestRoadLength})` : 'Nadie (5+)';
     const laOwner = g.players.find((p) => p.id === g.largestArmyOwner);
     $('award-army-owner').textContent = laOwner ? `${laOwner.name} (${g.largestArmySize})` : 'Nadie (3+)';
+    const hbOwner = g.players.find((p) => p.id === g.harbormasterOwner);
+    $('award-harbor-owner').textContent = hbOwner ? `${hbOwner.name} (${g.harbormasterPoints})` : 'Nadie (3+)';
 
     renderMyCardHand(me.resources);
     renderMyDevHand(me, g, isMyTurn);
@@ -1955,46 +2159,189 @@
     return html + '</span>';
   }
 
+  let lastPromptedTradeId = null;
+
+  function playTradeChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const freqs = [587.33, 880]; // D5 -> A5 gentle chime
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.09 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.25);
+      });
+    } catch (_e) { /* audio optional */ }
+  }
+
+  function renderIncomingBigCards(container, resMap) {
+    container.innerHTML = '';
+    for (const r of RESOURCES) {
+      const count = resMap[r] || 0;
+      for (let i = 0; i < count; i++) {
+        const chip = document.createElement('div');
+        chip.className = `incoming-card-chip card-${r}`;
+        chip.innerHTML = `${RES_META[r].svg}<span>${RES_META[r].label}</span>`;
+        container.appendChild(chip);
+      }
+    }
+  }
+
+  function openIncomingTradeModal(g, me) {
+    const t = g.activeTrade;
+    if (!t) return;
+    const proposer = g.players.find((p) => p.id === t.fromId);
+    const canAccept = hasRes(me.resources, t.want);
+
+    $('incoming-trade-proposer').innerHTML = `
+      <span class="color-dot" style="background:${proposer.color.hex}"></span>
+      <strong style="color:${proposer.color.hex}">${escapeHtml(proposer.name)}</strong>
+      <span>te propone un intercambio:</span>
+    `;
+    renderIncomingBigCards($('incoming-give-cards'), t.give);
+    renderIncomingBigCards($('incoming-want-cards'), t.want);
+
+    const hintEl = $('incoming-trade-hint');
+    if (!canAccept) {
+      const missing = RESOURCES
+        .filter((r) => (t.want[r] || 0) > (me.resources[r] || 0))
+        .map((r) => `${(t.want[r] || 0) - (me.resources[r] || 0)} ${RES_META[r].label}`)
+        .join(', ');
+      hintEl.textContent = `No tienes suficientes recursos (te falta: ${missing}).`;
+      hintEl.classList.remove('hidden');
+    } else {
+      hintEl.classList.add('hidden');
+    }
+
+    $('btn-incoming-accept').disabled = !canAccept;
+    const dlg = $('incoming-trade-dialog');
+    if (!dlg.open) dlg.showModal();
+  }
+
+  $('btn-incoming-accept').addEventListener('click', () => {
+    const t = state.game && state.game.activeTrade;
+    if (!t) return;
+    sendAction('respond_trade', { tradeId: t.id, accept: true });
+    $('incoming-trade-dialog').close();
+  });
+
+  $('btn-incoming-decline').addEventListener('click', () => {
+    const t = state.game && state.game.activeTrade;
+    if (!t) return;
+    sendAction('respond_trade', { tradeId: t.id, accept: false });
+    $('incoming-trade-dialog').close();
+  });
+
   function renderTradeBanner(g, me) {
     const banner = $('trade-offer-banner');
+    const dlg = $('incoming-trade-dialog');
+
     if (!g.activeTrade) {
       banner.classList.add('hidden');
+      banner.classList.remove('trade-needs-action');
+      if (dlg && dlg.open) dlg.close();
+      lastPromptedTradeId = null;
       return;
     }
+
+    const t = g.activeTrade;
+    const isProposer = t.fromId === state.youId;
+    const myResp = t.responses[state.youId];
+    const isIncomingPending = !isProposer && myResp === 'pending';
+    const hasAccepters = isProposer && Object.values(t.responses).includes('accepted');
+
     banner.classList.remove('hidden');
-    const proposer = g.players.find((p) => p.id === g.activeTrade.fromId);
+    banner.classList.toggle('trade-needs-action', isIncomingPending || hasAccepters);
+
+    const proposer = g.players.find((p) => p.id === t.fromId);
     $('trade-offer-text').innerHTML = `
       <span class="color-dot" style="display:inline-block;vertical-align:middle;background:${proposer.color.hex}"></span>
-      <strong>${escapeHtml(proposer.name)}</strong> ofrece ${renderInlineMiniCards(g.activeTrade.give)} por ${renderInlineMiniCards(g.activeTrade.want)}
+      <strong style="color:${proposer.color.hex}">${escapeHtml(proposer.name)}</strong> ofrece ${renderInlineMiniCards(t.give)} por ${renderInlineMiniCards(t.want)}
     `;
     const actions = $('trade-offer-actions');
     actions.innerHTML = '';
 
-    if (g.activeTrade.fromId === state.youId) {
+    if (isProposer) {
+      if (dlg && dlg.open) dlg.close();
+      const statusWrap = document.createElement('span');
+      statusWrap.className = 'trade-status-pills';
+      for (const p of g.players) {
+        if (p.id === state.youId) continue;
+        const st = t.responses[p.id] || 'pending';
+        if (st === 'accepted') {
+          const chooseBtn = document.createElement('button');
+          chooseBtn.type = 'button';
+          chooseBtn.className = 'btn btn-primary btn-sm btn-choose-partner';
+          chooseBtn.title = `Cerrar intercambio con ${p.name}`;
+          chooseBtn.innerHTML = `<span class="color-dot" style="background:${p.color.hex}"></span> Cerrar con ${escapeHtml(p.name)}`;
+          chooseBtn.addEventListener('click', () => sendAction('confirm_trade', { tradeId: t.id, partnerId: p.id }));
+          statusWrap.appendChild(chooseBtn);
+        } else {
+          const pill = document.createElement('span');
+          pill.className = `trade-status-pill ${st === 'declined' ? 'declined' : ''}`;
+          pill.textContent = `${p.name}: ${st === 'declined' ? 'Rechazó' : 'Esperando...'}`;
+          statusWrap.appendChild(pill);
+        }
+      }
+      actions.appendChild(statusWrap);
+
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.className = 'btn btn-secondary btn-sm';
       cancelBtn.textContent = 'Cancelar';
       cancelBtn.addEventListener('click', () => sendAction('cancel_trade'));
       actions.appendChild(cancelBtn);
-    } else if (g.activeTrade.responses[state.youId] === 'pending') {
-      const canAccept = hasRes(me.resources, g.activeTrade.want);
+    } else if (isIncomingPending) {
+      const canAccept = hasRes(me.resources, t.want);
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'btn btn-ghost btn-sm';
+      openBtn.textContent = 'Ver oferta';
+      openBtn.addEventListener('click', () => openIncomingTradeModal(g, me));
+      actions.appendChild(openBtn);
+
       const acc = document.createElement('button');
       acc.type = 'button';
-      acc.className = 'btn btn-primary btn-sm';
+      acc.className = 'btn btn-primary btn-sm btn-accept-trade';
       acc.textContent = 'Aceptar';
       acc.disabled = !canAccept;
-      acc.addEventListener('click', () => sendAction('respond_trade', { tradeId: g.activeTrade.id, accept: true }));
+      acc.addEventListener('click', () => sendAction('respond_trade', { tradeId: t.id, accept: true }));
 
       const dec = document.createElement('button');
       dec.type = 'button';
-      dec.className = 'btn btn-secondary btn-sm';
+      dec.className = 'btn btn-danger btn-sm';
       dec.textContent = 'Rechazar';
-      dec.addEventListener('click', () => sendAction('respond_trade', { tradeId: g.activeTrade.id, accept: false }));
+      dec.addEventListener('click', () => sendAction('respond_trade', { tradeId: t.id, accept: false }));
 
       actions.appendChild(acc);
       actions.appendChild(dec);
+
+      // Auto-pop the visual modal once when a brand-new trade arrives so nobody misses it!
+      if (lastPromptedTradeId !== t.id) {
+        lastPromptedTradeId = t.id;
+        playTradeChime();
+        // Don't interrupt a forced modal (discard/gold/steal) if one is somehow open
+        const anyForcedOpen = ['discard-dialog', 'gold-dialog', 'steal-dialog', 'victory-dialog'].some((id) => $(id).open);
+        if (!anyForcedOpen) openIncomingTradeModal(g, me);
+      } else if (dlg && dlg.open) {
+        openIncomingTradeModal(g, me);
+      }
+    } else if (myResp === 'accepted') {
+      if (dlg && dlg.open) dlg.close();
+      actions.innerHTML = `<span class="badge badge-accepted">Aceptaste · Esperando a ${escapeHtml(proposer.name)}</span>`;
     } else {
+      if (dlg && dlg.open) dlg.close();
       actions.innerHTML = '<span class="badge">Rechazada</span>';
     }
   }
@@ -2373,6 +2720,34 @@
           <line x1="6.4" y1="-5.2" x2="2" y2="-3.4" stroke="#f8fafc" stroke-width="1.1" stroke-linecap="round"/>
         `;
         grp.appendChild(pShip);
+      }
+
+      // Pirate Lair Fortress (Explorers & Pirates / Mega)
+      if (g.isExplorers && hex.pirateLair) {
+        const mePlayer = g.players.find((p) => p.id === state.youId);
+        const canRaidLair = isMyTurn && g.phase === 'main' &&
+          (g.validActions.pirateLairs || []).includes(hex.id) &&
+          hasRes(mePlayer && mePlayer.resources, { sheep: 1, ore: 1 });
+        if (canRaidLair) grp.classList.add('lair-target');
+
+        const lx = hex.x - 16, ly = hex.y - 12;
+        const lair = svgEl('g', { transform: `translate(${lx},${ly})` });
+        const lt = svgEl('title');
+        lt.textContent = canRaidLair
+          ? 'Guarida Pirata — ¡Toca para asaltar con 1 Oveja + 1 Piedra (+1 PV, +2 Oro)!'
+          : 'Guarida Pirata — Acerca un barco y asáltala con 1 Oveja + 1 Piedra (+1 PV, +2 Oro)';
+        lair.appendChild(lt);
+        lair.innerHTML += `
+          ${canRaidLair ? '<circle cx="0" cy="0" r="16" fill="rgba(253,224,71,0.3)" stroke="#fde047" stroke-width="2"/>' : ''}
+          <path d="M -9 9 V -4 H -6 V -8 H -3 V -5 H 3 V -8 H 6 V -4 H 9 V 9 Z" fill="#881337" stroke="#fecdd3" stroke-width="1.4" stroke-linejoin="round"/>
+          <circle cx="0" cy="1" r="2.6" fill="#fef3c7"/>
+          <line x1="-3" y1="5.5" x2="3" y2="5.5" stroke="#fef3c7" stroke-width="1.3" stroke-linecap="round"/>
+        `;
+        grp.appendChild(lair);
+
+        if (canRaidLair && !canTarget) {
+          grp.addEventListener('click', () => sendAction('raid_pirate_lair', { hexId: hex.id }));
+        }
       }
 
       if (canTarget) {
