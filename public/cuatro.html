@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cuatro Seguidas · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/cuatro.css">
+  <link rel="stylesheet" href="/digigames-polish.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="cuatro-lobby">
+    <section class="cuatro-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="cuatro-brand-row">
+        <div class="cuatro-logo" aria-hidden="true">🔴</div>
+        <div>
+          <h1 class="cuatro-title">Cuatro Seguidas</h1>
+          <p class="cuatro-sub">Conecta 4 fichas · 2 jugadores · online y contra bot</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="cuatro-panel">
+        <label class="cuatro-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Cuatro Seguidas</button>
+        <div class="cuatro-divider"><span>o únete con código</span></div>
+        <div class="cuatro-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="cuatro-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="cuatro-panel hidden">
+        <div class="cuatro-code-head">
+          <div>
+            <span class="cuatro-meta">SALA DE CUATRO SEGUIDAS</span>
+            <div id="room-code-display" class="cuatro-code">----</div>
+          </div>
+          <div class="cuatro-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <h3 class="cuatro-seats-title">Jugadores (<span id="seat-count">0</span>/2) · Mín. 2</h3>
+        <div id="seats-list" class="cuatro-seats"></div>
+
+        <div class="cuatro-host-actions">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Partida</button>
+        </div>
+
+        <div class="cuatro-chat-box">
+          <ul id="lobby-chat-list" class="cuatro-chat-list"></ul>
+          <form id="lobby-chat-form" class="cuatro-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game cuatro-game hidden">
+    <header class="uc-topbar cuatro-topbar">
+      <div class="cuatro-top-left">
+        <span class="cuatro-top-brand">🔴 Cuatro Seguidas</span>
+        <span class="cuatro-pill" id="hud-code">----</span>
+        <span class="cuatro-pill cuatro-turn-pill" id="hud-turn">Turno</span>
+      </div>
+      <div class="cuatro-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="cuatro-stage">
+      <div class="cuatro-zoom-area" data-dg-zoom>
+        <div class="cuatro-board-wrap">
+          <div id="cuatro-col-buttons" class="cuatro-col-buttons"></div>
+          <div id="cuatro-board" class="cuatro-board"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER (DOCKED ON DESKTOP) -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Jugadas</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <dialog id="victory-dialog" class="cuatro-dialog">
+    <h2 id="victory-title">¡Victoria!</h2>
+    <p id="victory-text"></p>
+    <div class="cuatro-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary">Jugar de nuevo</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="cuatro-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js"></script>
+  <script src="/cuatro.js"></script>
+</body>
+</html>

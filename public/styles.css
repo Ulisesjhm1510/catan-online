@@ -4254,3 +4254,185 @@ dialog::backdrop {
   border-color: rgba(125, 211, 252, 0.7);
   transform: translateX(-2px);
 }
+
+/* 3rd Event Die (Barbarians / Knights / Mega) */
+.btn-event-die {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  color: #f8fafc;
+}
+.btn-event-die svg { width: 18px; height: 18px; }
+.btn-event-die[data-face="barbarian"] {
+  background: linear-gradient(145deg, #7f1d1d, #450a0a);
+  border-color: #f87171;
+}
+.btn-event-die[data-face="paper"] {
+  background: linear-gradient(145deg, #14532d, #052e16);
+  border-color: #4ade80;
+}
+.btn-event-die[data-face="cloth"] {
+  background: linear-gradient(145deg, #713f12, #422006);
+  border-color: #facc15;
+}
+.btn-event-die[data-face="coin"] {
+  background: linear-gradient(145deg, #1e3a8a, #172554);
+  border-color: #60a5fa;
+}
+
+/* Commodity cards (Ciencia / Comercio / Política) */
+.city-upgrades-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.commodity-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 158px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.commodity-card.comm-paper { border-color: rgba(74, 222, 128, 0.45); }
+.commodity-card.comm-cloth { border-color: rgba(250, 204, 21, 0.45); }
+.commodity-card.comm-coin  { border-color: rgba(96, 165, 250, 0.45); }
+.commodity-card.metro-owner { box-shadow: 0 0 0 1.5px #fde047, 0 6px 16px rgba(250, 204, 21, 0.25); }
+.commodity-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+.commodity-ico svg { width: 16px; height: 16px; display: block; }
+.commodity-name { flex: 1; display: flex; flex-direction: column; line-height: 1.05; }
+.commodity-name small { font-size: 0.64rem; color: #94a3b8; }
+.commodity-count {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fde68a;
+}
+.commodity-desc {
+  font-size: 0.64rem;
+  line-height: 1.25;
+  color: #cbd5e1;
+}
+.commodity-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+.commodity-lvl { font-size: 0.7rem; font-weight: 800; color: #e2e8f0; display: inline-flex; align-items: center; gap: 3px; }
+
+/* Sailing Barbarian Ship Sea Lane Tracker */
+.barb-sea-lane {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 148px;
+}
+.barb-sea-track {
+  position: relative;
+  width: 112px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.35), rgba(8, 47, 73, 0.85));
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  overflow: visible;
+}
+.barb-sea-wake {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.18), rgba(248, 113, 113, 0.45));
+  transition: width 0.35s ease;
+}
+.barb-ship-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -56%);
+  transition: left 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+  z-index: 2;
+  line-height: 0;
+}
+.barb-sea-lane.is-near .barb-sea-track {
+  border-color: rgba(248, 113, 113, 0.85);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+}
+.barb-island-goal {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.barb-pos-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mega Catan / Expansions HUD Polish (zero overlap, clean wrap) */
+.knights-hud-bar,
+.expansion-hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(8, 20, 36, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.knights-hud-bar .barbarian-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.knights-hud-bar .city-upgrades-bar {
+  gap: 6px;
+  justify-content: center;
+}
+
+.knights-hud-bar .commodity-card {
+  min-width: 148px;
+  flex: 1 1 148px;
+  max-width: 215px;
+}
+
+@media (max-width: 768px) {
+  .knights-hud-bar,
+  .expansion-hud-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 5px 6px;
+    gap: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .knights-hud-bar .city-upgrades-bar {
+    flex-wrap: nowrap;
+  }
+
+  .knights-hud-bar .commodity-card {
+    flex: 0 0 156px;
+    max-width: 156px;
+  }
+}

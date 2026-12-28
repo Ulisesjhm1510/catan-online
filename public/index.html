@@ -210,6 +210,50 @@
           <span class="cta-btn cta-teal">Jugar Brote Lab ➔</span>
         </div>
       </a>
+
+      <!-- Card 6: Flota en Llamas -->
+      <a href="/flota" class="game-card card-flota">
+        <div class="game-art" style="background:linear-gradient(135deg,#0c4a6e,#075985,#0f172a);" aria-hidden="true">
+          <div style="font-size:3rem;letter-spacing:0.15em;">⚓🔥🚢</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Flota en Llamas</h2>
+          <p class="game-desc">
+            Duelo naval 10×10 por turnos. Reacomoda tu flota, dispara con estrategia y hunde los 5 barcos rivales antes que te encuentren.
+          </p>
+          <div class="game-tags">
+            <span>10×10</span>
+            <span>Duelo</span>
+            <span>Bot IA</span>
+          </div>
+          <span class="cta-btn" style="background:linear-gradient(135deg,#38bdf8,#0284c7);color:#04192a;">Jugar Flota ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 7: Cuatro Seguidas -->
+      <a href="/cuatro" class="game-card card-cuatro">
+        <div class="game-art" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8,#0f172a);" aria-hidden="true">
+          <div style="font-size:2.6rem;letter-spacing:0.18em;">🔴🟡🔴🟡</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Cuatro Seguidas</h2>
+          <p class="game-desc">
+            Conecta 4 fichas en línea horizontal, vertical o diagonal antes que tu rival. Partidas rápidas con revancha inmediata.
+          </p>
+          <div class="game-tags">
+            <span>Rápido</span>
+            <span>Clásico</span>
+            <span>Bot IA</span>
+          </div>
+          <span class="cta-btn cta-gold">Jugar Cuatro ➔</span>
+        </div>
+      </a>
     </main>
 
     <footer class="hub-footer">
@@ -226,7 +270,7 @@
       fetch('/health')
         .then((r) => r.json())
         .then((d) => {
-          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0);
+          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0);
           const info = document.getElementById('hub-rooms-info');
           const pill = document.getElementById('hub-live-text');
           if (total > 0) {

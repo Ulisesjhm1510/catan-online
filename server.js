@@ -33,6 +33,16 @@ const {
   AVATAR_COLORS: BROTE_COLORS
 } = require('./brote-engine');
 
+const {
+  FlotaGame,
+  AVATAR_COLORS: FLOTA_COLORS
+} = require('./flota-engine');
+
+const {
+  CuatroGame,
+  AVATAR_COLORS: CUATRO_COLORS
+} = require('./cuatro-engine');
+
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
@@ -75,6 +85,14 @@ app.get(['/brote', '/brote/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'brote.html'));
 });
 
+app.get(['/flota', '/flota/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'flota.html'));
+});
+
+app.get(['/cuatro', '/cuatro/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cuatro.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (_req, res) => {
@@ -84,7 +102,9 @@ app.get('/health', (_req, res) => {
     scrabbleRooms: scrabbleRooms.size,
     cartasRooms: cartasRooms.size,
     filtroRooms: filtroRooms.size,
-    broteRooms: broteRooms.size
+    broteRooms: broteRooms.size,
+    flotaRooms: flotaRooms.size,
+    cuatroRooms: cuatroRooms.size
   });
 });
 
@@ -93,6 +113,8 @@ const scrabbleRooms = new Map();
 const cartasRooms = new Map();
 const filtroRooms = new Map();
 const broteRooms = new Map();
+const flotaRooms = new Map();
+const cuatroRooms = new Map();
 
 function defaultSettings() {
   return {
@@ -713,6 +735,14 @@ wss.on('connection', (ws, req) => {
   }
   if (req && req.url && req.url.startsWith('/ws-brote')) {
     attachBroteSocket(ws);
+    return;
+  }
+  if (req && req.url && req.url.startsWith('/ws-flota')) {
+    attachFlotaSocket(ws);
+    return;
+  }
+  if (req && req.url && req.url.startsWith('/ws-cuatro')) {
+    attachCuatroSocket(ws);
     return;
   }
   let currentRoom = null;
@@ -2169,9 +2199,402 @@ setInterval(() => {
   }
 }, 15 * 60 * 1000);
 
+// --- Flota en Llamas (/ws-flota) ---
+
+function generateSimpleCode(mapRef) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let i = 0; i < 60; i++) {
+    let code = '';
+    for (let j = 0; j < 4; j++) code += chars[Math.floor(Math.random() * chars.length)];
+    if (!mapRef.has(code)) return code;
+  }
+  return crypto.randomBytes(2).toString('hex').toUpperCase();
+}
+
+function broadcastFlotaRoom(room, skipBot = false) {
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: FLOTA_COLORS[idx % FLOTA_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-40)
+      },
+      youId: p.id,
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  if (!skipBot) scheduleFlotaBot(room);
+}
+
+function scheduleFlotaBot(room) {
+  if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
+  const g = room.game;
+  if (!g || g.phase !== 'playing' || !g.currentPlayer.isBot) return;
+  room.botTimer = setTimeout(() => {
+    room.botTimer = null;
+    try {
+      g.playBotTurn();
+      broadcastFlotaRoom(room);
+    } catch (_e) {
+      broadcastFlotaRoom(room, true);
+    }
+  }, 900);
+}
+
+function attachFlotaSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+    try {
+      switch (msg.type) {
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateSimpleCode(flotaRooms);
+          const player = { id: generateId('fp'), token: generateId('ft'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          flotaRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastFlotaRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = flotaRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (token) {
+            const existing = room.players.find((p) => p.token === token);
+            if (existing) {
+              existing.isBot = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              if (room.game) {
+                const gp = room.game.players.find((p) => p.id === existing.id);
+                if (gp) { gp.isBot = false; gp.name = existing.name; }
+              }
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastFlotaRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La partida ya comenzó.');
+          if (room.players.length >= 2) throw new Error('Sala llena (2 jugadores).');
+          const player = { id: generateId('fp'), token: generateId('ft'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastFlotaRoom(room);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          if (currentRoom.players.length >= 2) throw new Error('Máximo 2 jugadores.');
+          currentRoom.players.push({ id: generateId('fb'), token: null, name: 'Bot Capitán', isBot: true, ws: null });
+          broadcastFlotaRoom(currentRoom);
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan 2 jugadores.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: p.isBot, color: FLOTA_COLORS[i % FLOTA_COLORS.length]
+          }));
+          currentRoom.game = new FlotaGame(payload);
+          broadcastFlotaRoom(currentRoom);
+          break;
+        }
+        case 'fire': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.fire(currentPlayer.id, msg.row, msg.col);
+          broadcastFlotaRoom(currentRoom);
+          break;
+        }
+        case 'randomize_fleet': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.randomizeFleet(currentPlayer.id);
+          broadcastFlotaRoom(currentRoom, true);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const text = String(msg.text || '').trim().slice(0, 200);
+          if (!text) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          currentRoom.chat.push({
+            sender: currentPlayer.name,
+            color: FLOTA_COLORS[(idx >= 0 ? idx : 0) % FLOTA_COLORS.length].hex,
+            text
+          });
+          if (currentRoom.chat.length > 50) currentRoom.chat.shift();
+          broadcastFlotaRoom(currentRoom, true);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          if (!room.game) {
+            room.players = room.players.filter((p) => p.id !== leaving.id);
+          } else {
+            leaving.isBot = true;
+            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            const gp = room.game.players.find((p) => p.id === leaving.id);
+            if (gp) { gp.isBot = true; gp.name = leaving.name; }
+          }
+          const nextHuman = room.players.find((p) => !p.isBot);
+          if (!nextHuman) {
+            if (room.botTimer) clearTimeout(room.botTimer);
+            flotaRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+            broadcastFlotaRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Flota en Llamas.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastFlotaRoom(currentRoom);
+    }
+  });
+}
+
+// --- Cuatro Seguidas (/ws-cuatro) ---
+
+function broadcastCuatroRoom(room, skipBot = false) {
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: CUATRO_COLORS[idx % CUATRO_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-40)
+      },
+      youId: p.id,
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  if (!skipBot) scheduleCuatroBot(room);
+}
+
+function scheduleCuatroBot(room) {
+  if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
+  const g = room.game;
+  if (!g || g.phase !== 'playing' || !g.currentPlayer.isBot) return;
+  room.botTimer = setTimeout(() => {
+    room.botTimer = null;
+    try {
+      g.playBotTurn();
+      broadcastCuatroRoom(room);
+    } catch (_e) {
+      broadcastCuatroRoom(room, true);
+    }
+  }, 750);
+}
+
+function attachCuatroSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+    try {
+      switch (msg.type) {
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateSimpleCode(cuatroRooms);
+          const player = { id: generateId('cp'), token: generateId('ct'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          cuatroRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastCuatroRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = cuatroRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (token) {
+            const existing = room.players.find((p) => p.token === token);
+            if (existing) {
+              existing.isBot = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              if (room.game) {
+                const gp = room.game.players.find((p) => p.id === existing.id);
+                if (gp) { gp.isBot = false; gp.name = existing.name; }
+              }
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastCuatroRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La partida ya comenzó.');
+          if (room.players.length >= 2) throw new Error('Sala llena (2 jugadores).');
+          const player = { id: generateId('cp'), token: generateId('ct'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastCuatroRoom(room);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          if (currentRoom.players.length >= 2) throw new Error('Máximo 2 jugadores.');
+          currentRoom.players.push({ id: generateId('cb'), token: null, name: 'Bot Estratega', isBot: true, ws: null });
+          broadcastCuatroRoom(currentRoom);
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan 2 jugadores.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: p.isBot, color: CUATRO_COLORS[i % CUATRO_COLORS.length]
+          }));
+          currentRoom.game = new CuatroGame(payload);
+          broadcastCuatroRoom(currentRoom);
+          break;
+        }
+        case 'drop': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.dropDisc(currentPlayer.id, msg.col);
+          broadcastCuatroRoom(currentRoom);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const text = String(msg.text || '').trim().slice(0, 200);
+          if (!text) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          currentRoom.chat.push({
+            sender: currentPlayer.name,
+            color: CUATRO_COLORS[(idx >= 0 ? idx : 0) % CUATRO_COLORS.length].hex,
+            text
+          });
+          if (currentRoom.chat.length > 50) currentRoom.chat.shift();
+          broadcastCuatroRoom(currentRoom, true);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          if (!room.game) {
+            room.players = room.players.filter((p) => p.id !== leaving.id);
+          } else {
+            leaving.isBot = true;
+            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            const gp = room.game.players.find((p) => p.id === leaving.id);
+            if (gp) { gp.isBot = true; gp.name = leaving.name; }
+          }
+          const nextHuman = room.players.find((p) => !p.isBot);
+          if (!nextHuman) {
+            if (room.botTimer) clearTimeout(room.botTimer);
+            cuatroRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+            broadcastCuatroRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Cuatro Seguidas.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastCuatroRoom(currentRoom);
+    }
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const mapRef of [flotaRooms, cuatroRooms]) {
+    for (const [code, room] of mapRef.entries()) {
+      const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
+      if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {
+        if (room.botTimer) clearTimeout(room.botTimer);
+        mapRef.delete(code);
+      }
+    }
+  }
+}, 15 * 60 * 1000);
+
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 server.listen(PORT, HOST, () => {
-  console.log(`DigiGames (Islas + Letras + Última Carta + Sin Filtro + Brote Lab) escuchando en http://localhost:${PORT}`);
+  console.log(`DigiGames (Islas + Letras + Última Carta + Sin Filtro + Brote Lab + Flota + Cuatro) escuchando en http://localhost:${PORT}`);
 });

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Flota en Llamas · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/flota.css">
+  <link rel="stylesheet" href="/digigames-polish.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="flota-lobby">
+    <section class="flota-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="flota-brand-row">
+        <div class="flota-logo" aria-hidden="true">⚓</div>
+        <div>
+          <h1 class="flota-title">Flota en Llamas</h1>
+          <p class="flota-sub">Duelo naval 10×10 · 2 jugadores · online y contra bots</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="flota-panel">
+        <label class="flota-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Flota en Llamas</button>
+        <div class="flota-divider"><span>o únete con código</span></div>
+        <div class="flota-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="flota-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="flota-panel hidden">
+        <div class="flota-code-head">
+          <div>
+            <span class="flota-meta">SALA DE FLOTA EN LLAMAS</span>
+            <div id="room-code-display" class="flota-code">----</div>
+          </div>
+          <div class="flota-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <h3 class="flota-seats-title">Jugadores (<span id="seat-count">0</span>/2) · Mín. 2</h3>
+        <div id="seats-list" class="flota-seats"></div>
+
+        <div class="flota-host-actions">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Partida</button>
+        </div>
+
+        <div class="flota-chat-box">
+          <ul id="lobby-chat-list" class="flota-chat-list"></ul>
+          <form id="lobby-chat-form" class="flota-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game flota-game hidden">
+    <header class="uc-topbar flota-topbar">
+      <div class="flota-top-left">
+        <span class="flota-top-brand">⚓ Flota en Llamas</span>
+        <span class="flota-pill" id="hud-code">----</span>
+        <span class="flota-pill flota-turn-pill" id="hud-turn">Turno</span>
+      </div>
+      <div class="flota-top-right">
+        <button id="btn-shuffle-fleet" type="button" class="btn btn-secondary btn-sm hidden">Reacomodar</button>
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="flota-stage">
+      <div class="flota-zoom-area" data-dg-zoom>
+        <div class="flota-boards">
+          <section class="flota-board-card">
+            <div class="flota-board-head">
+              <h2>Tu flota</h2>
+              <span id="my-ships-left" class="flota-badge">5/5</span>
+            </div>
+            <div id="my-board" class="flota-grid"></div>
+          </section>
+
+          <section class="flota-board-card enemy">
+            <div class="flota-board-head">
+              <h2>Flota rival</h2>
+              <span id="enemy-ships-left" class="flota-badge danger">5/5</span>
+            </div>
+            <div id="enemy-board" class="flota-grid"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER (DOCKED ON DESKTOP) -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Jugadas</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <dialog id="victory-dialog" class="flota-dialog">
+    <h2 id="victory-title">¡Victoria!</h2>
+    <p id="victory-text"></p>
+    <div class="flota-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary">Jugar de nuevo</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="flota-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js"></script>
+  <script src="/flota.js"></script>
+</body>
+</html>

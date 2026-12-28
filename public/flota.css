@@ -1,0 +1,170 @@
+:root {
+  --bg: #071422;
+  --panel: rgba(11, 24, 42, 0.92);
+  --border: rgba(255, 255, 255, 0.14);
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cinzel', Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100dvh;
+  background: radial-gradient(circle at 20% 0%, #0f3556 0%, #071422 58%, #030910 100%);
+  color: var(--text); font-family: var(--font-ui);
+  overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+}
+.hidden { display: none !important; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 11px; border: 1px solid transparent;
+  font-family: var(--font-ui); font-weight: 800; font-size: 0.86rem;
+  color: var(--text); cursor: pointer;
+}
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-lg { padding: 12px 18px; font-size: 0.95rem; }
+.btn-sm { padding: 7px 11px; font-size: 0.78rem; }
+.btn-primary { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #04192a; }
+.btn-secondary { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.2); }
+.btn-ghost { background: transparent; border-color: rgba(255, 255, 255, 0.18); }
+.btn-danger { color: #fda4af; border-color: rgba(251, 113, 133, 0.35); }
+
+input[type="text"] {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(4, 12, 24, 0.72); color: var(--text);
+  font-family: var(--font-ui); font-size: 0.94rem;
+}
+
+.back-hub-pill {
+  display: inline-flex; align-self: flex-start; padding: 5px 12px;
+  border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+  color: #bae6fd; text-decoration: none;
+  background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.36);
+}
+
+/* Lobby */
+.flota-lobby { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 18px 14px; }
+.flota-card {
+  width: min(490px, 100%); padding: 22px; border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.flota-brand-row { display: flex; align-items: center; gap: 14px; }
+.flota-logo {
+  width: 54px; height: 54px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 1.9rem;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4);
+}
+.flota-title { margin: 0; font-family: var(--font-display); font-size: 1.55rem; }
+.flota-sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+.flota-panel { display: flex; flex-direction: column; gap: 10px; }
+.flota-label { font-size: 0.8rem; font-weight: 700; color: #cbd5e1; }
+.flota-divider { text-align: center; font-size: 0.76rem; color: var(--muted); margin: 4px 0; }
+.flota-join-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.flota-error { margin: 0; color: #fda4af; font-size: 0.82rem; font-weight: 700; }
+
+.flota-code-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.flota-meta { font-size: 0.68rem; font-weight: 800; color: var(--muted); letter-spacing: 0.08em; }
+.flota-code { font-size: 1.9rem; font-weight: 900; letter-spacing: 0.22em; color: #fde047; }
+.flota-code-actions { display: flex; gap: 6px; }
+.flota-seats-title { margin: 6px 0 2px; font-size: 0.85rem; }
+.flota-seats { display: flex; flex-direction: column; gap: 6px; }
+.flota-seat {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.86rem; font-weight: 700;
+}
+.flota-seat.empty { color: var(--muted); font-weight: 500; }
+.flota-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.flota-host-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 4px; }
+
+.flota-chat-box { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.flota-chat-list, .uc-chat-list {
+  list-style: none; margin: 0; padding: 8px; height: 130px; overflow-y: auto;
+  border-radius: 10px; background: rgba(2, 8, 18, 0.55); display: flex; flex-direction: column; gap: 6px;
+  font-size: 0.8rem;
+}
+.flota-chat-form, .uc-chat-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+
+/* Active game */
+.flota-game { min-height: 100dvh; display: flex; flex-direction: column; }
+.flota-topbar {
+  height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(6, 15, 28, 0.88);
+}
+.flota-top-left, .flota-top-right { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.flota-top-brand { font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
+.flota-pill {
+  padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); white-space: nowrap;
+}
+.flota-turn-pill { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+
+.flota-stage {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 16px; min-height: calc(100dvh - 52px); overflow: hidden;
+}
+.flota-zoom-area { width: 100%; display: flex; justify-content: center; }
+.flota-boards {
+  display: grid; grid-template-columns: repeat(2, minmax(260px, 380px)); gap: 18px; width: 100%; justify-content: center;
+}
+.flota-board-card {
+  padding: 12px; border-radius: 16px;
+  background: rgba(10, 25, 47, 0.86); border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+.flota-board-card.enemy { border-color: rgba(251, 113, 133, 0.35); }
+.flota-board-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.flota-board-head h2 { margin: 0; font-size: 0.96rem; }
+.flota-badge {
+  padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+  background: rgba(56, 189, 248, 0.2); color: #bae6fd;
+}
+.flota-badge.danger { background: rgba(251, 113, 133, 0.2); color: #fecdd3; }
+
+.flota-grid {
+  display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px;
+  aspect-ratio: 1 / 1; width: 100%;
+}
+.flota-cell {
+  border-radius: 5px; border: 1px solid rgba(125, 211, 252, 0.2);
+  background: #0c4a6e; cursor: pointer; padding: 0; display: grid; place-items: center;
+  font-size: 0.78rem; color: #fff; font-weight: 900;
+}
+.flota-cell.ship { background: #475569; border-color: #94a3b8; }
+.flota-cell.miss { background: #1e3a5f; color: #7dd3fc; }
+.flota-cell.hit { background: #ea580c; border-color: #fdba74; }
+.flota-cell.sunk { background: #be123c; border-color: #fda4af; }
+.flota-cell.enemy-cell:hover:not(.miss):not(.hit):not(.sunk) { outline: 2px solid #fde047; z-index: 2; }
+
+/* Right drawer */
+.uc-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 296px; z-index: 60;
+  display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.2s ease;
+  padding: 10px; gap: 8px;
+}
+.uc-drawer.open { transform: translateX(0); }
+.uc-drawer-tabs { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.uc-tab { padding: 8px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: var(--text); cursor: pointer; }
+.uc-drawer .uc-chat-list { flex: 1; height: auto; }
+.uc-chat-wrap { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+
+.flota-dialog {
+  padding: 22px; border-radius: 18px; background: #0b192c; color: #f8fafc;
+  width: min(360px, 92vw); text-align: center;
+}
+.flota-dialog-actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.flota-toast {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 999;
+  padding: 9px 18px; border-radius: 999px; background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.84rem; font-weight: 700;
+}
+
+@media (max-width: 780px) {
+  .flota-boards { grid-template-columns: 1fr; max-width: 390px; }
+  .flota-top-brand { display: none; }
+}
