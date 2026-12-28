@@ -1834,7 +1834,7 @@
     return `<span class="mini-fan">${cardsHtml}</span><span class="mini-count-pill">${count}</span>`;
   }
 
-  function renderMyCardHand(resources) {
+  function renderMyCardHand(resources, me = null, g = null, isMyTurn = false) {
     const container = $('my-card-hand');
     container.innerHTML = '';
 
@@ -1877,6 +1877,75 @@
       }
 
       container.appendChild(stack);
+    }
+
+    // Cities & Knights / Mega: render Papel (Ciencia), Tela (Comercio) y Moneda (Política) as matching card stacks
+    if (g && g.isKnights && me) {
+      const divider = document.createElement('div');
+      divider.className = 'hand-comm-divider';
+      divider.setAttribute('aria-hidden', 'true');
+      container.appendChild(divider);
+
+      const hasMyCity = g.vertices.some((v) => v.building && v.building.playerId === state.youId && v.building.type === 'city');
+      const commodities = [
+        { key: 'paper', label: 'Papel', track: 'Ciencia', icon: UI_ICONS.paper, source: 'Bosque (Ciudad)' },
+        { key: 'cloth', label: 'Tela', track: 'Comercio', icon: UI_ICONS.cloth, source: 'Pasto (Ciudad)' },
+        { key: 'coin', label: 'Moneda', track: 'Política', icon: UI_ICONS.coin, source: 'Montaña (Ciudad)' }
+      ];
+
+      for (const cm of commodities) {
+        const count = (me.commodities && me.commodities[cm.key]) || 0;
+        const lvl = (me.improvements && me.improvements[cm.key]) || 0;
+        const nextCost = lvl + 1;
+        const isMetro = g.metropolisOwners && g.metropolisOwners[cm.key] === state.youId;
+        const canUpgrade = Boolean(isMyTurn && g.phase === 'main' && hasMyCity && lvl < 5 && count >= nextCost);
+
+        const stack = document.createElement('div');
+        stack.className = `card-stack card-comm-stack ${count === 0 ? 'empty' : ''} ${canUpgrade ? 'card-can-upgrade' : ''} ${isMetro ? 'card-metro' : ''}`;
+        stack.title = canUpgrade
+          ? `Toca para mejorar ${cm.track} a Nv.${lvl + 1} (cuesta ${nextCost} ${cm.label})`
+          : `${cm.label} (${cm.track} Nv.${lvl}/5) · Sale de ${cm.source} · Nv.4 otorga Metrópolis (+2 PV)`;
+
+        const backLayers = Math.min(Math.max(count - 1, 0), 4);
+        for (let i = backLayers; i >= 1; i--) {
+          const layer = document.createElement('div');
+          layer.className = `card-layer card-${cm.key}`;
+          const offsetX = -i * 2.5;
+          const offsetY = -i * 2.2;
+          const rot = -i * 2.4;
+          layer.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${rot}deg)`;
+          layer.style.filter = `brightness(${1 - i * 0.1})`;
+          stack.appendChild(layer);
+        }
+
+        const face = document.createElement('div');
+        face.className = `card-face card-${cm.key}`;
+        face.innerHTML = `${cm.icon}<span class="card-label">${cm.label}</span>`;
+        stack.appendChild(face);
+
+        const lvlBadge = document.createElement('span');
+        lvlBadge.className = `card-lvl-badge ${canUpgrade ? 'ready' : ''}`;
+        lvlBadge.innerHTML = isMetro ? `👑${lvl}` : `N${lvl}`;
+        stack.appendChild(lvlBadge);
+
+        const badge = document.createElement('span');
+        badge.className = 'card-count-badge';
+        badge.textContent = count;
+        stack.appendChild(badge);
+
+        stack.addEventListener('click', () => {
+          if (canUpgrade) {
+            sendAction('upgrade_city_track', { commodity: cm.key });
+          } else {
+            const needMsg = lvl >= 5
+              ? `${cm.track} ya está al nivel máximo (5).`
+              : (!hasMyCity ? 'Necesitas al menos 1 Ciudad.' : `Necesitas ${nextCost} de ${cm.label} en tu turno para subir a Nv.${lvl + 1}.`);
+            showToast(`${cm.label} (${cm.track} Nv.${lvl}/5): sale de ${cm.source}. En Nv.4 da Metrópolis (+2 PV). ${needMsg}`);
+          }
+        });
+
+        container.appendChild(stack);
+      }
     }
 
     // Consume gains immediately so subsequent clicks/renders NEVER replay the bounce or +N float
@@ -2087,7 +2156,8 @@
     $('btn-upgrade-knight').classList.toggle('hidden', !g.isKnights);
     const chaseBtnToggle = $('btn-chase-robber');
     if (chaseBtnToggle) chaseBtnToggle.classList.toggle('hidden', !g.isKnights);
-    $('knights-hud-bar').classList.toggle('hidden', !g.isKnights);
+    const mapBarbWidget = $('map-barbarian-widget');
+    if (mapBarbWidget) mapBarbWidget.classList.toggle('hidden', !g.isKnights);
     $('award-harbor').classList.toggle('hidden', !g.isTraders);
 
     // Render Corsarios y Rutas / Mercaderes y Pesca / Mega HUD Bar
@@ -2165,31 +2235,9 @@
     }
 
     if (g.isKnights) {
-      const pipsWrap = $('barbarian-pips');
-      const pos = Math.max(0, Math.min(7, Number(g.barbarianPos) || 0));
-      const pct = Math.round((pos / 7) * 100);
-      const isNear = pos >= 5;
-      pipsWrap.className = `barb-sea-lane ${isNear ? 'is-near' : ''}`;
-      pipsWrap.title = `Flota bárbara: ${pos}/7 (${pos >= 7 ? '¡Ataque!' : `faltan ${7 - pos} para atacar`})`;
-      pipsWrap.innerHTML = `
-        <div class="barb-sea-track">
-          <div class="barb-sea-wake" style="width:${pct}%"></div>
-          <span class="barb-ship-marker" style="left:${pct}%" aria-label="Barco bárbaro en ${pos} de 7">
-            <svg viewBox="0 0 28 24" width="22" height="19" aria-hidden="true">
-              <path d="M14 2v12" stroke="#fef3c7" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M14 3c4.5 2 6.5 5 6.5 9H14V3z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
-              <path d="M14 5l-5 6h5V5z" fill="#1e293b"/>
-              <path d="M3 14h22l-3.2 5.5a2 2 0 0 1-1.7 1H7.9a2 2 0 0 1-1.7-1L3 14z" fill="#78350f" stroke="#451a03" stroke-width="1.2"/>
-              <path d="M2 21.5c2 1.2 4 1.2 6 0s4-1.2 6 0 4 1.2 6 0 4-1.2 6 0" fill="none" stroke="#7dd3fc" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-          </span>
-        </div>
-        <span class="barb-island-goal" title="La isla (ataque en 7)">🏰</span>
-        <span class="barb-pos-label">${pos}/7</span>
-      `;
-
-      const strPill = $('barbarian-strength-pill');
-      if (strPill) {
+      const mapBarb = $('map-barbarian-widget');
+      if (mapBarb) {
+        const pos = Math.max(0, Math.min(7, Number(g.barbarianPos) || 0));
         let totalCities = 0;
         let activeStrength = 0;
         for (const v of g.vertices) {
@@ -2197,94 +2245,43 @@
           if (v.knight && v.knight.active) activeStrength += (v.knight.level || 1);
         }
         const isSafe = activeStrength >= totalCities;
-        strPill.className = `barb-strength-pill ${isSafe ? 'is-safe' : 'is-danger'}`;
-        strPill.textContent = `⚔️ ${activeStrength} vs 🏰 ${totalCities}`;
-        strPill.title = isSafe
-          ? `Islas de Comercio resiste: ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`
-          : `¡Peligro! ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`;
-      }
 
-      const evBadge = $('event-die-badge');
-      const evFace = g.lastDice && g.lastDice.eventDie;
-      if (evBadge) {
-        if (evFace) {
-          const evMeta = {
-            barbarian: { ico: UI_ICONS.barbarian, txt: 'Evento: Bárbaros', isGate: false },
-            paper: { ico: UI_ICONS.paper, txt: 'Puerta Ciencia', isGate: true },
-            cloth: { ico: UI_ICONS.cloth, txt: 'Puerta Comercio', isGate: true },
-            coin: { ico: UI_ICONS.coin, txt: 'Puerta Política', isGate: true }
-          }[evFace];
-          if (evMeta) {
-            evBadge.innerHTML = `${evMeta.ico} ${evMeta.txt}`;
-            evBadge.classList.toggle('gate', evMeta.isGate);
-            evBadge.classList.remove('hidden');
+        // 8 nautical stepping stones (0..6 sea spaces, 7 = island fortress) curving into the island
+        const pts = [
+          [16, 44], [36, 36], [58, 42], [80, 32],
+          [102, 38], [124, 28], [146, 34], [172, 26]
+        ];
+        const pathD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p[0]} ${p[1]}`).join(' ');
+        const nodesSvg = pts.map(([x, y], idx) => {
+          if (idx === 7) {
+            return `<g transform="translate(${x},${y})">
+              <circle r="11" fill="${pos >= 7 ? '#b91c1c' : '#1e3a5f'}" stroke="#fbbf24" stroke-width="1.6"/>
+              <path d="M-5 4V-3H-2V-1H2V-3H5V4Z" fill="#fde68a"/>
+            </g>`;
           }
-        } else {
-          evBadge.classList.add('hidden');
-        }
-      }
+          const passed = idx < pos;
+          const active = idx === pos;
+          return `<circle cx="${x}" cy="${y}" r="${active ? 6.5 : 4.5}" fill="${passed ? 'rgba(239,68,68,0.55)' : 'rgba(14,116,144,0.75)'}" stroke="${active ? '#fde047' : 'rgba(186,230,253,0.7)'}" stroke-width="${active ? 1.8 : 1.1}"/>`;
+        }).join('');
+        const [sx, sy] = pts[pos];
 
-      const upgBar = $('city-upgrades-bar');
-      upgBar.innerHTML = '';
-      const hasMyCity = g.vertices.some((v) => v.building && v.building.playerId === state.youId && v.building.type === 'city');
-      const tracks = [
-        {
-          key: 'paper',
-          icon: UI_ICONS.paper,
-          label: 'Ciencia',
-          resName: 'Papel',
-          desc: 'De ciudades en Bosque · Metrópolis +2 PV en Nv.4'
-        },
-        {
-          key: 'cloth',
-          icon: UI_ICONS.cloth,
-          label: 'Comercio',
-          resName: 'Tela',
-          desc: 'De ciudades en Pasto · Metrópolis +2 PV en Nv.4'
-        },
-        {
-          key: 'coin',
-          icon: UI_ICONS.coin,
-          label: 'Política',
-          resName: 'Moneda',
-          desc: 'De ciudades en Montaña · Metrópolis +2 PV en Nv.4'
-        }
-      ];
-      for (const tr of tracks) {
-        const lvl = (me.improvements && me.improvements[tr.key]) || 0;
-        const have = (me.commodities && me.commodities[tr.key]) || 0;
-        const nextCost = lvl + 1;
-        const isMetroOwner = g.metropolisOwners && g.metropolisOwners[tr.key] === state.youId;
-        const canUpgrade = isMyTurn && g.phase === 'main' && hasMyCity && lvl < 5 && have >= nextCost;
-
-        const card = document.createElement('div');
-        card.className = `commodity-card comm-${tr.key} ${isMetroOwner ? 'metro-owner' : ''}`;
-        card.title = `${tr.label} (${tr.resName}): ${tr.desc}`;
-
-        const top = document.createElement('div');
-        top.className = 'commodity-card-top';
-        top.innerHTML = `<span class="commodity-ico">${tr.icon}</span><span class="commodity-name"><strong>${tr.label}</strong> <small>${tr.resName}</small></span><span class="commodity-count" title="Cartas en tu mano">×${have}</span>`;
-
-        const meta = document.createElement('div');
-        meta.className = 'commodity-desc';
-        meta.textContent = tr.desc;
-
-        const foot = document.createElement('div');
-        foot.className = 'commodity-card-foot';
-        const lvlEl = document.createElement('span');
-        lvlEl.className = 'commodity-lvl';
-        lvlEl.innerHTML = `Nv.${lvl}/5 ${isMetroOwner ? UI_ICONS.crown : ''}`;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `city-upg-btn ${isMetroOwner ? 'metro-owner' : ''}`;
-        btn.disabled = !canUpgrade;
-        btn.textContent = lvl >= 5 ? 'Máx.' : `Mejorar (${nextCost})`;
-        btn.addEventListener('click', () => sendAction('upgrade_city_track', { commodity: tr.key }));
-
-        foot.append(lvlEl, btn);
-        card.append(top, meta, foot);
-        upgBar.appendChild(card);
+        mapBarb.classList.toggle('is-danger-near', pos >= 5);
+        mapBarb.innerHTML = `
+          <svg class="map-barb-svg" viewBox="0 0 192 58" aria-hidden="true">
+            <path d="${pathD}" fill="none" stroke="rgba(186,230,253,0.45)" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>
+            ${nodesSvg}
+            <g class="map-barb-ship" transform="translate(${sx - 12},${sy - 18})">
+              <path d="M12 2v10" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M12 3c4 1.6 5.5 4.2 5.5 7.5H12V3z" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.9"/>
+              <path d="M12 4.5l-4 5h4v-5z" fill="#1e293b"/>
+              <path d="M3 12h18l-2.6 4.5a1.5 1.5 0 0 1-1.3.8H6.9a1.5 1.5 0 0 1-1.3-.8L3 12z" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+            </g>
+          </svg>
+          <div class="map-barb-meta">
+            <span class="map-barb-step">Bárbaros ${pos}/7</span>
+            <span class="map-barb-str ${isSafe ? 'safe' : 'danger'}" title="Caballeros activos vs Ciudades">⚔️${activeStrength} / 🏰${totalCities}</span>
+          </div>
+        `;
       }
     }
 
@@ -2380,7 +2377,7 @@
     const hbOwner = g.players.find((p) => p.id === g.harbormasterOwner);
     $('award-harbor-owner').textContent = hbOwner ? `${hbOwner.name} (${g.harbormasterPoints})` : 'Nadie (3+)';
 
-    renderMyCardHand(me.resources);
+    renderMyCardHand(me.resources, me, g, isMyTurn);
     renderMyDevHand(me, g, isMyTurn);
     $('dev-deck-count').textContent = g.devDeckCount;
 
