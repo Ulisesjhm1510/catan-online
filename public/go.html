@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Go · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/go.css">
+  <link rel="stylesheet" href="/digigames-polish.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="go-lobby">
+    <section class="go-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="go-brand-row">
+        <div class="go-logo" aria-hidden="true">⚫</div>
+        <div>
+          <h1 class="go-title">Go</h1>
+          <p class="go-sub">Estrategia clásica · 9×9, 13×13 o 19×19 · capturas, Ko y territorio</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="go-panel">
+        <label class="go-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <div class="go-size-row" role="group" aria-label="Tamaño del tablero">
+          <button type="button" class="go-size-btn active" data-size="9">9×9</button>
+          <button type="button" class="go-size-btn" data-size="13">13×13</button>
+          <button type="button" class="go-size-btn" data-size="19">19×19</button>
+        </div>
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Go</button>
+        <div class="go-divider"><span>o únete con código</span></div>
+        <div class="go-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="go-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="go-panel hidden">
+        <div class="go-code-head">
+          <div>
+            <span class="go-meta" id="room-size-label">SALA DE GO · 9×9</span>
+            <div id="room-code-display" class="go-code">----</div>
+          </div>
+          <div class="go-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <div id="waiting-size-row" class="go-size-row" role="group" aria-label="Cambiar tamaño">
+          <button type="button" class="go-size-btn active" data-lobby-size="9">9×9</button>
+          <button type="button" class="go-size-btn" data-lobby-size="13">13×13</button>
+          <button type="button" class="go-size-btn" data-lobby-size="19">19×19</button>
+        </div>
+
+        <h3 class="go-seats-title">Jugadores (<span id="seat-count">0</span>/2) · Mín. 2</h3>
+        <div id="seats-list" class="go-seats"></div>
+
+        <div class="go-host-actions">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Partida</button>
+        </div>
+
+        <div class="go-chat-box">
+          <ul id="lobby-chat-list" class="go-chat-list"></ul>
+          <form id="lobby-chat-form" class="go-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game go-game hidden">
+    <header class="uc-topbar go-topbar">
+      <div class="go-top-left">
+        <span class="go-top-brand">⚫ Go</span>
+        <span class="go-pill" id="hud-size">9×9</span>
+        <span class="go-pill" id="hud-code">----</span>
+        <span class="go-pill go-turn-pill" id="hud-turn">Turno</span>
+      </div>
+      <div class="go-top-right">
+        <button id="btn-pass" type="button" class="btn btn-secondary btn-sm">Pasar</button>
+        <button id="btn-resign" type="button" class="btn btn-ghost btn-sm btn-danger">Rendirse</button>
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="go-stage">
+      <div class="go-zoom-area" data-dg-zoom>
+        <div class="go-board-column">
+          <div class="go-score-strip">
+            <div class="go-player-chip" id="chip-black">⚫ Negras · Capturas: 0</div>
+            <div class="go-player-chip" id="chip-white">⚪ Blancas · Capturas: 0 · Komi 6.5</div>
+          </div>
+          <div class="go-board-wrap">
+            <svg id="go-board" class="go-board-svg" aria-label="Tablero de Go"></svg>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER (DOCKED ON DESKTOP) -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Jugadas</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <dialog id="victory-dialog" class="go-dialog">
+    <h2 id="victory-title">¡Fin de la partida!</h2>
+    <p id="victory-text"></p>
+    <div class="go-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary">Revancha</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="go-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js"></script>
+  <script src="/go.js"></script>
+</body>
+</html>

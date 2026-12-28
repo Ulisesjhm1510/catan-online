@@ -788,36 +788,16 @@
   function updateTimersUI() {
     const turnPill = $('turn-timer-pill');
     const diceBadge = $('dice-timer-badge');
-    const tradePill = $('trade-timer-pill');
-    const incomingTradeTimer = $('incoming-trade-timer');
     const t = state.timers;
     const g = state.game;
-    const now = Date.now() + serverClockOffset;
-
-    // Trade offer countdown (always runs while a trade is active)
-    const showTradeTimer = Boolean(g && g.phase !== 'finished' && g.activeTrade && t && t.tradeDeadline);
-    if (showTradeTimer) {
-      const remTrade = Math.max(0, Math.ceil((t.tradeDeadline - now) / 1000));
-      const isUrgent = remTrade <= 5;
-      for (const el of [tradePill, incomingTradeTimer]) {
-        if (!el) continue;
-        el.textContent = `${remTrade}s`;
-        el.classList.remove('hidden');
-        el.classList.toggle('urgent', isUrgent);
-      }
-    } else {
-      for (const el of [tradePill, incomingTradeTimer]) {
-        if (!el) continue;
-        el.classList.add('hidden');
-        el.classList.remove('urgent');
-      }
-    }
 
     if (!g || g.phase === 'finished' || !t || !t.enabled) {
       turnPill.classList.add('hidden');
       diceBadge.classList.add('hidden');
       return;
     }
+
+    const now = Date.now() + serverClockOffset;
 
     if (t.turnDeadline) {
       const remSec = Math.max(0, Math.ceil((t.turnDeadline - now) / 1000));
@@ -2671,7 +2651,11 @@
     }
   }
 
-  $('btn-incoming-accept').addEventListener('click', () => {
+  let tradeAcceptReadyAt = 0;
+
+  $('btn-incoming-accept').addEventListener('click', (e) => {
+    if (e && e.detail === 0) return; // Never accept via accidental Space/Enter key
+    if (Date.now() < tradeAcceptReadyAt) return; // Anti-misclick cooldown on brand-new offer
     const t = state.game && state.game.activeTrade;
     if (!t) return;
     sendAction('respond_trade', { tradeId: t.id, accept: true });
@@ -2771,7 +2755,11 @@
       acc.className = 'btn btn-primary btn-sm btn-accept-trade';
       acc.textContent = 'Aceptar';
       acc.disabled = !canAccept;
-      acc.addEventListener('click', () => sendAction('respond_trade', { tradeId: t.id, accept: true }));
+      acc.addEventListener('click', (e) => {
+        if (e && e.detail === 0) return; // Never accept via accidental Space/Enter key
+        if (Date.now() < tradeAcceptReadyAt) return; // Anti-misclick cooldown on brand-new offer
+        sendAction('respond_trade', { tradeId: t.id, accept: true });
+      });
 
       const dec = document.createElement('button');
       dec.type = 'button';
@@ -2782,15 +2770,11 @@
       actions.appendChild(acc);
       actions.appendChild(dec);
 
-      // Auto-pop the visual modal once when a brand-new trade arrives so nobody misses it!
+      // Notify with chime + pulsing banner + 15s timer (never auto-pop modal over clicks/typing)
       if (lastPromptedTradeId !== t.id) {
         lastPromptedTradeId = t.id;
+        tradeAcceptReadyAt = Date.now() + 750;
         playTradeChime();
-        // Don't interrupt a forced modal (discard/gold/steal) or steal focus while typing in chat
-        const active = document.activeElement;
-        const isTyping = Boolean(active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable));
-        const anyForcedOpen = ['discard-dialog', 'gold-dialog', 'steal-dialog', 'victory-dialog'].some((id) => $(id).open);
-        if (!anyForcedOpen && !isTyping) openIncomingTradeModal(g, me);
       } else if (dlg && dlg.open) {
         openIncomingTradeModal(g, me);
       }

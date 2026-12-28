@@ -205,7 +205,7 @@
       if (e.button !== 0 && e.button !== 1) return;
       if (e.target.closest('.dg-zoom-bar, input, select, textarea, .scr-tile, .uc-card-btn, .fl-answer-card, .br-card-btn')) return;
       const btn = e.target.closest('button');
-      if (btn && !btn.classList.contains('scr-cell')) return;
+      if (btn && !btn.classList.contains('scr-cell') && !btn.classList.contains('aj-sq')) return;
       if (zoomScale <= 1.01 && e.button !== 1) return;
       panCandidate = true;
       isPanning = false;

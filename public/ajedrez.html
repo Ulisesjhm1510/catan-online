@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ajedrez & 960 · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ajedrez.css">
+  <link rel="stylesheet" href="/digigames-polish.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="aj-lobby">
+    <section class="aj-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="aj-brand-row">
+        <div class="aj-logo" aria-hidden="true">♞</div>
+        <div>
+          <h1 class="aj-title">Ajedrez &amp; 960</h1>
+          <p class="aj-sub">Clásico o Fischer Random · 2 jugadores · online y contra bot</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="aj-panel">
+        <label class="aj-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <div class="aj-mode-row" role="group" aria-label="Modo de juego">
+          <button type="button" class="aj-mode-btn active" data-mode="classic">♔ Clásico</button>
+          <button type="button" class="aj-mode-btn" data-mode="960">🔀 Ajedrez 960</button>
+        </div>
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Ajedrez</button>
+        <div class="aj-divider"><span>o únete con código</span></div>
+        <div class="aj-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="aj-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="aj-panel hidden">
+        <div class="aj-code-head">
+          <div>
+            <span class="aj-meta" id="room-mode-label">SALA DE AJEDREZ CLÁSICO</span>
+            <div id="room-code-display" class="aj-code">----</div>
+          </div>
+          <div class="aj-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <div id="waiting-mode-row" class="aj-mode-row" role="group" aria-label="Cambiar modo">
+          <button type="button" class="aj-mode-btn active" data-lobby-mode="classic">♔ Clásico</button>
+          <button type="button" class="aj-mode-btn" data-lobby-mode="960">🔀 Ajedrez 960</button>
+        </div>
+
+        <h3 class="aj-seats-title">Jugadores (<span id="seat-count">0</span>/2) · Mín. 2</h3>
+        <div id="seats-list" class="aj-seats"></div>
+
+        <div class="aj-host-actions">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Partida</button>
+        </div>
+
+        <div class="aj-chat-box">
+          <ul id="lobby-chat-list" class="aj-chat-list"></ul>
+          <form id="lobby-chat-form" class="aj-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game aj-game hidden">
+    <header class="uc-topbar aj-topbar">
+      <div class="aj-top-left">
+        <span class="aj-top-brand">♞ Ajedrez</span>
+        <span class="aj-pill" id="hud-mode">Clásico</span>
+        <span class="aj-pill" id="hud-code">----</span>
+        <span class="aj-pill aj-turn-pill" id="hud-turn">Turno</span>
+      </div>
+      <div class="aj-top-right">
+        <button id="btn-resign" type="button" class="btn btn-ghost btn-sm btn-danger">Rendirse</button>
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="aj-stage">
+      <div class="aj-zoom-area" data-dg-zoom>
+        <div class="aj-board-column">
+          <div class="aj-player-bar" id="top-player-bar"></div>
+          <div class="aj-board-wrap">
+            <div id="chess-board" class="aj-board" aria-label="Tablero de ajedrez"></div>
+          </div>
+          <div class="aj-player-bar" id="bottom-player-bar"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER (DOCKED ON DESKTOP) -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Jugadas</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Promotion dialog -->
+  <dialog id="promo-dialog" class="aj-dialog">
+    <h2>Coronación de peón</h2>
+    <p>Elige la pieza a la que quieres promover:</p>
+    <div id="promo-options" class="aj-promo-row"></div>
+  </dialog>
+
+  <dialog id="victory-dialog" class="aj-dialog">
+    <h2 id="victory-title">¡Fin de la partida!</h2>
+    <p id="victory-text"></p>
+    <div class="aj-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary">Revancha</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="aj-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js"></script>
+  <script src="/ajedrez.js"></script>
+</body>
+</html>

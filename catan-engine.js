@@ -1448,8 +1448,12 @@ class CatanGame {
       const maxStr = Math.max(...Object.values(strengthByPlayer));
       if (maxStr > 0) {
         const defenders = this.players.filter((p) => strengthByPlayer[p.id] === maxStr);
-        for (const d of defenders) d.defenderVP++;
-        this.addLog(`🛡️ ¡Las Islas resistieron a los Bárbaros (${totalStrength} vs ${totalCities})! Defensor: ${defenders.map((d) => d.name).join(', ')} (+1 PV).`, 'bonus');
+        if (defenders.length === 1) {
+          defenders[0].defenderVP++;
+          this.addLog(`🛡️ ¡Las Islas resistieron a los Bárbaros (${totalStrength} vs ${totalCities})! Defensor: ${defenders[0].name} (+1 PV).`, 'bonus');
+        } else {
+          this.addLog(`🛡️ ¡Las Islas resistieron a los Bárbaros (${totalStrength} vs ${totalCities})! Empate en caballeros entre ${defenders.map((d) => d.name).join(', ')} (nadie gana punto de Defensor).`, 'info');
+        }
       } else {
         this.addLog(`🛡️ ¡Los Bárbaros no encontraron ciudades sin defensa!`, 'bonus');
       }

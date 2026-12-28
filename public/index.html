@@ -254,6 +254,72 @@
           <span class="cta-btn cta-gold">Jugar Cuatro ➔</span>
         </div>
       </a>
+
+      <!-- Card 8: Ajedrez -->
+      <a href="/ajedrez" class="game-card card-ajedrez">
+        <div class="game-art" style="background:linear-gradient(135deg,#272e3f,#111827,#020617);" aria-hidden="true">
+          <div style="font-size:3rem;letter-spacing:0.12em;">♔♕♞♜</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Ajedrez</h2>
+          <p class="game-desc">
+            Ajedrez clásico con enroque, captura al paso, coronación, jaque mate, tablas y modo online o contra Bot IA.
+          </p>
+          <div class="game-tags">
+            <span>Clásico</span>
+            <span>8×8</span>
+            <span>Bot IA</span>
+          </div>
+          <span class="cta-btn cta-gold">Jugar Ajedrez ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 9: Ajedrez 960 -->
+      <a href="/ajedrez?mode=960" class="game-card card-ajedrez960">
+        <div class="game-art" style="background:linear-gradient(135deg,#4c1d95,#1e1b4b,#09090b);" aria-hidden="true">
+          <div style="font-size:2.9rem;letter-spacing:0.1em;">🔀♞♝♛</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Ajedrez 960</h2>
+          <p class="game-desc">
+            Fischer Random: las piezas de la primera fila se sortean en 960 posiciones válidas con enroque 960 oficial.
+          </p>
+          <div class="game-tags">
+            <span>960</span>
+            <span>Aleatorio</span>
+            <span>Bot IA</span>
+          </div>
+          <span class="cta-btn cta-emerald">Jugar 960 ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 10: Go -->
+      <a href="/go" class="game-card card-go">
+        <div class="game-art" style="background:linear-gradient(135deg,#a16207,#713f12,#1c1917);" aria-hidden="true">
+          <div style="font-size:2.8rem;letter-spacing:0.2em;">⚫⚪⚫⚪</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Go</h2>
+          <p class="game-desc">
+            Tablero clásico en 9×9, 13×13 o 19×19 con capturas, regla de Ko, suicidio, pase doble y conteo de territorio (+komi 6.5).
+          </p>
+          <div class="game-tags">
+            <span>9×9 / 19×19</span>
+            <span>Estrategia</span>
+            <span>Bot IA</span>
+          </div>
+          <span class="cta-btn cta-gold">Jugar Go ➔</span>
+        </div>
+      </a>
     </main>
 
     <footer class="hub-footer">
@@ -270,7 +336,7 @@
       fetch('/health')
         .then((r) => r.json())
         .then((d) => {
-          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0);
+          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0) + ((d && d.ajedrezRooms) || 0) + ((d && d.goRooms) || 0);
           const info = document.getElementById('hub-rooms-info');
           const pill = document.getElementById('hub-live-text');
           if (total > 0) {
