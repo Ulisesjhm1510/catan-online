@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sudoku Maestro — DigiGames</title>
+  <link rel="stylesheet" href="digigames-polish.css" />
+  <link rel="stylesheet" href="sudoku.css" />
+</head>
+<body>
+  <div id="game-view" class="sd-game">
+    <header class="sd-topbar">
+      <div class="sd-top-left">
+        <a href="/" class="sd-brand">🔢 Sudoku Maestro</a>
+        <input type="text" id="sd-player-name" class="sd-name-input" placeholder="Tu nombre (récord)" maxlength="22" aria-label="Tu nombre para récord semanal" />
+        <span class="sd-badge" id="sd-timer">⏱ 00:00</span>
+        <span class="sd-badge sd-err" id="sd-mistakes">Errores: 0/3</span>
+      </div>
+      <div class="sd-top-center">
+        <div class="sd-seg" role="group" aria-label="Dificultad">
+          <button type="button" class="sd-seg-btn active" data-diff="easy">Fácil</button>
+          <button type="button" class="sd-seg-btn" data-diff="medium">Medio</button>
+          <button type="button" class="sd-seg-btn" data-diff="hard">Difícil</button>
+        </div>
+      </div>
+      <div class="sd-top-right">
+        <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-new">✨ Nuevo</button>
+        <a href="/" class="sd-btn-sm">← Juegos</a>
+      </div>
+    </header>
+
+    <main class="sd-stage">
+      <div class="sd-board-wrap" id="sd-board-wrap" data-dg-zoom>
+        <div class="sd-grid" id="sd-grid" role="grid" aria-label="Tablero de Sudoku 9 por 9"></div>
+      </div>
+
+      <section class="sd-controls" aria-label="Teclado de Sudoku">
+        <div class="sd-tools">
+          <button type="button" class="sd-tool-btn" id="btn-notes">✏️ Notas: OFF</button>
+          <button type="button" class="sd-tool-btn" id="btn-erase">⌫ Borrar</button>
+          <button type="button" class="sd-tool-btn" id="btn-hint">💡 Pista (<span id="sd-hints-left">3</span>)</button>
+          <button type="button" class="sd-tool-btn" id="btn-check">✔ Verificar</button>
+        </div>
+        <div class="sd-numpad" id="sd-numpad">
+          <button type="button" class="sd-num" data-num="1">1</button>
+          <button type="button" class="sd-num" data-num="2">2</button>
+          <button type="button" class="sd-num" data-num="3">3</button>
+          <button type="button" class="sd-num" data-num="4">4</button>
+          <button type="button" class="sd-num" data-num="5">5</button>
+          <button type="button" class="sd-num" data-num="6">6</button>
+          <button type="button" class="sd-num" data-num="7">7</button>
+          <button type="button" class="sd-num" data-num="8">8</button>
+          <button type="button" class="sd-num" data-num="9">9</button>
+        </div>
+        <div class="sd-status-line" id="sd-status">Selecciona una casilla y elige un número (o usa teclas 1–9).</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="sd-modal hidden" id="sd-modal">
+    <div class="sd-modal-card">
+      <div class="sd-modal-icon" id="sd-m-icon">🏆</div>
+      <h2 id="sd-m-title">¡Sudoku Completado!</h2>
+      <p id="sd-m-sub">Tiempo: 00:00</p>
+      <button type="button" class="sd-btn-sm sd-btn-primary sd-modal-btn" id="btn-modal-new">✨ Nueva partida</button>
+    </div>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="sudoku.js"></script>
+</body>
+</html>

@@ -320,13 +320,255 @@
           <span class="cta-btn cta-gold">Jugar Go ➔</span>
         </div>
       </a>
+
+      <!-- Card 11: Golfito Pro -->
+      <a href="/golf" class="game-card card-golf">
+        <div class="game-art" style="background:linear-gradient(135deg,#15803d,#166534,#052e16);" aria-hidden="true">
+          <div style="font-size:2.9rem;letter-spacing:0.12em;">⛳🏌️‍♂️⚪</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">1–4 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Golfito Pro</h2>
+          <p class="game-desc">
+            Minigolf de 9 hoyos con físicas, rebotes, trampas de arena y agua. Apunta arrastrando y compite con amigos o bots.
+          </p>
+          <div class="game-tags">
+            <span>9 Hoyos</span>
+            <span>Físicas</span>
+            <span>Multijugador</span>
+          </div>
+          <span class="cta-btn cta-emerald">Jugar Golfito ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 12: Dibuja y Adivina -->
+      <a href="/dibuja" class="game-card card-dibuja">
+        <div class="game-art" style="background:linear-gradient(135deg,#be185d,#7e22ce,#1e1b4b);" aria-hidden="true">
+          <div style="font-size:2.9rem;letter-spacing:0.12em;">🎨✏️💬</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2–8 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Dibuja y Adivina</h2>
+          <p class="game-desc">
+            Pizarra en vivo sincronizada: un jugador dibuja la palabra secreta y los demás adivinan en el chat antes de que acabe el tiempo.
+          </p>
+          <div class="game-tags">
+            <span>Pizarra</span>
+            <span>Fiesta</span>
+            <span>Tiempo real</span>
+          </div>
+          <span class="cta-btn cta-gold">Jugar Dibuja ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 13: Víbora Retro -->
+      <a href="/vibora" class="game-card card-vibora">
+        <div class="game-art" style="background:linear-gradient(135deg,#4d7c0f,#365314,#1a2e05);" aria-hidden="true">
+          <div style="font-size:2.9rem;letter-spacing:0.12em;">🐍🍎📟</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">1 jugador</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Víbora Retro</h2>
+          <p class="game-desc">
+            Clásico arcade estilo pantalla LCD o Neón, con 3 velocidades, modo con o sin paredes, récord guardado y pad táctil para teléfono.
+          </p>
+          <div class="game-tags">
+            <span>Arcade</span>
+            <span>LCD / Neón</span>
+            <span>Táctil</span>
+          </div>
+          <span class="cta-btn cta-emerald">Jugar Víbora ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 14: Sudoku Maestro -->
+      <a href="/sudoku" class="game-card card-sudoku">
+        <div class="game-art" style="background:linear-gradient(135deg,#0369a1,#1e3a8a,#0f172a);" aria-hidden="true">
+          <div style="font-size:2.8rem;letter-spacing:0.14em;">🔢🧩✨</div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">1 jugador</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Sudoku Maestro</h2>
+          <p class="game-desc">
+            Generador de tableros 9×9 con solución única en 3 dificultades, notas a lápiz, pistas, verificación y teclado rápido para móvil.
+          </p>
+          <div class="game-tags">
+            <span>Lógica</span>
+            <span>Notas</span>
+            <span>3 Niveles</span>
+          </div>
+          <span class="cta-btn cta-gold">Jugar Sudoku ➔</span>
+        </div>
+      </a>
     </main>
+
+    <!-- Tabla de Récords Semanales -->
+    <section class="hub-leaderboard" id="hub-leaderboard" aria-label="Tabla de récords semanales">
+      <div class="lb-head">
+        <div>
+          <h2 class="lb-title">🏆 Récords Semanales</h2>
+          <p class="lb-sub" id="lb-week-label">Cargando semana actual…</p>
+        </div>
+        <div class="lb-actions">
+          <div class="lb-tabs" role="tablist">
+            <button type="button" class="lb-tab active" data-lb-tab="overall">🏆 Victorias</button>
+            <button type="button" class="lb-tab" data-lb-tab="vibora">🐍 Víbora</button>
+            <button type="button" class="lb-tab" data-lb-tab="sudoku">🔢 Sudoku</button>
+            <button type="button" class="lb-tab" data-lb-tab="bygame">🎮 Por juego</button>
+          </div>
+          <button type="button" class="lb-refresh" id="lb-refresh" title="Actualizar récords">↻</button>
+        </div>
+      </div>
+
+      <div class="lb-game-picker hidden" id="lb-game-picker">
+        <label for="lb-game-select">Juego:</label>
+        <select id="lb-game-select"></select>
+      </div>
+
+      <div class="lb-table-wrap" id="lb-body">
+        <p class="lb-empty">Cargando récords de esta semana…</p>
+      </div>
+    </section>
 
     <footer class="hub-footer">
       <span><strong>DigiGames</strong> · Mesa de juegos online</span>
       <span id="hub-rooms-info">Listo para crear sala</span>
     </footer>
   </div>
+
+  <style>
+    .hub-leaderboard {
+      margin-top: 28px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 20px;
+      padding: 20px 22px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+    }
+    .lb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .lb-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fef08a;
+    }
+    .lb-sub {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+    .lb-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lb-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px;
+      padding: 3px;
+      flex-wrap: wrap;
+    }
+    .lb-tab {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .lb-tab.active {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #1c1917;
+    }
+    .lb-refresh {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+      border-radius: 9px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .lb-game-picker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+    .lb-game-picker.hidden { display: none; }
+    .lb-game-picker select {
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .lb-table-wrap {
+      overflow-x: auto;
+    }
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .lb-table th {
+      text-align: left;
+      padding: 8px 10px;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .lb-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+    .lb-table tr:last-child td { border-bottom: none; }
+    .lb-rank { width: 48px; font-weight: 800; color: #fde047; }
+    .lb-val { text-align: right; font-weight: 800; color: #86efac; }
+    .lb-empty {
+      margin: 8px 0 4px;
+      color: #94a3b8;
+      font-size: 0.86rem;
+      text-align: center;
+      padding: 14px;
+    }
+    @media (max-width: 640px) {
+      .hub-leaderboard { padding: 14px; }
+      .lb-tab { font-size: 0.74rem; padding: 5px 8px; }
+    }
+  </style>
 
   <script>
     (function () {
@@ -336,7 +578,7 @@
       fetch('/health')
         .then((r) => r.json())
         .then((d) => {
-          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0) + ((d && d.ajedrezRooms) || 0) + ((d && d.goRooms) || 0);
+          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0) + ((d && d.ajedrezRooms) || 0) + ((d && d.goRooms) || 0) + ((d && d.dibujaRooms) || 0) + ((d && d.golfRooms) || 0);
           const info = document.getElementById('hub-rooms-info');
           const pill = document.getElementById('hub-live-text');
           if (total > 0) {
@@ -346,7 +588,111 @@
           }
         })
         .catch(() => {});
+
+      // Weekly Leaderboard UI
+      let lbData = null;
+      let activeTab = 'overall';
+      let selectedGame = 'islas';
+      const bodyEl = document.getElementById('lb-body');
+      const weekEl = document.getElementById('lb-week-label');
+      const pickerWrap = document.getElementById('lb-game-picker');
+      const gameSelect = document.getElementById('lb-game-select');
+
+      function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      function medal(i) {
+        return i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
+      }
+      function fmtSec(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function renderTable(headers, rows, emptyMsg) {
+        if (!rows || !rows.length) {
+          bodyEl.innerHTML = `<p class="lb-empty">${esc(emptyMsg)}</p>`;
+          return;
+        }
+        bodyEl.innerHTML = `
+          <table class="lb-table">
+            <thead><tr>${headers.map((h, idx) => `<th${idx === headers.length - 1 ? ' style="text-align:right"' : ''}>${esc(h)}</th>`).join('')}</tr></thead>
+            <tbody>${rows.join('')}</tbody>
+          </table>`;
+      }
+
+      function renderLeaderboard() {
+        if (!lbData) return;
+        const daysLeft = Math.max(0, Math.floor((lbData.resetInMs || 0) / 86400000));
+        const hrsLeft = Math.max(0, Math.floor(((lbData.resetInMs || 0) % 86400000) / 3600000));
+        weekEl.textContent = `${lbData.weekLabel} · Se reinicia en ${daysLeft}d ${hrsLeft}h`;
+        pickerWrap.classList.toggle('hidden', activeTab !== 'bygame');
+
+        if (activeTab === 'overall') {
+          const rows = (lbData.topWinsOverall || []).map((r, i) =>
+            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.gamesWon} ${r.gamesWon === 1 ? 'juego' : 'juegos'}</td><td class="lb-val">${r.wins} ${r.wins === 1 ? 'victoria' : 'victorias'}</td></tr>`
+          );
+          renderTable(['Pos', 'Jugador', 'Variedad', 'Victorias'], rows, 'Aún no hay victorias registradas esta semana. ¡Sé el primero en ganar!');
+        } else if (activeTab === 'vibora') {
+          const rows = (lbData.viboraTop || []).map((r, i) =>
+            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.games} part.</td><td class="lb-val">${r.bestScore} pts</td></tr>`
+          );
+          renderTable(['Pos', 'Jugador', 'Partidas', 'Mejor Puntaje'], rows, 'Aún no hay puntajes de Víbora Retro esta semana. ¡Escribe tu nombre arriba al jugar!');
+        } else if (activeTab === 'sudoku') {
+          const rows = (lbData.sudokuTop || []).map((r, i) =>
+            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>⏱ ${fmtSec(r.bestSeconds)}</td><td class="lb-val">${r.solved} ${r.solved === 1 ? 'resuelto' : 'resueltos'}</td></tr>`
+          );
+          renderTable(['Pos', 'Jugador', 'Mejor Tiempo', 'Completados'], rows, 'Aún no hay Sudokus completados esta semana. ¡Escribe tu nombre arriba al jugar!');
+        } else {
+          const entry = (lbData.winsByGame && lbData.winsByGame[selectedGame]) || { label: selectedGame, top: [] };
+          const rows = (entry.top || []).map((r, i) =>
+            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td class="lb-val">${r.wins} ${r.wins === 1 ? 'victoria' : 'victorias'}</td></tr>`
+          );
+          renderTable(['Pos', 'Jugador', 'Victorias'], rows, `Sin victorias en ${entry.label} esta semana.`);
+        }
+      }
+
+      function loadLeaderboard() {
+        fetch('/api/leaderboard')
+          .then((r) => r.json())
+          .then((d) => {
+            lbData = d;
+            if (gameSelect && !gameSelect.options.length && d.winsByGame) {
+              Object.entries(d.winsByGame).forEach(([id, meta]) => {
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.textContent = `${meta.icon} ${meta.label}`;
+                gameSelect.appendChild(opt);
+              });
+              gameSelect.value = selectedGame;
+            }
+            renderLeaderboard();
+          })
+          .catch(() => {
+            bodyEl.innerHTML = '<p class="lb-empty">No se pudo cargar la tabla de récords.</p>';
+          });
+      }
+
+      document.querySelectorAll('[data-lb-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.dataset.lbTab;
+          document.querySelectorAll('[data-lb-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+          renderLeaderboard();
+        });
+      });
+      if (gameSelect) {
+        gameSelect.addEventListener('change', () => {
+          selectedGame = gameSelect.value;
+          renderLeaderboard();
+        });
+      }
+      const refBtn = document.getElementById('lb-refresh');
+      if (refBtn) refBtn.addEventListener('click', loadLeaderboard);
+
+      loadLeaderboard();
     })();
   </script>
 </body>
 </html>
+

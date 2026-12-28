@@ -97,13 +97,18 @@
   function mountMuteBtn() {
     if (document.querySelector('.dg-mute-btn')) return;
     const anchor = document.getElementById('btn-copy-game-link');
-    if (!anchor || !anchor.parentNode) return;
+    const soloBar = !anchor ? document.querySelector('.vb-top-right, .sd-top-right') : null;
+    if ((!anchor || !anchor.parentNode) && !soloBar) return;
     muteBtn = document.createElement('button');
     muteBtn.type = 'button';
     muteBtn.className = 'btn btn-ghost btn-sm dg-mute-btn';
     muteBtn.setAttribute('aria-label', 'Sonido');
     muteBtn.addEventListener('click', () => window.DGSfx.toggleMute());
-    anchor.parentNode.insertBefore(muteBtn, anchor);
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(muteBtn, anchor);
+    } else {
+      soloBar.insertBefore(muteBtn, soloBar.firstChild);
+    }
     updateMuteBtn();
   }
 

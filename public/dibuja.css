@@ -1,0 +1,177 @@
+:root {
+  --bg: #13111c;
+  --panel: rgba(24, 20, 38, 0.94);
+  --border: rgba(255, 255, 255, 0.14);
+  --text: #f8fafc;
+  --muted: #a1a1aa;
+  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cinzel', Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; min-height: 100dvh;
+  background: radial-gradient(circle at 20% 0%, #312154 0%, #13111c 58%, #08070d 100%);
+  color: var(--text); font-family: var(--font-ui);
+  overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+}
+.hidden { display: none !important; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 14px; border-radius: 11px; border: 1px solid transparent;
+  font-family: var(--font-ui); font-weight: 800; font-size: 0.86rem;
+  color: var(--text); cursor: pointer;
+}
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-lg { padding: 12px 18px; font-size: 0.95rem; }
+.btn-sm { padding: 7px 11px; font-size: 0.78rem; }
+.btn-primary { background: linear-gradient(135deg, #f472b6, #db2777); color: #fff; }
+.btn-secondary { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.2); }
+.btn-ghost { background: transparent; border-color: rgba(255, 255, 255, 0.18); }
+.btn-danger { color: #fda4af; border-color: rgba(251, 113, 133, 0.35); }
+
+input[type="text"] {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(8, 6, 16, 0.72); color: var(--text);
+  font-family: var(--font-ui); font-size: 0.94rem;
+}
+
+.back-hub-pill {
+  display: inline-flex; align-self: flex-start; padding: 5px 12px;
+  border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+  color: #fbcfe8; text-decoration: none;
+  background: rgba(236, 72, 153, 0.16); border: 1px solid rgba(244, 114, 182, 0.38);
+}
+
+/* Lobby */
+.dib-lobby { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 18px 14px; }
+.dib-card {
+  width: min(500px, 100%); padding: 22px; border-radius: 20px;
+  background: var(--panel); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.dib-brand-row { display: flex; align-items: center; gap: 14px; }
+.dib-logo {
+  width: 54px; height: 54px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 1.9rem;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  box-shadow: 0 8px 24px rgba(236, 72, 153, 0.4);
+}
+.dib-title { margin: 0; font-family: var(--font-display); font-size: 1.55rem; }
+.dib-sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
+.dib-panel { display: flex; flex-direction: column; gap: 10px; }
+.dib-label { font-size: 0.8rem; font-weight: 700; color: #e4e4e7; }
+.dib-divider { text-align: center; font-size: 0.76rem; color: var(--muted); margin: 4px 0; }
+.dib-join-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.dib-error { margin: 0; color: #fda4af; font-size: 0.82rem; font-weight: 700; }
+
+.dib-code-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dib-meta { font-size: 0.68rem; font-weight: 800; color: var(--muted); letter-spacing: 0.08em; }
+.dib-code { font-size: 1.9rem; font-weight: 900; letter-spacing: 0.22em; color: #fde047; }
+.dib-code-actions { display: flex; gap: 6px; }
+.dib-seats-title { margin: 6px 0 2px; font-size: 0.85rem; }
+.dib-seats { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+.dib-seat {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.84rem; font-weight: 700;
+}
+.dib-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+.dib-chat-box { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.dib-chat-list, .uc-chat-list {
+  list-style: none; margin: 0; padding: 8px; height: 130px; overflow-y: auto;
+  border-radius: 10px; background: rgba(2, 8, 18, 0.55); display: flex; flex-direction: column; gap: 6px;
+  font-size: 0.8rem;
+}
+.dib-chat-form, .uc-chat-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+
+/* Active game */
+.dib-game { min-height: 100dvh; display: flex; flex-direction: column; }
+.dib-topbar {
+  height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(16, 12, 26, 0.9);
+}
+.dib-top-left, .dib-top-right { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.dib-top-brand { font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
+.dib-pill {
+  padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); white-space: nowrap;
+}
+.dib-word-pill {
+  background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.5); color: #fef08a;
+  letter-spacing: 0.12em; font-size: 0.84rem;
+}
+.dib-timer-pill { background: rgba(236, 72, 153, 0.22); border-color: rgba(244, 114, 182, 0.5); color: #fbcfe8; }
+
+.dib-stage {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 12px; min-height: calc(100dvh - 52px); overflow: hidden;
+}
+.dib-players-strip {
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; max-width: 820px;
+}
+.dib-pchip {
+  padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.dib-pchip.drawing { border-color: #fbbf24; background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+.dib-pchip.guessed { border-color: #34d399; background: rgba(16, 185, 129, 0.18); color: #a7f3d0; }
+
+.dib-canvas-shell {
+  width: min(100%, 800px); aspect-ratio: 8 / 5;
+  border-radius: 16px; overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  background: #ffffff;
+}
+.dib-canvas {
+  width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair;
+}
+
+.dib-tools {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 12px; border-radius: 14px;
+  background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.dib-colors { display: flex; gap: 6px; flex-wrap: wrap; }
+.dib-color-swatch {
+  width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer; padding: 0;
+}
+.dib-color-swatch.active { transform: scale(1.18); border-color: #fde047; box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45); }
+.dib-sizes { display: flex; gap: 4px; }
+.dib-size-btn {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 800; cursor: pointer;
+}
+.dib-size-btn.active { background: #ec4899; border-color: #fbcfe8; }
+
+/* Right drawer */
+.uc-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 296px; z-index: 60;
+  display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.2s ease;
+  padding: 10px; gap: 8px;
+}
+.uc-drawer.open { transform: translateX(0); }
+.uc-drawer-tabs { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.uc-tab { padding: 8px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: var(--text); cursor: pointer; }
+.uc-drawer .uc-chat-list { flex: 1; height: auto; }
+.uc-chat-wrap { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+
+.dib-dialog {
+  padding: 22px; border-radius: 18px; background: #181426; color: #f8fafc;
+  width: min(380px, 92vw); text-align: center;
+}
+.dib-dialog-actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.dib-toast {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 999;
+  padding: 9px 18px; border-radius: 999px; background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(244, 114, 182, 0.45); font-size: 0.84rem; font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .dib-top-brand { display: none; }
+}

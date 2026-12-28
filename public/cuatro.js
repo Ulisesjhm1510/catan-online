@@ -243,6 +243,9 @@
 
     const winSet = new Set((g.winningCells || []).map(([r, c]) => `${r},${c}`));
     const pIdxById = new Map(g.players.map((p) => [p.id, p.discIndex]));
+    const moveKey = g.lastMove ? `${g.turnNumber}:${g.lastMove.row},${g.lastMove.col}` : null;
+    const animateDrop = Boolean(moveKey && moveKey !== renderAll._lastMoveKey);
+    renderAll._lastMoveKey = moveKey;
 
     const boardEl = $('cuatro-board');
     boardEl.innerHTML = '';
@@ -251,7 +254,14 @@
         const slot = document.createElement('div');
         slot.className = 'cuatro-slot';
         const owner = g.board[r][c];
-        if (owner) slot.classList.add(`p${pIdxById.get(owner) || 0}`);
+        if (owner) {
+          slot.classList.add(`p${pIdxById.get(owner) || 0}`);
+          if (animateDrop && g.lastMove && g.lastMove.row === r && g.lastMove.col === c) {
+            slot.classList.add('just-dropped');
+            slot.style.setProperty('--drop-rows', String(r + 1));
+            slot.style.setProperty('--drop-ms', `${280 + r * 62}ms`);
+          }
+        }
         if (winSet.has(`${r},${c}`)) slot.classList.add('win');
         if (isMyTurn && g.board[0][c] === null) {
           slot.addEventListener('click', () => send({ type: 'drop', col: c }));

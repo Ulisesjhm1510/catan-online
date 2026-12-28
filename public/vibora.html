@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Víbora Retro — DigiGames</title>
+  <link rel="stylesheet" href="digigames-polish.css" />
+  <link rel="stylesheet" href="vibora.css" />
+</head>
+<body>
+  <div id="game-view" class="vb-game">
+    <header class="vb-topbar">
+      <div class="vb-top-left">
+        <a href="/" class="vb-brand">🐍 Víbora Retro</a>
+        <input type="text" id="vb-player-name" class="vb-name-input" placeholder="Tu nombre (récord)" maxlength="22" aria-label="Tu nombre para récord semanal" />
+        <span class="vb-badge" id="vb-score-badge">Puntos: 0</span>
+        <span class="vb-badge vb-best" id="vb-best-badge">Récord: 0</span>
+      </div>
+      <div class="vb-top-center">
+        <div class="vb-seg" role="group" aria-label="Velocidad">
+          <button type="button" class="vb-seg-btn" data-speed="slow">Lento</button>
+          <button type="button" class="vb-seg-btn active" data-speed="normal">Normal</button>
+          <button type="button" class="vb-seg-btn" data-speed="turbo">Turbo</button>
+        </div>
+        <div class="vb-seg" role="group" aria-label="Paredes">
+          <button type="button" class="vb-seg-btn active" data-walls="classic">Paredes</button>
+          <button type="button" class="vb-seg-btn" data-walls="wrap">Sin borde</button>
+        </div>
+        <button type="button" class="vb-btn-sm" id="btn-theme" title="Cambiar estilo">📟 LCD</button>
+      </div>
+      <div class="vb-top-right">
+        <button type="button" class="vb-btn-sm" id="btn-pause">⏸ Pausa</button>
+        <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-restart">↻ Reiniciar</button>
+        <a href="/" class="vb-btn-sm">← Juegos</a>
+      </div>
+    </header>
+
+    <main class="vb-stage">
+      <div class="vb-board-wrap" id="vb-board-wrap" data-dg-zoom>
+        <div class="vb-bezel" id="vb-bezel">
+          <div class="vb-lcd-bar">
+            <span id="vb-hud-score">SCORE 000</span>
+            <span id="vb-hud-speed">NORMAL</span>
+            <span id="vb-hud-best">HI 000</span>
+          </div>
+          <div class="vb-canvas-box">
+            <canvas id="vb-canvas" width="440" height="440"></canvas>
+            <div class="vb-overlay" id="vb-overlay">
+              <div class="vb-overlay-card">
+                <div class="vb-overlay-icon" id="vb-ov-icon">🐍</div>
+                <h2 id="vb-ov-title">Víbora Retro</h2>
+                <p id="vb-ov-sub">Usa flechas, WASD, desliza en pantalla o el pad táctil.</p>
+                <button type="button" class="vb-play-btn" id="btn-start">▶ Jugar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vb-dpad-area" aria-label="Controles táctiles">
+        <div class="vb-dpad">
+          <button type="button" class="vb-pad-btn vb-up" data-dir="up" aria-label="Arriba">▲</button>
+          <button type="button" class="vb-pad-btn vb-left" data-dir="left" aria-label="Izquierda">◀</button>
+          <button type="button" class="vb-pad-btn vb-center" id="btn-pad-pause" aria-label="Pausa">⏯</button>
+          <button type="button" class="vb-pad-btn vb-right" data-dir="right" aria-label="Derecha">▶</button>
+          <button type="button" class="vb-pad-btn vb-down" data-dir="down" aria-label="Abajo">▼</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="vibora.js"></script>
+</body>
+</html>

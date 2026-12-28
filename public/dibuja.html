@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dibuja y Adivina · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/dibuja.css">
+  <link rel="stylesheet" href="/digigames-polish.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="dib-lobby">
+    <section class="dib-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="dib-brand-row">
+        <div class="dib-logo" aria-hidden="true">🎨</div>
+        <div>
+          <h1 class="dib-title">Dibuja y Adivina</h1>
+          <p class="dib-sub">Dibuja la palabra secreta y adivina en el chat · 2 a 8 jugadores</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="dib-panel">
+        <label class="dib-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Dibuja y Adivina</button>
+        <div class="dib-divider"><span>o únete con código</span></div>
+        <div class="dib-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="dib-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="dib-panel hidden">
+        <div class="dib-code-head">
+          <div>
+            <span class="dib-meta">SALA DE DIBUJA Y ADIVINA</span>
+            <div id="room-code-display" class="dib-code">----</div>
+          </div>
+          <div class="dib-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <h3 class="dib-seats-title">Jugadores (<span id="seat-count">0</span>/8) · Mín. 2</h3>
+        <div id="seats-list" class="dib-seats"></div>
+
+        <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Partida</button>
+
+        <div class="dib-chat-box">
+          <ul id="lobby-chat-list" class="dib-chat-list"></ul>
+          <form id="lobby-chat-form" class="dib-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="140" placeholder="Saluda a la mesa...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game dib-game hidden">
+    <header class="uc-topbar dib-topbar">
+      <div class="dib-top-left">
+        <span class="dib-top-brand">🎨 Dibuja</span>
+        <span class="dib-pill" id="hud-round">Ronda 1/3</span>
+        <span class="dib-pill dib-word-pill" id="hud-word">_ _ _ _</span>
+        <span class="dib-pill dib-timer-pill" id="hud-timer">65s</span>
+      </div>
+      <div class="dib-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="dib-stage">
+      <div class="dib-players-strip" id="dib-players-strip"></div>
+      <div class="dib-canvas-shell" data-dg-zoom>
+        <canvas id="dib-canvas" width="800" height="500" class="dib-canvas"></canvas>
+      </div>
+      <div id="dib-tools" class="dib-tools hidden">
+        <div class="dib-colors" id="dib-colors"></div>
+        <div class="dib-sizes">
+          <button type="button" class="dib-size-btn active" data-brush="4">S</button>
+          <button type="button" class="dib-size-btn" data-brush="10">M</button>
+          <button type="button" class="dib-size-btn" data-brush="20">L</button>
+        </div>
+        <button id="btn-eraser" type="button" class="btn btn-secondary btn-sm">Borrador</button>
+        <button id="btn-clear-canvas" type="button" class="btn btn-ghost btn-sm btn-danger">Limpiar</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER (DOCKED ON DESKTOP) -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-chat" type="button" class="uc-tab active">Adivinar / Chat</button>
+      <button id="tab-log" type="button" class="uc-tab">Rondas</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <div id="panel-chat" class="uc-chat-wrap">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="140" placeholder="Escribe tu respuesta aquí...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+    <ul id="game-log" class="uc-chat-list hidden"></ul>
+  </aside>
+
+  <dialog id="victory-dialog" class="dib-dialog">
+    <h2 id="victory-title">¡Fin del juego!</h2>
+    <p id="victory-text"></p>
+    <div class="dib-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary">Jugar de nuevo</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="dib-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js"></script>
+  <script src="/dibuja.js"></script>
+</body>
+</html>

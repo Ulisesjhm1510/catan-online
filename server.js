@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const { WebSocketServer } = require('ws');
+const { leaderboard } = require('./leaderboard-store');
 const {
   CatanGame,
   RESOURCES,
@@ -52,6 +53,16 @@ const {
   GoGame,
   AVATAR_COLORS: GO_COLORS
 } = require('./go-engine');
+
+const {
+  DibujaGame,
+  AVATAR_COLORS: DIBUJA_COLORS
+} = require('./dibuja-engine');
+
+const {
+  GolfGame,
+  AVATAR_COLORS: GOLF_COLORS
+} = require('./golf-engine');
 
 const app = express();
 const server = http.createServer(app);
@@ -111,7 +122,55 @@ app.get(['/go', '/go/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'go.html'));
 });
 
+app.get(['/dibuja', '/dibuja/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'dibuja.html'));
+});
+
+app.get(['/golf', '/golf/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'golf.html'));
+});
+
+app.get(['/vibora', '/vibora/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'vibora.html'));
+});
+
+app.get(['/sudoku', '/sudoku/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'sudoku.html'));
+});
+
+app.use(express.json({ limit: '16kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/api/leaderboard', (_req, res) => {
+  res.json(leaderboard.getSummary());
+});
+
+app.post('/api/leaderboard/score', (req, res) => {
+  const { game, name, score, seconds, diff } = req.body || {};
+  let ok = false;
+  if (game === 'vibora') {
+    ok = leaderboard.recordViboraScore(name, score);
+  } else if (game === 'sudoku') {
+    ok = leaderboard.recordSudokuSolve(name, seconds, diff);
+  } else {
+    return res.status(400).json({ ok: false, error: 'Juego no soportado.' });
+  }
+  res.json({ ok, summary: leaderboard.getSummary() });
+});
+
+function maybeRecordWin(room, gameId) {
+  if (!room || !room.game) return;
+  const g = room.game;
+  if (room._winRecordedGameRef === g) return;
+  const wId = g.winnerId || (typeof g.winner === 'string' ? g.winner : (g.winner && g.winner.id)) || null;
+  if (!wId) return;
+  room._winRecordedGameRef = g;
+  const list = Array.isArray(g.players) ? g.players : (room.players || []);
+  const winner = list.find((p) => p && p.id === wId);
+  if (winner) {
+    leaderboard.recordWin(gameId, winner.name, Boolean(winner.isBot));
+  }
+}
 
 app.get('/health', (_req, res) => {
   res.json({
@@ -124,7 +183,9 @@ app.get('/health', (_req, res) => {
     flotaRooms: flotaRooms.size,
     cuatroRooms: cuatroRooms.size,
     ajedrezRooms: ajedrezRooms.size,
-    goRooms: goRooms.size
+    goRooms: goRooms.size,
+    dibujaRooms: dibujaRooms.size,
+    golfRooms: golfRooms.size
   });
 });
 
@@ -137,6 +198,8 @@ const flotaRooms = new Map();
 const cuatroRooms = new Map();
 const ajedrezRooms = new Map();
 const goRooms = new Map();
+const dibujaRooms = new Map();
+const golfRooms = new Map();
 
 function defaultSettings() {
   return {
@@ -215,6 +278,7 @@ function syncRoomTimers(room) {
 }
 
 function broadcastRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'islas');
   syncRoomTimers(room);
 
   const lobbyPlayers = room.players.map((p, idx) => ({
@@ -892,6 +956,14 @@ wss.on('connection', (ws, req) => {
     attachGoSocket(ws);
     return;
   }
+  if (req && req.url && req.url.startsWith('/ws-dibuja')) {
+    attachDibujaSocket(ws);
+    return;
+  }
+  if (req && req.url && req.url.startsWith('/ws-golf')) {
+    attachGolfSocket(ws);
+    return;
+  }
   let currentRoom = null;
   let currentPlayer = null;
 
@@ -1386,6 +1458,7 @@ function generateScrabbleCode() {
 }
 
 function broadcastScrabbleRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'letras');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -1635,6 +1708,7 @@ function generateCartasCode() {
 }
 
 function broadcastCartasRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'cartas');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -1884,6 +1958,7 @@ function generateFiltroCode() {
 }
 
 function broadcastFiltroRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'filtro');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -2129,6 +2204,7 @@ function generateBroteCode() {
 }
 
 function broadcastBroteRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'brote');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -2359,6 +2435,7 @@ function generateSimpleCode(mapRef) {
 }
 
 function broadcastFlotaRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'flota');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -2547,6 +2624,7 @@ function attachFlotaSocket(ws) {
 // --- Cuatro Seguidas (/ws-cuatro) ---
 
 function broadcastCuatroRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'cuatro');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -2729,6 +2807,7 @@ function attachCuatroSocket(ws) {
 // --- Ajedrez & Ajedrez 960 (/ws-ajedrez) ---
 
 function broadcastAjedrezRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'ajedrez');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -2926,6 +3005,7 @@ function attachAjedrezSocket(ws) {
 // --- Go (/ws-go) ---
 
 function broadcastGoRoom(room, skipBot = false) {
+  maybeRecordWin(room, 'go');
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -3126,13 +3206,373 @@ function attachGoSocket(ws) {
   });
 }
 
+// --- Dibuja y Adivina (/ws-dibuja) ---
+
+function broadcastDibujaRoom(room) {
+  maybeRecordWin(room, 'dibuja');
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: DIBUJA_COLORS[idx % DIBUJA_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-45)
+      },
+      youId: p.id,
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  scheduleDibujaTimer(room);
+}
+
+function scheduleDibujaTimer(room) {
+  if (room.roundTimer) { clearTimeout(room.roundTimer); room.roundTimer = null; }
+  const g = room.game;
+  if (!g || g.phase === 'finished') return;
+  if (g.phase === 'drawing' && g.roundEndsAt) {
+    const wait = Math.max(200, g.roundEndsAt - Date.now());
+    room.roundTimer = setTimeout(() => {
+      room.roundTimer = null;
+      if (room.game && room.game.phase === 'drawing') {
+        room.game.endTurn('¡Se acabó el tiempo!');
+        broadcastDibujaRoom(room);
+      }
+    }, wait);
+  } else if (g.phase === 'round_end') {
+    room.roundTimer = setTimeout(() => {
+      room.roundTimer = null;
+      if (room.game && room.game.phase === 'round_end') {
+        room.game.advanceTurn();
+        broadcastDibujaRoom(room);
+      }
+    }, 3500);
+  }
+}
+
+function attachDibujaSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+    try {
+      switch (msg.type) {
+        case 'ping': { sendJson(ws, { type: 'pong' }); break; }
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateSimpleCode(dibujaRooms);
+          const player = { id: generateId('dp'), token: generateId('dt'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], roundTimer: null, createdAt: Date.now() };
+          dibujaRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastDibujaRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = dibujaRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (token) {
+            const existing = room.players.find((p) => p.token === token);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastDibujaRoom(room);
+              return;
+            }
+          }
+          if (room.players.length >= 8) throw new Error('Sala llena (máximo 8 jugadores).');
+          const player = { id: generateId('dp'), token: generateId('dt'), name, isBot: false, ws };
+          room.players.push(player);
+          if (room.game) {
+            room.game.players.push({
+              id: player.id,
+              name: player.name,
+              isBot: false,
+              color: DIBUJA_COLORS[(room.players.length - 1) % DIBUJA_COLORS.length],
+              score: 0
+            });
+          }
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastDibujaRoom(room);
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan al menos 2 jugadores.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: false, color: DIBUJA_COLORS[i % DIBUJA_COLORS.length]
+          }));
+          currentRoom.game = new DibujaGame(payload, 3);
+          broadcastDibujaRoom(currentRoom);
+          break;
+        }
+        case 'stroke': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) return;
+          const clean = currentRoom.game.addStroke(currentPlayer.id, msg.stroke);
+          if (!clean) return;
+          for (const p of currentRoom.players) {
+            if (p.id === currentPlayer.id || !p.ws || p.ws.readyState !== 1) continue;
+            sendJson(p.ws, { type: 'stroke', stroke: clean });
+          }
+          break;
+        }
+        case 'clear_canvas': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) return;
+          if (currentRoom.game.clearCanvas(currentPlayer.id)) {
+            for (const p of currentRoom.players) {
+              if (!p.ws || p.ws.readyState !== 1) continue;
+              sendJson(p.ws, { type: 'clear_canvas' });
+            }
+          }
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const rawText = String(msg.text || '').trim().slice(0, 140);
+          if (!rawText) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          const color = DIBUJA_COLORS[(idx >= 0 ? idx : 0) % DIBUJA_COLORS.length].hex;
+          if (currentRoom.game && currentRoom.game.phase === 'drawing') {
+            const res = currentRoom.game.submitGuess(currentPlayer.id, rawText);
+            if (res.blockedDrawer) {
+              sendJson(ws, { type: 'error', message: 'No puedes escribir en el chat mientras dibujas.' });
+              return;
+            }
+            if (res.matched) {
+              currentRoom.chat.push({ sender: 'Sistema', color: '#34d399', text: `🎉 ¡${currentPlayer.name} adivinó la palabra! (+${res.points} pts)` });
+              if (currentRoom.chat.length > 60) currentRoom.chat.shift();
+              broadcastDibujaRoom(currentRoom);
+              return;
+            }
+          }
+          currentRoom.chat.push({ sender: currentPlayer.name, color, text: rawText });
+          if (currentRoom.chat.length > 60) currentRoom.chat.shift();
+          broadcastDibujaRoom(currentRoom);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          room.players = room.players.filter((p) => p.id !== leaving.id);
+          if (room.players.length === 0) {
+            if (room.roundTimer) clearTimeout(room.roundTimer);
+            dibujaRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = room.players[0].id;
+            broadcastDibujaRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Dibuja y Adivina.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastDibujaRoom(currentRoom);
+    }
+  });
+}
+
+// --- Golfito Pro (/ws-golf) ---
+
+function broadcastGolfRoom(room) {
+  maybeRecordWin(room, 'golf');
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: GOLF_COLORS[idx % GOLF_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-40)
+      },
+      youId: p.id,
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+}
+
+function attachGolfSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+    try {
+      switch (msg.type) {
+        case 'ping': { sendJson(ws, { type: 'pong' }); break; }
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateSimpleCode(golfRooms);
+          const player = { id: generateId('gfp'), token: generateId('gft'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], createdAt: Date.now() };
+          golfRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastGolfRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = golfRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (token) {
+            const existing = room.players.find((p) => p.token === token);
+            if (existing) {
+              existing.isBot = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastGolfRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('El torneo ya comenzó.');
+          if (room.players.length >= 4) throw new Error('Sala llena (máximo 4 jugadores).');
+          const player = { id: generateId('gfp'), token: generateId('gft'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastGolfRoom(room);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
+          if (currentRoom.game) throw new Error('El torneo ya comenzó.');
+          if (currentRoom.players.length >= 4) throw new Error('Máximo 4 jugadores.');
+          const names = ['Bot Tiger', 'Bot Green', 'Bot Eagle'];
+          const used = new Set(currentRoom.players.map((p) => p.name));
+          const botName = names.find((n) => !used.has(n)) || `Bot ${currentRoom.players.length + 1}`;
+          currentRoom.players.push({ id: generateId('gfb'), token: null, name: botName, isBot: true, ws: null });
+          broadcastGolfRoom(currentRoom);
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: p.isBot, color: GOLF_COLORS[i % GOLF_COLORS.length]
+          }));
+          currentRoom.game = new GolfGame(payload);
+          broadcastGolfRoom(currentRoom);
+          break;
+        }
+        case 'hole_done': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) return;
+          currentRoom.game.submitHoleScore(currentPlayer.id, msg.strokes);
+          broadcastGolfRoom(currentRoom);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const text = String(msg.text || '').trim().slice(0, 200);
+          if (!text) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          currentRoom.chat.push({
+            sender: currentPlayer.name,
+            color: GOLF_COLORS[(idx >= 0 ? idx : 0) % GOLF_COLORS.length].hex,
+            text
+          });
+          if (currentRoom.chat.length > 50) currentRoom.chat.shift();
+          broadcastGolfRoom(currentRoom);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          room.players = room.players.filter((p) => p.id !== leaving.id);
+          const nextHuman = room.players.find((p) => !p.isBot);
+          if (!nextHuman) {
+            golfRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+            broadcastGolfRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Golfito Pro.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastGolfRoom(currentRoom);
+    }
+  });
+}
+
 setInterval(() => {
   const now = Date.now();
-  for (const mapRef of [flotaRooms, cuatroRooms, ajedrezRooms, goRooms]) {
+  for (const mapRef of [flotaRooms, cuatroRooms, ajedrezRooms, goRooms, dibujaRooms, golfRooms]) {
     for (const [code, room] of mapRef.entries()) {
       const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
       if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {
         if (room.botTimer) clearTimeout(room.botTimer);
+        if (room.roundTimer) clearTimeout(room.roundTimer);
         mapRef.delete(code);
       }
     }
@@ -3143,5 +3583,5 @@ const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 server.listen(PORT, HOST, () => {
-  console.log(`DigiGames (Islas + Letras + Última Carta + Sin Filtro + Brote Lab + Flota + Cuatro + Ajedrez/960 + Go) escuchando en http://localhost:${PORT}`);
+  console.log(`DigiGames (11 juegos en vivo) escuchando en http://localhost:${PORT}`);
 });
