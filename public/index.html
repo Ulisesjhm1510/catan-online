@@ -44,7 +44,7 @@
 
       <span class="hub-live-pill">
         <span class="live-dot"></span>
-        <span id="hub-live-text">2 juegos en vivo</span>
+        <span id="hub-live-text">3 juegos en vivo</span>
       </span>
     </header>
 
@@ -58,7 +58,7 @@
 
     <!-- Symmetric 2-Card Games Grid -->
     <main class="hub-grid" aria-label="Juegos disponibles">
-      <!-- Card 1: Catán Online -->
+      <!-- Card 1: Islas de Comercio -->
       <a href="/catan" class="game-card card-catan">
         <div class="game-art art-catan" aria-hidden="true">
           <svg viewBox="0 0 360 190" class="art-svg" preserveAspectRatio="xMidYMid slice">
@@ -91,38 +91,38 @@
         </div>
 
         <div class="game-body">
-          <h2>Catán Online</h2>
+          <h2>Islas de Comercio</h2>
           <p class="game-desc">
-            Edición Deluxe con 7 modos completos: Clásico, Navegantes, Caballeros, Blind, Explorers, Traders y Mega Catán.
+            Edición Deluxe con 7 modos completos: Clásico, Navegantes, Caballeros, Blind, Explorers, Traders y Gran Archipiélago.
           </p>
           <div class="game-tags">
             <span>7 Modos</span>
             <span>Comercio</span>
             <span>Bots IA</span>
           </div>
-          <span class="cta-btn cta-gold">Jugar Catán ➔</span>
+          <span class="cta-btn cta-gold">Jugar Islas ➔</span>
         </div>
       </a>
 
-      <!-- Card 2: Scrabble Online -->
+      <!-- Card 2: Letras Cruzadas -->
       <a href="/scrabble" class="game-card card-scrabble">
         <div class="game-art art-scrabble" aria-hidden="true">
           <div class="scrabble-word">
-            <div class="tile">S<span>1</span></div>
-            <div class="tile">C<span>3</span></div>
-            <div class="tile">R<span>1</span></div>
+            <div class="tile">P<span>3</span></div>
+            <div class="tile">A<span>1</span></div>
+            <div class="tile">L<span>1</span></div>
             <div class="tile">A<span>1</span></div>
             <div class="tile">B<span>3</span></div>
-            <div class="tile">B<span>3</span></div>
-            <div class="tile">L<span>1</span></div>
-            <div class="tile">E<span>1</span></div>
+            <div class="tile">R<span>1</span></div>
+            <div class="tile">A<span>1</span></div>
+            <div class="tile">S<span>1</span></div>
           </div>
           <span class="status-pill">● En vivo</span>
           <span class="players-pill">2–4 jugadores</span>
         </div>
 
         <div class="game-body">
-          <h2>Scrabble Online</h2>
+          <h2>Letras Cruzadas</h2>
           <p class="game-desc">
             Tablero oficial 15×15 con 100 fichas en español (incluye Ñ y 2 comodines), casillas dobles/triples y Bots IA.
           </p>
@@ -131,7 +131,34 @@
             <span>15×15</span>
             <span>Bots IA</span>
           </div>
-          <span class="cta-btn cta-emerald">Jugar Scrabble ➔</span>
+          <span class="cta-btn cta-emerald">Jugar Letras ➔</span>
+        </div>
+      </a>
+
+      <!-- Card 3: Última Carta -->
+      <a href="/cartas" class="game-card card-cartas">
+        <div class="game-art art-cartas" aria-hidden="true">
+          <div class="cartas-fan">
+            <span class="uc-demo c-red">7</span>
+            <span class="uc-demo c-yellow">+2</span>
+            <span class="uc-demo c-blue">⇄</span>
+            <span class="uc-demo c-green">⊘</span>
+          </div>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2–6 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Última Carta</h2>
+          <p class="game-desc">
+            Cartas rápidas de colores con Saltos, Reversas, +2, +4, Comodines y botón de ¡Última! contra amigos o Bots IA.
+          </p>
+          <div class="game-tags">
+            <span>Rápido</span>
+            <span>+2 / +4</span>
+            <span>Bots IA</span>
+          </div>
+          <span class="cta-btn cta-rose">Jugar Cartas ➔</span>
         </div>
       </a>
     </main>
@@ -150,7 +177,7 @@
       fetch('/health')
         .then((r) => r.json())
         .then((d) => {
-          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0);
+          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0);
           const info = document.getElementById('hub-rooms-info');
           const pill = document.getElementById('hub-live-text');
           if (total > 0) {

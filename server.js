@@ -18,6 +18,11 @@ const {
   PLAYER_COLORS: SCRABBLE_COLORS
 } = require('./scrabble-engine');
 
+const {
+  CartasGame,
+  AVATAR_COLORS: CARTAS_COLORS
+} = require('./uno-engine');
+
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
@@ -38,14 +43,19 @@ app.get(['/scrabble', '/scrabble/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'scrabble.html'));
 });
 
+app.get(['/cartas', '/cartas/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cartas.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', rooms: rooms.size, scrabbleRooms: scrabbleRooms.size });
+  res.json({ status: 'ok', rooms: rooms.size, scrabbleRooms: scrabbleRooms.size, cartasRooms: cartasRooms.size });
 });
 
 const rooms = new Map();
 const scrabbleRooms = new Map();
+const cartasRooms = new Map();
 
 function defaultSettings() {
   return {
@@ -345,7 +355,7 @@ function scheduleBotTurn(room) {
     }
   }
 
-  // 2. Bot Gold River pick (Seafarers)
+  // 2. Bot Gold River pick (Alta Mar)
   if (game.phase === 'gold_pick') {
     const botId = Object.keys(game.pendingGoldPicks).find((pid) => {
       const pl = game.getPlayer(pid);
@@ -557,7 +567,7 @@ function executeBotStep(room, botId) {
         }
       }
     }
-    // 2c. Explorers & Pirates / Mega: raid Pirate Lairs or spend Gold Coins
+    // 2c. Corsarios y Rutas / Mega: raid Pirate Lairs or spend Gold Coins
     if (game.isExplorers) {
       if (hasResources(bot.resources, { sheep: 1, ore: 1 })) {
         const lairs = game.getValidPirateLairs(botId);
@@ -572,7 +582,7 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 2d. Traders & Barbarians / Mega: complete Caravan Delivery or spend Fish
+    // 2d. Mercaderes y Pesca / Mega: complete Caravan Delivery or spend Fish
     if (game.isTraders) {
       if (bot.deliveries < 3 && hasResources(bot.resources, bot.deliveryContract)) {
         game.completeDelivery(botId);
@@ -584,7 +594,7 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 3. In Seafarers/Explorers/Mega, build a ship or occasionally relocate an open-end ship
+    // 3. In Alta Mar/Explorers/Mega, build a ship or occasionally relocate an open-end ship
     if (game.isSeafarers) {
       if (hasResources(bot.resources, BUILD_COSTS.ship)) {
         const ships = game.getValidShips(botId);
@@ -654,6 +664,10 @@ function executeBotStep(room, botId) {
 wss.on('connection', (ws, req) => {
   if (req && req.url && req.url.startsWith('/ws-scrabble')) {
     attachScrabbleSocket(ws);
+    return;
+  }
+  if (req && req.url && req.url.startsWith('/ws-cartas')) {
+    attachCartasSocket(ws);
     return;
   }
   let currentRoom = null;
@@ -1355,7 +1369,7 @@ function attachScrabbleSocket(ws) {
           break;
       }
     } catch (err) {
-      sendJson(ws, { type: 'error', message: err.message || 'Error en Scrabble.' });
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Letras Cruzadas.' });
     }
   });
 
@@ -1378,9 +1392,251 @@ setInterval(() => {
   }
 }, 15 * 60 * 1000);
 
+// =====================================================
+// ÚLTIMA CARTA ROOM MANAGER & WEBSOCKET HANDLER
+// =====================================================
+function generateCartasCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    if (!cartasRooms.has(code)) return code;
+  }
+  return crypto.randomBytes(2).toString('hex').toUpperCase();
+}
+
+function broadcastCartasRoom(room) {
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: CARTAS_COLORS[idx % CARTAS_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      youId: p.id,
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-40)
+      },
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  scheduleCartasBot(room);
+}
+
+function scheduleCartasBot(room) {
+  if (room.botTimer) {
+    clearTimeout(room.botTimer);
+    room.botTimer = null;
+  }
+  const g = room.game;
+  if (!g || g.phase !== 'playing') return;
+  const cur = g.currentPlayer;
+  if (!cur || !cur.isBot) return;
+
+  room.botTimer = setTimeout(() => {
+    try {
+      g.takeBotTurn(cur.id);
+      broadcastCartasRoom(room);
+    } catch (_e) { /* ignore */ }
+  }, 1300);
+}
+
+function attachCartasSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+
+    try {
+      switch (msg.type) {
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateCartasCode();
+          const player = { id: generateId('cp'), token: generateId('ct'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          cartasRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastCartasRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = cartasRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+
+          if (token) {
+            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastCartasRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La partida ya comenzó.');
+          if (room.players.length >= 6) throw new Error('Sala llena (máximo 6 jugadores).');
+          const player = { id: generateId('cp'), token: generateId('ct'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastCartasRoom(room);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          if (currentRoom.players.length >= 6) throw new Error('Máximo 6 jugadores.');
+          const botNames = ['Bot Rayo', 'Bot Luna', 'Bot Nova', 'Bot Sol', 'Bot Eco'];
+          const used = new Set(currentRoom.players.map((p) => p.name));
+          const botName = botNames.find((n) => !used.has(n)) || `Bot ${currentRoom.players.length + 1}`;
+          currentRoom.players.push({ id: generateId('cb'), token: null, name: botName, isBot: true, ws: null });
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'remove_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede quitar bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          const idx = currentRoom.players.findIndex((p) => p.id === msg.botId && p.isBot);
+          if (idx !== -1) {
+            currentRoom.players.splice(idx, 1);
+            broadcastCartasRoom(currentRoom);
+          }
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan al menos 2 jugadores.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: p.isBot, color: CARTAS_COLORS[i % CARTAS_COLORS.length]
+          }));
+          currentRoom.game = new CartasGame(payload);
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'play_card': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.playCard(currentPlayer.id, msg.cardId, msg.chosenColor || null);
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'draw_card': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.drawCard(currentPlayer.id);
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'pass_after_draw': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.passAfterDraw(currentPlayer.id);
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'call_last': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.callLast(currentPlayer.id);
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'catch_last': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.catchForgotLast(currentPlayer.id, msg.targetId);
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const text = String(msg.text || '').trim().slice(0, 200);
+          if (!text) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          currentRoom.chat.push({
+            sender: currentPlayer.name,
+            color: CARTAS_COLORS[(idx >= 0 ? idx : 0) % CARTAS_COLORS.length],
+            text
+          });
+          if (currentRoom.chat.length > 50) currentRoom.chat.shift();
+          broadcastCartasRoom(currentRoom);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          if (!room.game) {
+            room.players = room.players.filter((p) => p.id !== leaving.id);
+          } else {
+            leaving.isBot = true;
+            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            const gp = room.game.players.find((p) => p.id === leaving.id);
+            if (gp) { gp.isBot = true; gp.name = leaving.name; }
+          }
+          const nextHuman = room.players.find((p) => !p.isBot);
+          if (!nextHuman) {
+            if (room.botTimer) clearTimeout(room.botTimer);
+            cartasRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+            broadcastCartasRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default:
+          break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Última Carta.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastCartasRoom(currentRoom);
+    }
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of cartasRooms.entries()) {
+    const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
+    if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {
+      if (room.botTimer) clearTimeout(room.botTimer);
+      cartasRooms.delete(code);
+    }
+  }
+}, 15 * 60 * 1000);
+
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 server.listen(PORT, HOST, () => {
-  console.log(`DigiGames (Catán + Scrabble) escuchando en http://localhost:${PORT}`);
+  console.log(`DigiGames (Islas + Letras + Última Carta) escuchando en http://localhost:${PORT}`);
 });

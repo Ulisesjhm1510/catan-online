@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071321">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Última Carta — DigiGames</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/cartas.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="uc-lobby">
+    <div class="uc-card" id="entry-panel">
+      <a href="/" class="back-hub-pill">← DigiGames</a>
+      <div class="uc-brand-row">
+        <div class="uc-logo-fan" aria-hidden="true">
+          <span class="mini-c c-red">7</span>
+          <span class="mini-c c-yellow">+2</span>
+          <span class="mini-c c-blue">⇄</span>
+        </div>
+        <div>
+          <h1 class="uc-title">Última Carta</h1>
+          <p class="uc-sub">2 a 6 jugadores · Rápido, colores y acción</p>
+        </div>
+      </div>
+
+      <label class="uc-field">
+        <span>Tu nombre</span>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Mateo" autocomplete="off">
+      </label>
+
+      <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala</button>
+      <div class="uc-divider"><span>o únete con un código</span></div>
+      <div class="uc-join-row">
+        <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Código de sala">
+        <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+      </div>
+      <p id="lobby-error" class="uc-error hidden" role="alert"></p>
+    </div>
+
+    <div class="uc-card hidden" id="waiting-panel">
+      <div class="uc-room-head">
+        <div>
+          <span class="uc-kicker">Sala de Última Carta</span>
+          <h2 class="uc-code" id="lobby-code">----</h2>
+        </div>
+        <div class="uc-head-actions">
+          <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+          <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm">Salir</button>
+        </div>
+      </div>
+      <h3 class="uc-sec-title">Jugadores (<span id="seat-count">0</span>/6) · Mín. 2</h3>
+      <ul id="lobby-players" class="uc-seat-list"></ul>
+      <div id="host-controls" class="uc-host-actions hidden">
+        <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+        <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>Iniciar Partida</button>
+      </div>
+      <p id="guest-wait-msg" class="uc-wait hidden">Esperando a que el anfitrión inicie...</p>
+      <div class="uc-lobby-chat">
+        <ul id="lobby-chat-list" class="uc-chat-list"></ul>
+        <form id="lobby-chat-form" class="uc-chat-form">
+          <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game hidden">
+    <header class="uc-topbar">
+      <div class="uc-top-left">
+        <span class="uc-top-brand">Última Carta</span>
+        <span class="uc-pill" id="hud-code">----</span>
+        <span class="uc-pill uc-turn-pill" id="hud-turn">Turno</span>
+        <span class="uc-pill" id="hud-dir" title="Sentido de juego">↻</span>
+      </div>
+      <div class="uc-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <!-- Opponents Row -->
+    <section id="opponents-row" class="uc-opponents" aria-label="Rivales"></section>
+
+    <!-- Center Felt Table -->
+    <main class="uc-table">
+      <div class="uc-table-felt">
+        <button id="btn-draw-pile" type="button" class="uc-pile-btn" title="Robar una carta">
+          <div class="play-card card-back">
+            <span class="card-oval"><strong>UC</strong></span>
+          </div>
+          <span class="pile-count" id="hud-deck">0</span>
+        </button>
+
+        <div class="uc-discard-wrap">
+          <div id="discard-card-slot"></div>
+          <div id="active-color-pill" class="uc-color-pill">Rojo</div>
+        </div>
+      </div>
+
+      <p id="phase-msg" class="uc-phase-msg"></p>
+    </main>
+
+    <!-- Bottom Hand & Controls -->
+    <footer class="uc-dock">
+      <div class="uc-hand-controls">
+        <button id="btn-call-last" type="button" class="btn btn-last">¡ÚLTIMA!</button>
+        <button id="btn-draw-btn" type="button" class="btn btn-secondary btn-sm">Robar carta</button>
+        <button id="btn-pass-btn" type="button" class="btn btn-ghost btn-sm hidden">Pasar</button>
+      </div>
+      <div id="player-hand" class="uc-hand" aria-label="Tus cartas"></div>
+    </footer>
+  </div>
+
+  <!-- Slide-over Chat & Log Drawer -->
+  <div id="drawer-backdrop" class="uc-backdrop hidden"></div>
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Jugadas</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn-x">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list uc-drawer-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list uc-drawer-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Wild Color Picker Dialog -->
+  <dialog id="color-dialog" closedby="any" aria-labelledby="color-title">
+    <div class="dlg-head">
+      <h2 id="color-title">Elige el nuevo color</h2>
+      <button type="button" class="btn-x" data-close="color-dialog">✕</button>
+    </div>
+    <div class="uc-color-grid">
+      <button type="button" class="uc-color-choice pick-red" data-color="red">Rojo</button>
+      <button type="button" class="uc-color-choice pick-blue" data-color="blue">Azul</button>
+      <button type="button" class="uc-color-choice pick-green" data-color="green">Verde</button>
+      <button type="button" class="uc-color-choice pick-yellow" data-color="yellow">Amarillo</button>
+    </div>
+  </dialog>
+
+  <!-- Victory Dialog -->
+  <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-title">
+    <div class="dlg-head">
+      <h2 id="victory-title">¡Fin de la partida!</h2>
+      <button type="button" class="btn-x" data-close="victory-dialog">✕</button>
+    </div>
+    <p id="victory-winner" class="dlg-winner"></p>
+    <div id="victory-list" class="uc-seat-list"></div>
+    <div class="dlg-foot">
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir</button>
+      <button id="btn-restart" type="button" class="btn btn-primary hidden">Revancha rápida</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="uc-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/cartas.js"></script>
+</body>
+</html>

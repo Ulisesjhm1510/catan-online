@@ -166,9 +166,10 @@
   $('btn-shuffle').addEventListener('click', () => {
     const me = state.game && state.game.players.find((p) => p.id === state.youId);
     if (!me || !me.rack) return;
-    for (let i = me.rack.length - 1; i > 0; i--) {
+    getOrderedRack(me);
+    for (let i = rackOrder.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [me.rack[i], me.rack[j]] = [me.rack[j], me.rack[i]];
+      [rackOrder[i], rackOrder[j]] = [rackOrder[j], rackOrder[i]];
     }
     renderRack(me);
   });
@@ -433,22 +434,108 @@
     }
   }
 
+  let rackOrder = []; // Persists custom tile order across WebSocket state updates
+
+  function getOrderedRack(me) {
+    if (!me || !me.rack) return [];
+    const byId = new Map(me.rack.map((t) => [t.id, t]));
+    rackOrder = rackOrder.filter((id) => byId.has(id));
+    for (const t of me.rack) {
+      if (!rackOrder.includes(t.id)) rackOrder.push(t.id);
+    }
+    return rackOrder.map((id) => byId.get(id));
+  }
+
   function renderRack(me) {
     const rackEl = $('player-rack');
     rackEl.innerHTML = '';
-    if (!me || !me.rack) return;
+    const ordered = getOrderedRack(me);
+    if (ordered.length === 0) return;
+
     const usedIds = new Set(draftPlacements.map((d) => d.tileId));
-    for (const t of me.rack) {
+    for (const t of ordered) {
       const btn = document.createElement('button');
       btn.type = 'button';
       const isUsed = usedIds.has(t.id);
+      btn.dataset.tileId = t.id;
       btn.className = `scr-rack-tile ${selectedTileId === t.id ? 'selected' : ''} ${isUsed ? 'placed' : ''}`;
       btn.disabled = isUsed;
       btn.innerHTML = `${t.blank ? '★' : t.letter}<span class="pt">${t.points}</span>`;
-      btn.addEventListener('click', () => {
-        selectedTileId = selectedTileId === t.id ? null : t.id;
-        renderRack(me);
+
+      let startX = 0;
+      let startY = 0;
+      let dragging = false;
+      let activePointerId = null;
+
+      btn.addEventListener('pointerdown', (e) => {
+        if (isUsed || e.button > 0) return;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragging = false;
+        try { btn.setPointerCapture(e.pointerId); } catch (_err) { /* ignore */ }
       });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!dragging && Math.hypot(dx, dy) > 7) {
+          dragging = true;
+          btn.classList.add('is-dragging');
+        }
+        if (!dragging) return;
+        btn.style.transform = `translate(${dx}px, ${dy - 6}px) scale(1.06)`;
+        // Highlight closest tile slot
+        const tiles = [...rackEl.querySelectorAll('.scr-rack-tile')];
+        for (const other of tiles) other.classList.remove('is-drop-target');
+        const target = tiles.find((other) => {
+          if (other === btn) return false;
+          const r = other.getBoundingClientRect();
+          return e.clientX >= r.left - 4 && e.clientX <= r.right + 4;
+        });
+        if (target) target.classList.add('is-drop-target');
+      });
+
+      const finishPointer = (e, cancelled = false) => {
+        if (activePointerId !== e.pointerId) return;
+        activePointerId = null;
+        try { btn.releasePointerCapture(e.pointerId); } catch (_err) { /* ignore */ }
+        btn.classList.remove('is-dragging');
+        btn.style.transform = '';
+
+        const tiles = [...rackEl.querySelectorAll('.scr-rack-tile')];
+        tiles.forEach((other) => other.classList.remove('is-drop-target'));
+
+        if (dragging && !cancelled) {
+          dragging = false;
+          // Find insertion index based on horizontal drop coordinate
+          let targetIdx = rackOrder.length - 1;
+          for (let i = 0; i < tiles.length; i++) {
+            const rect = tiles[i].getBoundingClientRect();
+            if (e.clientX < rect.left + rect.width / 2) {
+              targetIdx = i;
+              break;
+            }
+          }
+          const fromIdx = rackOrder.indexOf(t.id);
+          if (fromIdx !== -1 && fromIdx !== targetIdx) {
+            rackOrder.splice(fromIdx, 1);
+            rackOrder.splice(targetIdx, 0, t.id);
+            renderRack(me);
+            return;
+          }
+          return;
+        }
+
+        if (!cancelled) {
+          selectedTileId = selectedTileId === t.id ? null : t.id;
+          renderRack(me);
+        }
+      };
+
+      btn.addEventListener('pointerup', (e) => finishPointer(e, false));
+      btn.addEventListener('pointercancel', (e) => finishPointer(e, true));
       rackEl.appendChild(btn);
     }
   }

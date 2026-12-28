@@ -1,6 +1,6 @@
 'use strict';
 
-// Official 15x15 Scrabble Board Bonus Layout
+// Official 15x15 Letras Cruzadas Board Bonus Layout
 // TW = Triple Word, DW = Double Word, TL = Triple Letter, DL = Double Letter
 const BOARD_SIZE = 15;
 
@@ -36,7 +36,7 @@ function buildBonusGrid() {
 
 const BONUS_GRID = buildBonusGrid();
 
-// Official Spanish Scrabble Distribution (100 tiles)
+// Official Spanish Letras Cruzadas Distribution (100 tiles)
 const SPANISH_TILES = [
   { letter: 'A', count: 12, points: 1 },
   { letter: 'E', count: 12, points: 1 },
@@ -160,7 +160,7 @@ class ScrabbleGame {
       };
     });
 
-    this.addLog(`🔤 ¡Comienza Scrabble! ${this.currentPlayer.name} abre la partida en la estrella central (★).`, 'turn');
+    this.addLog(`🔤 ¡Comienza Letras Cruzadas! ${this.currentPlayer.name} abre la partida en la estrella central (★).`, 'turn');
   }
 
   get currentPlayer() {

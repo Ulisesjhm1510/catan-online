@@ -4,7 +4,7 @@
  * Authoritative Catan 3-4 Player Rules Engine
  * Supports:
  *  - Classic Catan (19 hexes, 10 VP default)
- *  - Seafarers Expansion (Archipelago of islands + sea hexes, Ships, Gold Rivers, Pirate, Island Discovery +1 VP, 12 VP default)
+ *  - Alta Mar Expansion (Archipelago of islands + sea hexes, Ships, Gold Rivers, Pirate, Island Discovery +1 VP, 12 VP default)
  *  - Customizable match settings (victoryPoints, friendlyRobber, timers, botSpeed)
  */
 
@@ -52,12 +52,12 @@ const CLASSIC_HEX_COORDS = [
   { q: -2, r: 2 }, { q: -1, r: 2 }, { q: 0, r: 2 }
 ];
 
-// Helper to convert offset (odd-r) column/row into axial (q, r) for a faithful rectangular Seafarers board
+// Helper to convert offset (odd-r) column/row into axial (q, r) for a faithful rectangular Alta Mar board
 function oddR(col, r, kind, group = null) {
   return { q: col - Math.floor(r / 2), r, kind, group };
 }
 
-// Authentic Catan: Seafarers ("Heading for New Shores") wide 37-hex rectangular board (7-8-7-8-7):
+// Authentic Catan: Alta Mar ("Heading for New Shores") wide 37-hex rectangular board (7-8-7-8-7):
 // West: 14-hex Main Island | Center: Wide Sea Channel | East: 4 distinct Outer Islands with 3 Gold Rivers
 const SEAFARERS_LAYOUT = [
   // Row -2 (7 hexes: col -3..3)
@@ -294,7 +294,7 @@ function generateSeafarersLayout(seafarersMap = 'random', goldCount = 3) {
     return { coords, terrains, islandGroups };
   }
 
-  // 'random' (Default): Procedurally generated 37-hex Seafarers archipelago every match!
+  // 'random' (Default): Procedurally generated 37-hex Alta Mar archipelago every match!
   for (let attempt = 0; attempt < 30; attempt++) {
     // Pick a random edge seed for the 14-hex Main Island (west or east side randomly!)
     const flipEast = Math.random() < 0.5;
@@ -562,7 +562,7 @@ function generateBoard(mode = 'classic', options = {}) {
       v2: b,
       hexes: [],
       road: null, // playerId
-      ship: null  // playerId (Seafarers)
+      ship: null  // playerId (Alta Mar)
     };
     edges.push(e);
     edgeMap.set(key, id);
@@ -617,7 +617,7 @@ function generateBoard(mode = 'classic', options = {}) {
     desertHexId = hexes.findIndex((h) => h.terrain !== 'sea');
   }
 
-  // Classify edges for Seafarers (land vs sea/coastal)
+  // Classify edges for Alta Mar (land vs sea/coastal)
   for (const e of edges) {
     const terrainsOnEdge = e.hexes.map((hid) => hexes[hid].terrain);
     const hasLand = terrainsOnEdge.some((t) => t !== 'sea');
@@ -730,7 +730,7 @@ class CatanGame {
     this.barbarianPos = 0; // 0..7 (attack at 7)
     this.metropolisOwners = { paper: null, cloth: null, coin: null };
 
-    // Traders & Barbarians state
+    // Mercaderes y Pesca state
     this.harbormasterOwner = null;
     this.harbormasterPoints = 0;
 
@@ -745,7 +745,7 @@ class CatanGame {
     this.robberHex = board.robberHex;
     this.pirateHex = board.pirateHex;
 
-    // Explorers & Pirates / Mega: outer seas & islands start under exploration fog + Pirate Lairs
+    // Corsarios y Rutas / Mega: outer seas & islands start under exploration fog + Pirate Lairs
     if (this.isExplorers) {
       const mainHexes = this.hexes.filter((h) => h.islandGroup === 0);
       const nearMainSet = new Set(mainHexes.map((h) => h.id));
@@ -851,8 +851,8 @@ class CatanGame {
     }
 
     const modeLabel = this.isSeafarers
-      ? 'Catán: Navegantes (Seafarers)'
-      : (this.isKnights ? 'Catán: Ciudades y Caballeros' : (this.isBlind ? 'Catán Blind (Mapa Oculto)' : 'Catán Clásico'));
+      ? 'Islas de Comercio: Alta Mar'
+      : (this.isKnights ? 'Islas de Comercio: Ciudades y Guardias' : (this.isBlind ? 'Islas Ocultas (Mapa Oculto)' : 'Islas Clásico'));
     this.addLog(
       this.isBlind
         ? `🎭 ¡Comienza ${modeLabel}! Meta: ${this.victoryTarget} PV. Coloquen sus poblados a ciegas antes de revelar el mapa.`
@@ -891,7 +891,7 @@ class CatanGame {
 
   chaseRobberWithKnight(playerId, vertexId) {
     this.assertTurn(playerId);
-    if (!this.isKnights) throw new Error('Solo disponible en Ciudades y Caballeros / Mega Catán.');
+    if (!this.isKnights) throw new Error('Solo disponible en Ciudades y Guardias / Gran Archipiélago.');
     if (this.phase !== 'main') throw new Error('Solo puedes expulsar al Ladrón en tu fase principal.');
     const v = this.vertices[vertexId];
     if (!v || !v.knight || v.knight.playerId !== playerId || !v.knight.active) {
@@ -1032,7 +1032,7 @@ class CatanGame {
 
   buyWithGold(playerId, resource) {
     this.assertTurn(playerId);
-    if (!this.isExplorers || this.phase !== 'main') throw new Error('Solo disponible en Exploradores o Mega Catán.');
+    if (!this.isExplorers || this.phase !== 'main') throw new Error('Solo disponible en Exploradores o Gran Archipiélago.');
     if (!RESOURCES.includes(resource)) throw new Error('Recurso inválido.');
     const p = this.currentPlayer;
     if (p.goldCoins < 2) throw new Error('Necesitas 2 Monedas de Oro para comprar 1 recurso.');
@@ -1043,7 +1043,7 @@ class CatanGame {
 
   raidPirateLair(playerId, hexId) {
     this.assertTurn(playerId);
-    if (!this.isExplorers || this.phase !== 'main') throw new Error('Solo disponible en Exploradores o Mega Catán.');
+    if (!this.isExplorers || this.phase !== 'main') throw new Error('Solo disponible en Exploradores o Gran Archipiélago.');
     const h = this.hexes[hexId];
     if (!h || !h.pirateLair || !h.discovered) throw new Error('No hay una Guarida Pirata activa en esa casilla.');
     if (!this.getValidPirateLairs(playerId).includes(hexId)) {
@@ -1062,7 +1062,7 @@ class CatanGame {
 
   spendFish(playerId, cost, payload = {}) {
     this.assertTurn(playerId);
-    if (!this.isTraders || this.phase !== 'main') throw new Error('El Mercado de Peces solo está en Mercaderes o Mega Catán.');
+    if (!this.isTraders || this.phase !== 'main') throw new Error('El Mercado de Peces solo está en Mercaderes o Gran Archipiélago.');
     const p = this.currentPlayer;
     const c = Number(cost);
     if (![2, 3, 4, 5].includes(c)) throw new Error('Acción de peces inválida.');
@@ -1101,7 +1101,7 @@ class CatanGame {
 
   completeDelivery(playerId) {
     this.assertTurn(playerId);
-    if (!this.isTraders || this.phase !== 'main') throw new Error('Las entregas de caravana solo están en Mercaderes o Mega Catán.');
+    if (!this.isTraders || this.phase !== 'main') throw new Error('Las entregas de caravana solo están en Mercaderes o Gran Archipiélago.');
     const p = this.currentPlayer;
     if (p.deliveries >= 3) throw new Error('Ya completaste las 3 entregas de caravana máximas (+3 PV).');
     if (!hasResources(p.resources, p.deliveryContract)) {
@@ -1156,7 +1156,7 @@ class CatanGame {
     const v = this.vertices[vertexId];
     if (!v || v.building) return false;
     if (!this.vertexHasLand(vertexId)) return false;
-    // In Seafarers (except Four Islands), starting settlements go on the main island
+    // In Alta Mar (except Four Islands), starting settlements go on the main island
     if (this.isSeafarers && this.seafarersMap !== 'four_islands' && !this.vertexIsMainIsland(vertexId)) return false;
     return v.neighbors.every((nid) => !this.vertices[nid].building);
   }
@@ -1165,7 +1165,7 @@ class CatanGame {
     const e = this.edges[edgeId];
     if (!e || e.road !== null || e.ship !== null) return false;
     if (!e.isLandEdge && !e.isSeaEdge) return false;
-    // In setup, allow a land road (or coastal ship in Seafarers if touching sea)
+    // In setup, allow a land road (or coastal ship in Alta Mar if touching sea)
     if (!this.isSeafarers && !e.isLandEdge) return false;
     return e.v1 === this.lastSetupSettlementVertex || e.v2 === this.lastSetupSettlementVertex;
   }
@@ -1419,7 +1419,7 @@ class CatanGame {
             }
           }
         }
-        this.addLog('🎭 ¡La niebla se disipa! ¡El mapa y los números de Catán Blind han sido revelados!', 'bonus');
+        this.addLog('🎭 ¡La niebla se disipa! ¡El mapa y los números de Islas Ocultas han sido revelados!', 'bonus');
       }
       this.currentPlayerIndex = 0;
       this.phase = 'roll';
@@ -1449,7 +1449,7 @@ class CatanGame {
       if (maxStr > 0) {
         const defenders = this.players.filter((p) => strengthByPlayer[p.id] === maxStr);
         for (const d of defenders) d.defenderVP++;
-        this.addLog(`🛡️ ¡Catán resistió a los Bárbaros (${totalStrength} vs ${totalCities})! Defensor: ${defenders.map((d) => d.name).join(', ')} (+1 PV).`, 'bonus');
+        this.addLog(`🛡️ ¡Las Islas resistieron a los Bárbaros (${totalStrength} vs ${totalCities})! Defensor: ${defenders.map((d) => d.name).join(', ')} (+1 PV).`, 'bonus');
       } else {
         this.addLog(`🛡️ ¡Los Bárbaros no encontraron ciudades sin defensa!`, 'bonus');
       }
@@ -1469,7 +1469,7 @@ class CatanGame {
             vic.settlementsLeft = Math.max(0, vic.settlementsLeft - 1);
           }
         }
-        this.addLog(`🔥 ¡Los Bárbaros saquearon Catán (${totalStrength} vs ${totalCities})! ${victims.map((v) => v.name).join(', ')} perdió 1 Ciudad.`, 'robber');
+        this.addLog(`🔥 ¡Los Bárbaros saquearon Islas de Comercio (${totalStrength} vs ${totalCities})! ${victims.map((v) => v.name).join(', ')} perdió 1 Ciudad.`, 'robber');
       }
     }
 
@@ -1501,7 +1501,7 @@ class CatanGame {
 
   recruitKnight(playerId, vertexId) {
     this.assertTurn(playerId);
-    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo puedes reclutar caballeros en Ciudades y Caballeros.');
+    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo puedes reclutar caballeros en Ciudades y Guardias.');
     const p = this.currentPlayer;
     if (!hasResources(p.resources, BUILD_COSTS.knight)) throw new Error('Necesitas 1 Oveja y 1 Piedra para reclutar un Caballero.');
     if (!this.canPlaceKnight(playerId, vertexId)) throw new Error('Coloca el caballero en una intersección conectada a tu camino.');
@@ -1555,7 +1555,7 @@ class CatanGame {
       .filter((e) => {
         if (e.ship !== playerId) return false;
         if (this.pirateHex !== null && e.hexes.includes(this.pirateHex)) return false;
-        // Official Seafarers rule: at least one endpoint must be an open end (no building and no other own ship)
+        // Official Alta Mar rule: at least one endpoint must be an open end (no building and no other own ship)
         return [e.v1, e.v2].some((vid) => {
           const v = this.vertices[vid];
           if (v.building) return false;
@@ -1595,7 +1595,7 @@ class CatanGame {
 
   upgradeCityTrack(playerId, commodity) {
     this.assertTurn(playerId);
-    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo disponible en Ciudades y Caballeros.');
+    if (!this.isKnights || this.phase !== 'main') throw new Error('Solo disponible en Ciudades y Guardias.');
     if (!['paper', 'cloth', 'coin'].includes(commodity)) throw new Error('Mejora inválida.');
     const p = this.currentPlayer;
     const hasCity = this.vertices.some((v) => v.building && v.building.playerId === playerId && v.building.type === 'city');
@@ -1740,7 +1740,7 @@ class CatanGame {
           });
         }
 
-        // Traders & Barbarians / Mega: coastal buildings also catch 1 Fish token on production
+        // Mercaderes y Pesca / Mega: coastal buildings also catch 1 Fish token on production
         if (this.isTraders) {
           const v = this.vertices[vid];
           const isCoastal = Boolean(v.port) || v.hexes.length < 3 || v.hexes.some((hid) => this.hexes[hid].terrain === 'sea');
@@ -2003,7 +2003,7 @@ class CatanGame {
     this.recordBuildHighlight('settlement', vertexId, playerId);
     this.addLog(`🏠 ${p.name} construyó un poblado.`, 'build');
 
-    // Seafarers: +2 VP Island Discovery bonus when colonizing a new outer island
+    // Alta Mar: +2 VP Island Discovery bonus when colonizing a new outer island
     if (this.isSeafarers) {
       for (const hid of this.vertices[vertexId].hexes) {
         const grp = this.hexes[hid].islandGroup;

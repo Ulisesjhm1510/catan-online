@@ -381,3 +381,62 @@ html, body {
     gap: 4px;
   }
 }
+
+/* Balanced 3-Column Grid for Islas, Letras & Última Carta */
+.hub-shell {
+  width: min(1140px, 100%);
+}
+.hub-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.card-cartas {
+  border-color: rgba(251, 113, 133, 0.45);
+}
+.card-cartas:hover {
+  transform: translateY(-4px);
+  border-color: #fda4af;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.54), 0 0 32px rgba(244, 63, 94, 0.25);
+}
+.card-cartas .game-body h2 {
+  color: #ffe4e6;
+}
+.art-cartas {
+  background: linear-gradient(145deg, #4c0519 0%, #1e1b4b 60%, #0f172a 100%);
+}
+.cartas-fan {
+  position: relative;
+  width: 170px;
+  height: 92px;
+}
+.uc-demo {
+  position: absolute;
+  width: 52px;
+  height: 76px;
+  border-radius: 10px;
+  border: 2.5px solid #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: #fff;
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+}
+.uc-demo.c-red { background: #dc2626; left: 4px; top: 10px; transform: rotate(-16deg); }
+.uc-demo.c-yellow { background: #facc15; color: #451a03; left: 38px; top: 2px; transform: rotate(-6deg); z-index: 2; }
+.uc-demo.c-blue { background: #2563eb; left: 74px; top: 2px; transform: rotate(6deg); z-index: 3; }
+.uc-demo.c-green { background: #16a34a; left: 108px; top: 10px; transform: rotate(16deg); z-index: 4; }
+.cta-rose {
+  background: linear-gradient(135deg, #fb7185, #e11d48);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.32);
+}
+@media (max-width: 920px) {
+  .hub-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 660px) {
+  .hub-grid {
+    grid-template-columns: 1fr;
+  }
+}

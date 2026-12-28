@@ -1,7 +1,7 @@
 {
   "name": "DigiGames — Tu Portal de Juegos Online",
   "short_name": "DigiGames",
-  "description": "Portal multijugador online con Catán Edición Deluxe y más juegos próximamente.",
+  "description": "Portal multijugador online con Islas de Comercio Edición Deluxe y más juegos próximamente.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

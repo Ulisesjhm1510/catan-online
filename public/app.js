@@ -254,7 +254,7 @@
     knights: [
       {
         title: '1. Tu Ciudad Inicial y Mercancías 🏰',
-        body: 'En Ciudades y Caballeros, tu 2.ª casa inicial ya nace como Ciudad (2 PV). Tus Ciudades producen 1 Recurso + 1 Mercancía especial: Bosque → Papel (📜 Ciencia), Pasto → Tela (🧶 Comercio) y Montaña → Moneda (🪙 Política).'
+        body: 'En Ciudades y Guardias, tu 2.ª casa inicial ya nace como Ciudad (2 PV). Tus Ciudades producen 1 Recurso + 1 Mercancía especial: Bosque → Papel (📜 Ciencia), Pasto → Tela (🧶 Comercio) y Montaña → Moneda (🪙 Política).'
       },
       {
         title: '2. Mejoras de Ciudad y Metrópolis 👑',
@@ -262,21 +262,21 @@
       },
       {
         title: '3. Recluta y Activa Caballeros 🛡️',
-        body: 'Recluta un Caballero (1 Oveja + 1 Piedra) en cualquier vértice conectado a tu camino, y actívalo con 1 Trigo (⚡) para que defienda Catán.'
+        body: 'Recluta un Caballero (1 Oveja + 1 Piedra) en cualquier vértice conectado a tu camino, y actívalo con 1 Trigo (⚡) para que defienda Islas de Comercio.'
       },
       {
         title: '4. ¡Invasión de los Bárbaros! 🏴‍☠️',
-        body: 'Con cada tirada de dados, el Barco Bárbaro avanza hacia Catán (barra 0→7). Al llegar a 7: si los Caballeros activos ≥ Ciudades totales, ¡gana +1 PV el mayor Defensor! Si no, quien menos defendió pierde 1 Ciudad.'
+        body: 'Con cada tirada de dados, el Barco Bárbaro avanza hacia Islas de Comercio (barra 0→7). Al llegar a 7: si los Caballeros activos ≥ Ciudades totales, ¡gana +1 PV el mayor Defensor! Si no, quien menos defendió pierde 1 Ciudad.'
       },
       {
         title: '5. Conquista los 13 PV 🏆',
-        body: 'Combina Ciudades, Metrópolis (+2 PV), Defensor de Catán (+1 PV) y Camino Más Largo (+2 PV) para alcanzar la meta oficial de 13 PV.'
+        body: 'Combina Ciudades, Metrópolis (+2 PV), Defensor de las Islas (+1 PV) y Camino Más Largo (+2 PV) para alcanzar la meta oficial de 13 PV.'
       }
     ],
     blind: [
       {
         title: '1. Niebla Total al Inicio 🎭',
-        body: 'En Catán Blind, todos los terrenos y números permanecen completamente ocultos bajo la niebla durante la fase de colocación inicial. ¡Ni siquiera los bots pueden ver qué hay debajo!'
+        body: 'En Islas Ocultas, todos los terrenos y números permanecen completamente ocultos bajo la niebla durante la fase de colocación inicial. ¡Ni siquiera los bots pueden ver qué hay debajo!'
       },
       {
         title: '2. Coloca tus Casas a Ciegas 🏠',
@@ -288,7 +288,7 @@
       },
       {
         title: '4. Adapta tu Estrategia',
-        body: 'A partir del revelado se juega con las reglas clásicas de Catán: usa el comercio con la mesa, los puertos y las cartas de desarrollo para remontar si la suerte te jugó una mala pasada. ¡Meta: 10 PV!'
+        body: 'A partir del revelado se juega con las reglas clásicas de Islas de Comercio: usa el comercio con la mesa, los puertos y las cartas de desarrollo para remontar si la suerte te jugó una mala pasada. ¡Meta: 10 PV!'
       }
     ],
     explorers: [
@@ -330,7 +330,7 @@
     mega: [
       {
         title: '1. ¡La Gran Campaña Todo en Uno!',
-        body: 'Mega Catán fusiona Navegantes + Ciudades y Caballeros + Exploradores y Piratas + Mercaderes y Bárbaros en un solo tablero oceánico épico.'
+        body: 'Gran Archipiélago fusiona Navegantes + Ciudades y Guardias + Exploradores y Piratas + Mercaderes y Bárbaros en un solo tablero oceánico épico.'
       },
       {
         title: '2. Ciudad Inicial, Metrópolis y Bárbaros',
@@ -449,7 +449,7 @@
 
   const TUTORIAL_META = {
     classic: {
-      title: 'Tutorial · Catán Clásico',
+      title: 'Tutorial · Islas Clásico',
       badge: '19 hexágonos · Meta 10 PV',
       icon: UI_ICONS.island,
       costs: [
@@ -460,7 +460,7 @@
       ]
     },
     seafarers: {
-      title: 'Tutorial · Navegantes (Seafarers)',
+      title: 'Tutorial · Alta Mar',
       badge: 'Archipiélago 37 hex · Meta 12 PV',
       icon: UI_ICONS.ship,
       costs: [
@@ -471,7 +471,7 @@
       ]
     },
     knights: {
-      title: 'Tutorial · Ciudades y Caballeros',
+      title: 'Tutorial · Ciudades y Guardias',
       badge: 'Mercancías y Bárbaros · Meta 13 PV',
       icon: UI_ICONS.knight,
       costs: [
@@ -482,7 +482,7 @@
       ]
     },
     blind: {
-      title: 'Tutorial · Catán Blind',
+      title: 'Tutorial · Islas Ocultas',
       badge: 'Mapa Oculto bajo Niebla · Meta 10 PV',
       icon: UI_ICONS.blind,
       costs: [
@@ -493,7 +493,7 @@
       ]
     },
     explorers: {
-      title: 'Tutorial · Explorers & Pirates',
+      title: 'Tutorial · Corsarios y Rutas',
       badge: 'Niebla, Oro y Guaridas · Meta 14 PV',
       icon: UI_ICONS.compass,
       costs: [
@@ -504,7 +504,7 @@
       ]
     },
     traders: {
-      title: 'Tutorial · Traders & Barbarians',
+      title: 'Tutorial · Mercaderes y Pesca',
       badge: 'Peces, Caravanas y Puertos · Meta 12 PV',
       icon: UI_ICONS.wagon,
       costs: [
@@ -839,9 +839,9 @@
     classic: 'Crear Partida · Clásico',
     seafarers: 'Crear Partida · Navegantes',
     knights: 'Crear Partida · Caballeros',
-    blind: 'Crear Partida · Catán Blind',
-    explorers: 'Crear Partida · Explorers & Pirates',
-    traders: 'Crear Partida · Traders & Barbarians',
+    blind: 'Crear Partida · Islas Ocultas',
+    explorers: 'Crear Partida · Corsarios y Rutas',
+    traders: 'Crear Partida · Mercaderes y Pesca',
     mega: 'Crear Partida · MEGA CATÁN'
   };
 
@@ -2040,7 +2040,7 @@
       renderStylePicker($('game-style-picker'), me.style || 'classic', me.color.hex);
     }
 
-    // Detect Catán Blind grand reveal transition (unrevealed -> revealed)
+    // Detect Islas Ocultas grand reveal transition (unrevealed -> revealed)
     if (g.isBlind && !g.boardRevealed) {
       wasBlindUnrevealed = true;
     } else if (g.isBlind && g.boardRevealed && wasBlindUnrevealed) {
@@ -2064,13 +2064,13 @@
     }
 
     const brandByMode = {
-      mega: `${UI_ICONS.mega} Mega Catán`,
+      mega: `${UI_ICONS.mega} Gran Archipiélago`,
       explorers: `${UI_ICONS.compass} Explorers`,
       traders: `${UI_ICONS.wagon} Traders`,
       knights: `${UI_ICONS.knight} Caballeros`,
       seafarers: `${UI_ICONS.ship} Navegantes`,
-      blind: `${UI_ICONS.blind} Catán Blind`,
-      classic: `${UI_ICONS.island} Catán`
+      blind: `${UI_ICONS.blind} Islas Ocultas`,
+      classic: `${UI_ICONS.island} Islas de Comercio`
     };
     $('hud-brand').innerHTML = brandByMode[g.mode] || brandByMode.classic;
     $('hud-room-code').textContent = state.room.code;
@@ -2090,7 +2090,7 @@
     $('knights-hud-bar').classList.toggle('hidden', !g.isKnights);
     $('award-harbor').classList.toggle('hidden', !g.isTraders);
 
-    // Render Explorers & Pirates / Traders & Barbarians / Mega HUD Bar
+    // Render Corsarios y Rutas / Mercaderes y Pesca / Mega HUD Bar
     const expBar = $('expansion-hud-bar');
     if (g.isExplorers || g.isTraders) {
       expBar.classList.remove('hidden');
@@ -2185,7 +2185,7 @@
         strPill.className = `barb-strength-pill ${isSafe ? 'is-safe' : 'is-danger'}`;
         strPill.textContent = `⚔️ ${activeStrength} vs 🏰 ${totalCities}`;
         strPill.title = isSafe
-          ? `Catán resiste: ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`
+          ? `Islas de Comercio resiste: ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`
           : `¡Peligro! ${activeStrength} fuerza de caballeros activos vs ${totalCities} ciudades (bárbaros)`;
       }
 
@@ -2288,7 +2288,7 @@
           <span class="mini-fan-group ${isRoadLeader ? 'is-road-leader' : ''}" title="${g.isSeafarers ? 'Ruta continua (caminos + barcos)' : 'Caminos seguidos'}${isRoadLeader ? ' · ¡Líder (+2 PV)!' : ' (meta 5+)'}">${roadIco} <strong>${roadLen}</strong></span>
           <span class="mini-fan-group" title="Caballeros">${UI_ICONS.sword} <strong>${p.knightsPlayed}</strong></span>
           ${g.isSeafarers && p.discoveredIslands > 0 ? `<span class="mini-fan-group" title="Islas descubiertas">${UI_ICONS.island}<strong>+${p.discoveredIslands}</strong></span>` : ''}
-          ${g.isKnights && p.defenderVP > 0 ? `<span class="mini-fan-group" title="Defensor de Catán">${UI_ICONS.knight}<strong>+${p.defenderVP}</strong></span>` : ''}
+          ${g.isKnights && p.defenderVP > 0 ? `<span class="mini-fan-group" title="Defensor de las Islas">${UI_ICONS.knight}<strong>+${p.defenderVP}</strong></span>` : ''}
           ${g.isExplorers ? `<span class="mini-fan-group" title="Monedas de Oro">${UI_ICONS.coin}<strong>${p.goldCoins || 0}</strong></span>` : ''}
           ${g.isTraders ? `<span class="mini-fan-group" title="Peces">${UI_ICONS.fish}<strong>${p.fish || 0}</strong></span>` : ''}
         </div>
@@ -2792,7 +2792,7 @@
       discDlg.close();
     }
 
-    // 2. Gold River picker modal (Seafarers)
+    // 2. Gold River picker modal (Alta Mar)
     const goldDlg = $('gold-dialog');
     const needGold = g.phase === 'gold_pick' ? g.pendingGoldPicks[state.youId] : 0;
     if (needGold > 0) {
@@ -2890,7 +2890,7 @@
     }
   }
 
-  // --- Deluxe Illustrated SVG Board Renderer (Classic + Seafarers) ---
+  // --- Deluxe Illustrated SVG Board Renderer (Classic + Alta Mar) ---
 
   function svgEl(tag, attrs = {}) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -3063,7 +3063,7 @@
       playerStyleMap[p.id] = p.style || 'classic';
     }
 
-    // 1. Ocean Frame (Classic circular sea vs Seafarers / Mega wide nautical chart frame)
+    // 1. Ocean Frame (Classic circular sea vs Alta Mar / Mega wide nautical chart frame)
     const oceanLayer = svgEl('g');
     if (g.isSeafarers) {
       const fx = g.isMega ? -410 : -380;
@@ -3157,7 +3157,7 @@
         grp.appendChild(svgEl('circle', { cx: rx, cy: ry - 10, r: 6.5, fill: '#1e1b4b', stroke: '#f8fafc', 'stroke-width': 1.5 }));
       }
 
-      // Pirate Ship Pawn (Sea - Seafarers, crisp vector corsair galleon)
+      // Pirate Ship Pawn (Sea - Alta Mar, crisp vector corsair galleon)
       if (g.isSeafarers && hex.id === g.pirateHex) {
         const px = hex.x, py = hex.y;
         const pShip = svgEl('g', { transform: `translate(${px},${py})` });
@@ -3175,7 +3175,7 @@
         grp.appendChild(pShip);
       }
 
-      // Pirate Lair Fortress (Explorers & Pirates / Mega)
+      // Pirate Lair Fortress (Corsarios y Rutas / Mega)
       if (g.isExplorers && hex.pirateLair) {
         const mePlayer = g.players.find((p) => p.id === state.youId);
         const canRaidLair = isMyTurn && g.phase === 'main' &&
@@ -3375,7 +3375,7 @@
     }
     svg.appendChild(portsLayer);
 
-    // 4. Edges (Roads + Seafarers Ships + Clickable Slots)
+    // 4. Edges (Roads + Alta Mar Ships + Clickable Slots)
     const edgeLayer = svgEl('g');
     const validRoadSet = new Set();
     const validShipSet = new Set();
@@ -3668,24 +3668,24 @@
       const dlg = $('install-help-dialog');
       if (helpText && helpSteps && dlg) {
         if (isIOS) {
-          helpText.textContent = 'Para instalar Catán Online en tu iPhone o iPad:';
+          helpText.textContent = 'Para instalar Islas de Comercio en tu iPhone o iPad:';
           helpSteps.innerHTML = [
             'Abre esta página en <strong>Safari</strong>.',
             'Toca el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).',
             'Selecciona <strong>“Agregar a pantalla de inicio”</strong> y confirma.'
           ].map((s) => `<li>${s}</li>`).join('');
         } else if (isAndroid) {
-          helpText.textContent = 'Para instalar Catán Online en tu Android:';
+          helpText.textContent = 'Para instalar Islas de Comercio en tu Android:';
           helpSteps.innerHTML = [
             'Toca el menú del navegador (<strong>⋮</strong> arriba a la derecha).',
             'Elige <strong>“Instalar app”</strong> o <strong>“Agregar a pantalla principal”</strong>.',
             'Confirma para abrirla en pantalla completa como una app.'
           ].map((s) => `<li>${s}</li>`).join('');
         } else {
-          helpText.textContent = 'Para instalar Catán Online en tu computadora:';
+          helpText.textContent = 'Para instalar Islas de Comercio en tu computadora:';
           helpSteps.innerHTML = [
             'En Chrome o Edge, haz clic en el ícono de <strong>Instalar</strong> en la barra de direcciones.',
-            'También puedes abrir el menú (<strong>⋮</strong>) y elegir <strong>“Instalar Catán Online”</strong>.'
+            'También puedes abrir el menú (<strong>⋮</strong>) y elegir <strong>“Instalar Islas de Comercio”</strong>.'
           ].map((s) => `<li>${s}</li>`).join('');
         }
         if (!dlg.open) dlg.showModal();
@@ -3696,7 +3696,7 @@
   }
   window.addEventListener('appinstalled', () => {
     if (installBtn) installBtn.classList.add('hidden');
-    showToast('¡Catán Online instalada como App!');
+    showToast('¡Islas de Comercio instalada como App!');
   });
 
   // --- Web Audio Synthesizer (Zero External Files) & Soft Mobile Haptics ---
