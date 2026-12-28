@@ -146,14 +146,16 @@
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   }
 
+  let aimOrigin = null;
+
   canvas.addEventListener('pointerdown', (e) => {
     if (!state.game || state.game.phase !== 'playing' || ball.sunk || submittedThisHole) return;
     if (Math.hypot(ball.vx, ball.vy) > 0.15) return;
     const pt = canvasPt(e);
-    if (Math.hypot(pt.x - ball.x, pt.y - ball.y) > 95) return;
     aiming = true;
+    aimOrigin = pt;
     dragPt = pt;
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_e) {}
   });
 
   canvas.addEventListener('pointermove', (e) => {
@@ -162,11 +164,12 @@
   });
 
   canvas.addEventListener('pointerup', () => {
-    if (!aiming || !dragPt) return;
+    if (!aiming || !dragPt || !aimOrigin) return;
     aiming = false;
-    const dx = ball.x - dragPt.x;
-    const dy = ball.y - dragPt.y;
-    const dist = Math.min(140, Math.hypot(dx, dy));
+    const dx = aimOrigin.x - dragPt.x;
+    const dy = aimOrigin.y - dragPt.y;
+    const dist = Math.min(150, Math.hypot(dx, dy));
+    aimOrigin = null;
     dragPt = null;
     if (dist < 10) return;
     const power = dist * 0.115;
@@ -178,6 +181,12 @@
     strokes += 1;
     $('hud-strokes').textContent = `Golpes: ${strokes}`;
     if (window.DGSfx) window.DGSfx.play();
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    aiming = false;
+    aimOrigin = null;
+    dragPt = null;
   });
 
   // Physics + Render Loop
@@ -317,19 +326,21 @@
     ctx.fill();
 
     // Aim slingshot line
-    if (aiming && dragPt) {
-      const dx = ball.x - dragPt.x;
-      const dy = ball.y - dragPt.y;
-      const dist = Math.min(140, Math.hypot(dx, dy));
-      const ang = Math.atan2(dy, dx);
-      ctx.strokeStyle = dist > 95 ? '#f87171' : '#fde047';
-      ctx.lineWidth = 3;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(ball.x, ball.y);
-      ctx.lineTo(ball.x + Math.cos(ang) * dist * 1.1, ball.y + Math.sin(ang) * dist * 1.1);
-      ctx.stroke();
-      ctx.setLineDash([]);
+    if (aiming && dragPt && aimOrigin) {
+      const dx = aimOrigin.x - dragPt.x;
+      const dy = aimOrigin.y - dragPt.y;
+      const dist = Math.min(150, Math.hypot(dx, dy));
+      if (dist >= 10) {
+        const ang = Math.atan2(dy, dx);
+        ctx.strokeStyle = dist > 105 ? '#f87171' : '#fde047';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ball.x, ball.y);
+        ctx.lineTo(ball.x + Math.cos(ang) * dist * 1.1, ball.y + Math.sin(ang) * dist * 1.1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
     }
 
     // Ball

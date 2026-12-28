@@ -924,46 +924,17 @@ function executeBotStep(room, botId) {
 // --- WebSocket Connection Handling ---
 
 wss.on('connection', (ws, req) => {
-  if (req && req.url && req.url.startsWith('/ws-scrabble')) {
-    attachScrabbleSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-cartas')) {
-    attachCartasSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-filtro')) {
-    attachFiltroSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-brote')) {
-    attachBroteSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-flota')) {
-    attachFlotaSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-cuatro')) {
-    attachCuatroSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-ajedrez')) {
-    attachAjedrezSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-go')) {
-    attachGoSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-dibuja')) {
-    attachDibujaSocket(ws);
-    return;
-  }
-  if (req && req.url && req.url.startsWith('/ws-golf')) {
-    attachGolfSocket(ws);
-    return;
-  }
+  const wsPath = req && req.url ? req.url.split('?')[0].replace(/\/+$/, '') : '';
+  if (wsPath === '/ws-scrabble') { attachScrabbleSocket(ws); return; }
+  if (wsPath === '/ws-cartas') { attachCartasSocket(ws); return; }
+  if (wsPath === '/ws-filtro') { attachFiltroSocket(ws); return; }
+  if (wsPath === '/ws-brote') { attachBroteSocket(ws); return; }
+  if (wsPath === '/ws-flota') { attachFlotaSocket(ws); return; }
+  if (wsPath === '/ws-cuatro') { attachCuatroSocket(ws); return; }
+  if (wsPath === '/ws-ajedrez') { attachAjedrezSocket(ws); return; }
+  if (wsPath === '/ws-golf') { attachGolfSocket(ws); return; }
+  if (wsPath === '/ws-go') { attachGoSocket(ws); return; }
+  if (wsPath === '/ws-dibuja') { attachDibujaSocket(ws); return; }
   let currentRoom = null;
   let currentPlayer = null;
 
