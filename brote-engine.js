@@ -81,6 +81,7 @@ class BroteGame {
     });
 
     this.addLog(`🧬 ¡Comienza Brote Lab! Junta 4 órganos sanos de distinto tipo para ganar.`, 'turn');
+    this.addLog(`🎲 Orden aleatorio de turnos: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
   }
 
   get currentPlayer() {

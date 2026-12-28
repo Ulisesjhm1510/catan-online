@@ -137,6 +137,7 @@ class FiltroGame {
     });
 
     this.addLog(`🃏 ¡Comienza Cartas Sin Filtro! Meta: ${this.targetPoints} pts. Juez: ${this.currentCzar.name}.`, 'turn');
+    this.addLog(`🎲 Orden aleatorio de turnos: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
   }
 
   get currentCzar() {

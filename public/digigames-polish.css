@@ -39,7 +39,7 @@
 
 .dg-mute-btn {
   position: fixed;
-  bottom: 14px;
+  top: 62px;
   left: 14px;
   z-index: 850;
   width: 38px;
@@ -80,7 +80,7 @@
 
 .dg-zoom-bar {
   position: fixed;
-  bottom: 14px;
+  top: 62px;
   right: 14px;
   z-index: 850;
   display: inline-flex;
@@ -136,7 +136,8 @@
 
 @media (max-width: 720px) {
   .dg-mute-btn {
-    bottom: 10px;
+    top: 56px;
+    bottom: auto;
     left: 10px;
     width: 34px;
     height: 34px;
@@ -144,7 +145,8 @@
   }
 
   .dg-zoom-bar {
-    bottom: 10px;
+    top: 56px;
+    bottom: auto;
     right: 10px;
     padding: 3px 5px;
     gap: 2px;
@@ -165,5 +167,100 @@
     top: 58px;
     font-size: 0.82rem;
     padding: 8px 18px;
+  }
+}
+
+/* ===== Unified Premium Visual Polish ===== */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Thin sleek scrollbars */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.18); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+/* Lobby cards: glass depth + subtle top rim light */
+.scr-card, .uc-card, .fl-card, .br-card {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.58),
+    0 1px 0 rgba(255, 255, 255, 0.18) inset !important;
+}
+
+/* Inputs: crisp focus ring */
+input[type="text"], input[type="number"], select, textarea {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: rgba(251, 191, 36, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+  background: rgba(15, 23, 42, 0.78) !important;
+}
+
+/* Buttons: richer tactile hover & depth */
+.btn {
+  transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.15s ease, opacity 0.15s ease !important;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.32);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+.back-hub-pill {
+  transition: transform 0.14s ease, filter 0.15s ease;
+}
+.back-hub-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.12);
+}
+
+/* Top bars: frosted glass */
+.scr-topbar, .uc-topbar, .fl-topbar, .br-topbar {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Tactile lift on game pieces & cards */
+.scr-tile, .uc-card-btn, .fl-answer-card, .br-card-btn {
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.scr-tile:hover, .uc-card-btn:hover, .fl-answer-card:hover, .br-card-btn:hover {
+  transform: translateY(-3px);
+}
+
+/* Dialog modals: sleek dark glass */
+dialog {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72) !important;
+}
+dialog::backdrop {
+  background: rgba(2, 6, 23, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+/* Clearer active player glow */
+.is-current, .active-turn, .player-pill.active, .scr-player.active, .uc-player.active, .fl-player.active, .br-player.active {
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.78), 0 8px 22px rgba(245, 158, 11, 0.24) !important;
+}
+
+/* Mobile polish: prevent cramped bottom overlap with floating buttons */
+@media (max-width: 720px) {
+  .scr-game, .uc-game, .fl-game, .br-game {
+    padding-bottom: 62px !important;
   }
 }

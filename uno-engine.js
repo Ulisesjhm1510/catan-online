@@ -81,6 +81,7 @@ class CartasGame {
     this.currentColor = starter.color;
 
     this.addLog(`🃏 ¡Comienza Última Carta! Carta inicial: ${this.formatCard(starter)}.`, 'turn');
+    this.addLog(`🎲 Orden aleatorio de turnos: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
   }
 
   get currentPlayer() {

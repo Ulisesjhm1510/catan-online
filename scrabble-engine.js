@@ -193,6 +193,7 @@ class ScrabbleGame {
     });
 
     this.addLog(`🔤 ¡Comienza Letras Cruzadas! ${this.currentPlayer.name} abre la partida en la estrella central (★).`, 'turn');
+    this.addLog(`🎲 Orden aleatorio de turnos: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
   }
 
   get currentPlayer() {
