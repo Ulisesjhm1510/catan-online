@@ -271,6 +271,7 @@ function pickBestRobberHex(game, moverId) {
         return true;
       }
       if (h.id === game.robberHex) return false;
+      if (h.terrain === 'desert') return false;
       if (game.friendlyRobber) {
         const opps = new Set();
         for (const vid of h.vertices) {
@@ -282,28 +283,44 @@ function pickBestRobberHex(game, moverId) {
       return true;
     })
     .map((h) => {
-      let score = pipScore(h.number);
-      let oppCount = 0;
-      let ownCount = 0;
+      const pips = pipScore(h.number);
+      let oppThreat = 0;
+      let ownWeight = 0;
       if (h.terrain === 'sea') {
         for (const eid of h.edges) {
           const s = game.edges[eid].ship;
           if (!s) continue;
-          if (s === moverId) ownCount++;
-          else oppCount++;
+          if (s === moverId) ownWeight += 1;
+          else {
+            const opp = game.getPlayer(s);
+            const hasCards = opp && RESOURCES.reduce((acc, r) => acc + (opp.resources[r] || 0), 0) > 0;
+            oppThreat += 6 + game.getPublicVP(s) + (hasCards ? 4 : 0);
+          }
         }
       } else {
         for (const vid of h.vertices) {
           const b = game.vertices[vid].building;
           if (!b) continue;
-          if (b.playerId === moverId) ownCount++;
-          else oppCount++;
+          const bMult = b.type === 'city' ? 2 : 1;
+          if (b.playerId === moverId) {
+            ownWeight += bMult;
+          } else {
+            const opp = game.getPlayer(b.playerId);
+            const hasCards = opp && RESOURCES.reduce((acc, r) => acc + (opp.resources[r] || 0), 0) > 0;
+            oppThreat += (8 + game.getPublicVP(b.playerId) * 2) * bMult + (hasCards ? 5 : 0);
+          }
         }
       }
-      return { id: h.id, rank: oppCount * 10 + score - ownCount * 15 };
+      // Prefer blocking productive opponent hexes (especially leaders) and never self-block if avoidable
+      const rank = oppThreat * (1 + pips * 0.28) + pips * 2 - ownWeight * 22;
+      return { id: h.id, rank };
     })
     .sort((a, b) => b.rank - a.rank);
-  return candidates.length > 0 ? candidates[0].id : game.hexes.find((h) => h.id !== game.robberHex && h.terrain !== 'sea').id;
+
+  if (candidates.length > 0) return candidates[0].id;
+  const fallback = game.hexes.find((h) => h.id !== game.robberHex && h.terrain !== 'sea' && h.terrain !== 'desert')
+    || game.hexes.find((h) => h.id !== game.robberHex && h.terrain !== 'sea');
+  return fallback ? fallback.id : game.robberHex;
 }
 
 function handleTimeoutTick() {
@@ -486,8 +503,9 @@ function scheduleBotTurn(room) {
         return;
       }
 
+      const anyPending = Object.values(game.activeTrade.responses).some((st) => st === 'pending');
       const elapsed = Date.now() - (game.activeTrade.createdAt || Date.now());
-      const waitLeft = Math.max(500, 6500 - elapsed);
+      const waitLeft = anyPending ? Math.max(500, 6500 - elapsed) : 1200;
       room.botTimer = setTimeout(() => {
         try {
           if (game.activeTrade && game.activeTrade.fromId === game.currentPlayer.id) {
@@ -560,7 +578,9 @@ function executeBotStep(room, botId) {
   }
 
   if (game.phase === 'steal') {
-    game.stealFrom(botId, game.stealCandidates[0]);
+    const cands = [...game.stealCandidates];
+    cands.sort((a, b) => (game.getPublicVP(b) - game.getPublicVP(a)) || (Math.random() - 0.5));
+    game.stealFrom(botId, cands[0]);
     return;
   }
 
@@ -573,18 +593,48 @@ function executeBotStep(room, botId) {
   }
 
   if (game.phase === 'main') {
-    // 1. Upgrade city
+    const scoreVertex = (vid, forCity = false) => {
+      const v = game.vertices[vid];
+      if (!v) return 0;
+      let s = 0;
+      const seenTerrain = new Set();
+      for (const hid of v.hexes) {
+        const h = game.hexes[hid];
+        if (!h || h.terrain === 'sea' || h.terrain === 'desert') continue;
+        const p = pipScore(h.number);
+        s += p * 2;
+        if (!seenTerrain.has(h.terrain)) { seenTerrain.add(h.terrain); s += 2; }
+        if (forCity && game.isKnights && ['wood', 'sheep', 'ore'].includes(h.terrain)) s += p;
+      }
+      if (!forCity && v.port) s += 3;
+      return s;
+    };
+
+    const pickGoalResource = (exclude = null) => {
+      const goals = [BUILD_COSTS.city, BUILD_COSTS.settlement, BUILD_COSTS.road];
+      for (const cost of goals) {
+        const missing = RESOURCES.filter((r) => r !== exclude && (cost[r] || 0) > (bot.resources[r] || 0));
+        if (missing.length === 1) return missing[0];
+      }
+      const zero = RESOURCES.filter((r) => r !== exclude && (bot.resources[r] || 0) === 0);
+      if (zero.length > 0) return zero[Math.floor(Math.random() * zero.length)];
+      return RESOURCES.find((r) => r !== exclude) || RESOURCES[0];
+    };
+
+    // 1. Upgrade best city
     if (hasResources(bot.resources, BUILD_COSTS.city)) {
       const cities = game.getValidCities(botId);
       if (cities.length > 0) {
+        cities.sort((a, b) => scoreVertex(b, true) - scoreVertex(a, true));
         game.buildCity(botId, cities[0]);
         return;
       }
     }
-    // 2. Build settlement
+    // 2. Build best settlement
     if (hasResources(bot.resources, BUILD_COSTS.settlement)) {
       const settlements = game.getValidSettlements(botId);
       if (settlements.length > 0) {
+        settlements.sort((a, b) => scoreVertex(b, false) - scoreVertex(a, false));
         game.buildSettlement(botId, settlements[0]);
         return;
       }
@@ -636,8 +686,7 @@ function executeBotStep(room, botId) {
         }
       }
       if (bot.goldCoins >= 2) {
-        const scarce = RESOURCES.find((r) => bot.resources[r] === 0) || RESOURCES[0];
-        game.buyWithGold(botId, scarce);
+        game.buyWithGold(botId, pickGoalResource());
         return;
       }
     }
@@ -648,8 +697,7 @@ function executeBotStep(room, botId) {
         return;
       }
       if (bot.fish >= 3) {
-        const scarce = RESOURCES.find((r) => bot.resources[r] === 0) || RESOURCES[0];
-        game.spendFish(botId, 3, { resource: scarce });
+        game.spendFish(botId, 3, { resource: pickGoalResource() });
         return;
       }
     }
@@ -674,23 +722,37 @@ function executeBotStep(room, botId) {
         }
       }
     }
-    // 4. Build road
+    // 4. Build best road (towards highest-value buildable vertex)
     if (hasResources(bot.resources, BUILD_COSTS.road)) {
       const roads = game.getValidRoads(botId);
       if (roads.length > 0 && bot.roadsLeft > 4) {
-        game.buildRoad(botId, roads[Math.floor(Math.random() * roads.length)]);
+        roads.sort((a, b) => {
+          const ea = game.edges[a];
+          const eb = game.edges[b];
+          const sa = Math.max(scoreVertex(ea.v1, false), scoreVertex(ea.v2, false));
+          const sb = Math.max(scoreVertex(eb.v1, false), scoreVertex(eb.v2, false));
+          return sb - sa;
+        });
+        game.buildRoad(botId, roads[0]);
         return;
       }
     }
-    // 5. Propose a player-to-player trade to humans!
+    // 5. Propose a player-to-player trade (blind: bot only knows its own hand)
     const hasHumans = game.players.some((p) => !p.isBot && p.id !== botId);
     if (hasHumans && !room.botOfferedTradeThisTurn && !game.activeTrade) {
-      const surplus = RESOURCES.find((r) => bot.resources[r] >= 2);
-      const needed = RESOURCES.find((r) => bot.resources[r] === 0 && r !== surplus);
-      if (surplus && needed) {
+      const surpluses = RESOURCES.filter((r) => bot.resources[r] >= 2);
+      if (surpluses.length > 0 && Math.random() < 0.65) {
+        const surplus = surpluses[Math.floor(Math.random() * surpluses.length)];
+        const needed = pickGoalResource(surplus);
+        if (needed && needed !== surplus) {
+          room.botOfferedTradeThisTurn = true;
+          try {
+            game.proposeTrade(botId, { [surplus]: 1 }, { [needed]: 1 });
+            return;
+          } catch (_e) { /* continue bot turn */ }
+        }
+      } else {
         room.botOfferedTradeThisTurn = true;
-        game.proposeTrade(botId, { [surplus]: 1 }, { [needed]: 1 });
-        return;
       }
     }
     // 6. Buy dev card
@@ -698,16 +760,31 @@ function executeBotStep(room, botId) {
       game.buyDevCard(botId);
       return;
     }
-    // 7. Bank trade
+    // 7. Bank trade toward build goal
     const abundant = RESOURCES.find((r) => bot.resources[r] >= game.getBankTradeRate(botId, r));
-    const scarce = RESOURCES.find((r) => bot.resources[r] === 0 && r !== abundant);
-    if (abundant && scarce) {
-      game.bankTrade(botId, abundant, scarce);
-      return;
+    if (abundant) {
+      const scarce = pickGoalResource(abundant);
+      if (scarce && scarce !== abundant) {
+        game.bankTrade(botId, abundant, scarce);
+        return;
+      }
     }
-    // 8. Play knight if holding one
+    // 8. Play dev card (knight, year_of_plenty, road_building)
     if (!game.playedDevCardThisTurn) {
-      const knight = bot.devCards.find((c) => c.type === 'knight' && c.boughtTurn < game.turnNumber);
+      const playable = bot.devCards.filter((c) => c.boughtTurn < game.turnNumber && c.type !== 'vp');
+      const yop = playable.find((c) => c.type === 'year_of_plenty');
+      if (yop) {
+        const r1 = pickGoalResource();
+        const r2 = pickGoalResource(r1);
+        game.playDevCard(botId, yop.id, { resources: [r1, r2] });
+        return;
+      }
+      const rb = playable.find((c) => c.type === 'road_building');
+      if (rb && game.getValidRoads(botId).length > 0) {
+        game.playDevCard(botId, rb.id);
+        return;
+      }
+      const knight = playable.find((c) => c.type === 'knight');
       if (knight) {
         game.playDevCard(botId, knight.id);
         return;

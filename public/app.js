@@ -1296,36 +1296,7 @@
     sendAction('buy_dev_card');
   });
 
-  let endTurnConfirmTimer = null;
-  let endTurnNeedsConfirm = false;
   $('btn-end-turn').addEventListener('click', () => {
-    const g = state.game;
-    const me = g && g.players.find((p) => p.id === state.youId);
-    const canBuildSomething = me && g.phase === 'main' && (
-      (hasRes(me.resources, BUILD_COSTS.city) && (g.validActions.cities || []).length > 0) ||
-      (hasRes(me.resources, BUILD_COSTS.settlement) && (g.validActions.settlements || []).length > 0) ||
-      (hasRes(me.resources, BUILD_COSTS.road) && (g.validActions.roads || []).length > 0) ||
-      (g.isSeafarers && hasRes(me.resources, BUILD_COSTS.ship) && (g.validActions.ships || []).length > 0)
-    );
-    if (canBuildSomething && !endTurnNeedsConfirm) {
-      endTurnNeedsConfirm = true;
-      const btn = $('btn-end-turn');
-      btn.classList.add('needs-confirm');
-      btn.textContent = '¿Terminar? ➔';
-      showToast('Tienes recursos para construir. Toca de nuevo para pasar turno.');
-      clearTimeout(endTurnConfirmTimer);
-      endTurnConfirmTimer = setTimeout(() => {
-        endTurnNeedsConfirm = false;
-        btn.classList.remove('needs-confirm');
-        btn.textContent = 'Turno ➔';
-      }, 4200);
-      return;
-    }
-    clearTimeout(endTurnConfirmTimer);
-    endTurnNeedsConfirm = false;
-    const btn = $('btn-end-turn');
-    btn.classList.remove('needs-confirm');
-    btn.textContent = 'Turno ➔';
     buildMode = null;
     haptic(14);
     sendAction('end_turn');

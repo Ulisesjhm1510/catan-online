@@ -2189,7 +2189,7 @@ class CatanGame {
       }
     }
 
-    if (eligibleCount === 0) {
+    if (eligibleCount === 0 && !p.isBot) {
       throw new Error('Nadie en la mesa tiene esos recursos para aceptar tu oferta.');
     }
 
