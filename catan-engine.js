@@ -2285,6 +2285,7 @@ class CatanGame {
     if (turnPlayer.id === playerId) throw new Error('No puedes contraofertarte a ti mismo.');
 
     const sender = this.getPlayer(playerId);
+    if (!sender) throw new Error('Jugador no encontrado.');
     const cleanGive = {};
     const cleanWant = {};
     let giveTotal = 0;
@@ -2309,19 +2310,19 @@ class CatanGame {
 
     const responses = {};
     for (const p of this.players) {
-      if (p.id !== playerId && p.id !== turnPlayer.id) {
-        responses[p.id] = 'declined';
-      }
+      if (p.id === playerId) continue;
+      responses[p.id] = p.id === turnPlayer.id ? 'pending' : 'declined';
     }
 
     this.activeTrade = {
-      id: `trade_${Date.now()}`,
+      id: this.nextTradeId++,
       fromId: playerId,
       toId: turnPlayer.id,
       isCounterOffer: true,
       give: cleanGive,
       want: cleanWant,
-      responses
+      responses,
+      createdAt: Date.now()
     };
 
     const gStr = formatResList(cleanGive);

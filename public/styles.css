@@ -4507,3 +4507,27 @@ dialog::backdrop {
     padding: 4px 10px;
   }
 }
+
+/* Trade offer countdown pill */
+.trade-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.6);
+  color: #fde68a;
+  flex-shrink: 0;
+}
+
+.trade-timer-pill.urgent {
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.9);
+  color: #fecaca;
+  animation: trade-banner-pulse 0.8s ease-in-out infinite;
+}

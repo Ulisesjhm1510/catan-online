@@ -788,16 +788,36 @@
   function updateTimersUI() {
     const turnPill = $('turn-timer-pill');
     const diceBadge = $('dice-timer-badge');
+    const tradePill = $('trade-timer-pill');
+    const incomingTradeTimer = $('incoming-trade-timer');
     const t = state.timers;
     const g = state.game;
+    const now = Date.now() + serverClockOffset;
+
+    // Trade offer countdown (always runs while a trade is active)
+    const showTradeTimer = Boolean(g && g.phase !== 'finished' && g.activeTrade && t && t.tradeDeadline);
+    if (showTradeTimer) {
+      const remTrade = Math.max(0, Math.ceil((t.tradeDeadline - now) / 1000));
+      const isUrgent = remTrade <= 5;
+      for (const el of [tradePill, incomingTradeTimer]) {
+        if (!el) continue;
+        el.textContent = `${remTrade}s`;
+        el.classList.remove('hidden');
+        el.classList.toggle('urgent', isUrgent);
+      }
+    } else {
+      for (const el of [tradePill, incomingTradeTimer]) {
+        if (!el) continue;
+        el.classList.add('hidden');
+        el.classList.remove('urgent');
+      }
+    }
 
     if (!g || g.phase === 'finished' || !t || !t.enabled) {
       turnPill.classList.add('hidden');
       diceBadge.classList.add('hidden');
       return;
     }
-
-    const now = Date.now() + serverClockOffset;
 
     if (t.turnDeadline) {
       const remSec = Math.max(0, Math.ceil((t.turnDeadline - now) / 1000));
@@ -2644,7 +2664,11 @@
       counterBtn.classList.toggle('hidden', !canCounter);
     }
     const dlg = $('incoming-trade-dialog');
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) {
+      dlg.setAttribute('tabindex', '-1');
+      dlg.showModal();
+      dlg.focus({ preventScroll: true });
+    }
   }
 
   $('btn-incoming-accept').addEventListener('click', () => {
@@ -2662,7 +2686,7 @@
     p2pGive = emptyRes();
     p2pWant = emptyRes();
     $('trade-tab-player').click();
-    renderTradeDialog();
+    renderTradeModal();
     $('trade-dialog').showModal();
   });
 
@@ -2697,7 +2721,7 @@
     const proposer = g.players.find((p) => p.id === t.fromId);
     $('trade-offer-text').innerHTML = `
       <span class="color-dot" style="display:inline-block;vertical-align:middle;background:${proposer.color.hex}"></span>
-      <strong style="color:${proposer.color.hex}">${escapeHtml(proposer.name)}</strong> ofrece ${renderInlineMiniCards(t.give)} por ${renderInlineMiniCards(t.want)}
+      <strong style="color:${proposer.color.hex}">${escapeHtml(proposer.name)}</strong> ${t.isCounterOffer ? 'contraoferta' : 'ofrece'} ${renderInlineMiniCards(t.give)} por ${renderInlineMiniCards(t.want)}
     `;
     const actions = $('trade-offer-actions');
     actions.innerHTML = '';
@@ -2762,9 +2786,11 @@
       if (lastPromptedTradeId !== t.id) {
         lastPromptedTradeId = t.id;
         playTradeChime();
-        // Don't interrupt a forced modal (discard/gold/steal) if one is somehow open
+        // Don't interrupt a forced modal (discard/gold/steal) or steal focus while typing in chat
+        const active = document.activeElement;
+        const isTyping = Boolean(active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable));
         const anyForcedOpen = ['discard-dialog', 'gold-dialog', 'steal-dialog', 'victory-dialog'].some((id) => $(id).open);
-        if (!anyForcedOpen) openIncomingTradeModal(g, me);
+        if (!anyForcedOpen && !isTyping) openIncomingTradeModal(g, me);
       } else if (dlg && dlg.open) {
         openIncomingTradeModal(g, me);
       }

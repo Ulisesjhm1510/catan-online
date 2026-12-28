@@ -165,9 +165,30 @@ function sendJson(ws, payload) {
   }
 }
 
+const TRADE_TIMEOUT_MS = 15000;
+
 function syncRoomTimers(room) {
   const g = room.game;
-  if (!g || g.phase === 'finished' || !room.settings.timersEnabled) {
+  if (!g || g.phase === 'finished') {
+    room.turnDeadline = null;
+    room.diceDeadline = null;
+    room.tradeDeadline = null;
+    room.lastTradeId = null;
+    return;
+  }
+
+  // Trade offer timer (always active so offers never stall the table)
+  if (g.activeTrade) {
+    if (room.lastTradeId !== g.activeTrade.id) {
+      room.lastTradeId = g.activeTrade.id;
+      room.tradeDeadline = Date.now() + TRADE_TIMEOUT_MS;
+    }
+  } else {
+    room.lastTradeId = null;
+    room.tradeDeadline = null;
+  }
+
+  if (!room.settings.timersEnabled) {
     room.turnDeadline = null;
     room.diceDeadline = null;
     return;
@@ -211,8 +232,10 @@ function broadcastRoom(room, skipBot = false) {
     enabled: Boolean(room.settings.timersEnabled),
     diceDeadline: room.diceDeadline,
     turnDeadline: room.turnDeadline,
+    tradeDeadline: room.tradeDeadline,
     diceSeconds: room.settings.diceSeconds,
     turnSeconds: room.settings.turnSeconds,
+    tradeSeconds: Math.round(TRADE_TIMEOUT_MS / 1000),
     serverNow: now
   };
 
@@ -327,7 +350,29 @@ function handleTimeoutTick() {
   const now = Date.now();
   for (const room of rooms.values()) {
     const g = room.game;
-    if (!g || g.phase === 'finished' || !room.settings.timersEnabled) continue;
+    if (!g || g.phase === 'finished') continue;
+
+    // 0. 15-second trade offer response timeout
+    if (g.activeTrade && room.tradeDeadline && now >= room.tradeDeadline) {
+      const t = g.activeTrade;
+      const proposer = g.getPlayer(t.fromId);
+      let anyAccepted = false;
+      for (const pid of Object.keys(t.responses)) {
+        if (t.responses[pid] === 'pending') t.responses[pid] = 'declined';
+        if (t.responses[pid] === 'accepted') anyAccepted = true;
+      }
+      room.tradeDeadline = null;
+      if (!anyAccepted) {
+        g.addLog(`⏱️ Tiempo agotado: la oferta de ${proposer ? proposer.name : 'jugador'} expiró.`, 'trade');
+        g.activeTrade = null;
+      } else {
+        g.addLog(`⏱️ Tiempo agotado para responder a ${proposer ? proposer.name : 'jugador'}.`, 'trade');
+      }
+      broadcastRoom(room);
+      continue;
+    }
+
+    if (!room.settings.timersEnabled) continue;
 
     // 1. 5-second dice timeout
     if (room.diceDeadline && now >= room.diceDeadline && g.phase === 'roll' && !g.currentPlayer.isBot) {
@@ -347,12 +392,12 @@ function handleTimeoutTick() {
         g.addLog(`⏱️ Tiempo de turno agotado para ${g.currentPlayer.name}.`, 'turn');
         if (g.phase === 'setup_settlement') {
           const valid = g.getValidSetupSettlements();
-          if (valid.length) g.placeSetupSettlement(pid, valid[0]);
+          if (valid.length) g.placeSetupSettlement(pid, pickSetupVertex(g, valid));
           const validR = g.getValidSetupRoads();
-          if (g.phase === 'setup_road' && validR.length) g.placeSetupRoad(pid, validR[0]);
+          if (g.phase === 'setup_road' && validR.length) g.placeSetupRoad(pid, pickSetupRoad(g, validR));
         } else if (g.phase === 'setup_road') {
           const validR = g.getValidSetupRoads();
-          if (validR.length) g.placeSetupRoad(pid, validR[0]);
+          if (validR.length) g.placeSetupRoad(pid, pickSetupRoad(g, validR));
         } else if (g.phase === 'roll') {
           g.rollDice(pid);
           if (g.phase === 'main') g.endTurn(pid);
@@ -542,28 +587,68 @@ function pipScore(num) {
   return 6 - Math.abs(7 - num);
 }
 
+function countLandHexes(game, vertexId) {
+  const v = game.vertices[vertexId];
+  if (!v) return 0;
+  let count = 0;
+  for (const hid of v.hexes) {
+    const h = game.hexes[hid];
+    if (h && h.terrain !== 'sea') count++;
+  }
+  return count;
+}
+
+function pickSetupVertex(game, valid) {
+  if (!valid || valid.length === 0) return null;
+  if (game.isBlind && !game.boardRevealed) {
+    // Fair Blind strategy: only uses public geometry (number of adjacent land hexes),
+    // never peeking at hidden terrain or numbers. Strongly prefers interior 3-hex spots over ports/edges.
+    const scored = valid.map((vid) => ({
+      vid,
+      landCount: countLandHexes(game, vid),
+      hasPort: Boolean(game.vertices[vid] && game.vertices[vid].port)
+    }));
+    const bestLand = Math.max(...scored.map((x) => x.landCount));
+    let pool = scored.filter((x) => x.landCount === bestLand && !x.hasPort);
+    if (pool.length === 0) pool = scored.filter((x) => x.landCount === bestLand);
+    return pool[Math.floor(Math.random() * pool.length)].vid;
+  }
+  const sorted = [...valid].sort((a, b) => {
+    const sa = game.vertices[a].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
+    const sb = game.vertices[b].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
+    return sb - sa;
+  });
+  return sorted[0];
+}
+
+function pickSetupRoad(game, valid) {
+  if (!valid || valid.length === 0) return null;
+  const isBlindHidden = game.isBlind && !game.boardRevealed;
+  const scored = valid.map((eid) => {
+    const e = game.edges[eid];
+    const scoreOf = (vid) => isBlindHidden
+      ? countLandHexes(game, vid) * 10 - (game.vertices[vid] && game.vertices[vid].port ? 4 : 0)
+      : game.vertices[vid].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
+    return { eid, score: Math.max(scoreOf(e.v1), scoreOf(e.v2)) };
+  });
+  const maxScore = Math.max(...scored.map((x) => x.score));
+  const pool = scored.filter((x) => x.score === maxScore);
+  return pool[Math.floor(Math.random() * pool.length)].eid;
+}
+
 function executeBotStep(room, botId) {
   const game = room.game;
   const bot = game.getPlayer(botId);
 
   if (game.phase === 'setup_settlement') {
     const valid = game.getValidSetupSettlements();
-    if (game.isBlind && !game.boardRevealed) {
-      game.placeSetupSettlement(botId, valid[Math.floor(Math.random() * valid.length)]);
-      return;
-    }
-    valid.sort((a, b) => {
-      const sa = game.vertices[a].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
-      const sb = game.vertices[b].hexes.reduce((s, hid) => s + pipScore(game.hexes[hid].number), 0);
-      return sb - sa;
-    });
-    game.placeSetupSettlement(botId, valid[0]);
+    game.placeSetupSettlement(botId, pickSetupVertex(game, valid));
     return;
   }
 
   if (game.phase === 'setup_road') {
     const valid = game.getValidSetupRoads();
-    game.placeSetupRoad(botId, valid[Math.floor(Math.random() * valid.length)]);
+    game.placeSetupRoad(botId, pickSetupRoad(game, valid));
     return;
   }
 
