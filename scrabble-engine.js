@@ -174,7 +174,8 @@ class ScrabbleGame {
     this.lastMove = null;
     this.logs = [];
 
-    this.players = playersInput.map((p, idx) => {
+    const orderedPlayers = shuffle([...playersInput]);
+    this.players = orderedPlayers.map((p, idx) => {
       const rack = [];
       for (let i = 0; i < 7 && this.bag.length > 0; i++) {
         rack.push(this.bag.pop());

@@ -80,9 +80,22 @@
         return;
       }
       if (msg.type === 'state') {
+        const prevPhase = state.game ? state.game.phase : null;
+        const prevRound = state.game ? state.game.roundNumber : null;
         state.room = msg.room;
         state.youId = msg.youId;
         state.game = msg.game;
+        if (state.game && state.game.phase === 'judging' && prevPhase !== 'judging' && state.game.czarId === state.youId) {
+          if (window.DGSfx) window.DGSfx.turn();
+          if (window.DGBanner) window.DGBanner('¡TE TOCA JUZGAR!');
+        } else if (state.game && state.game.phase === 'submitting' && prevRound !== null && state.game.roundNumber !== prevRound && state.game.czarId !== state.youId) {
+          if (window.DGSfx) window.DGSfx.turn();
+          if (window.DGBanner) window.DGBanner(`RONDA ${state.game.roundNumber}`);
+        }
+        if (state.game && state.game.phase === 'finished' && prevPhase !== 'finished') {
+          if (window.DGSfx) window.DGSfx.win();
+          if (window.DGConfetti) window.DGConfetti();
+        }
         renderAll();
       }
     });

@@ -54,7 +54,8 @@ class CartasGame {
     this.drawnCardId = null; // card drawn this turn that can still be played
     this.logs = [];
 
-    this.players = playersInput.map((p, idx) => {
+    const orderedPlayers = shuffle([...playersInput]);
+    this.players = orderedPlayers.map((p, idx) => {
       const hand = [];
       for (let i = 0; i < 7; i++) hand.push(this.drawRaw());
       return {

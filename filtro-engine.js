@@ -122,7 +122,8 @@ class FiltroGame {
     this.winnerId = null;
     this.logs = [];
 
-    this.players = playersInput.map((p, idx) => {
+    const orderedPlayers = shuffle([...playersInput]);
+    this.players = orderedPlayers.map((p, idx) => {
       const hand = [];
       for (let i = 0; i < 7; i++) hand.push(this.drawAnswer());
       return {

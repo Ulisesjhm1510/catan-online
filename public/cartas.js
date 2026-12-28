@@ -83,9 +83,20 @@
         return;
       }
       if (msg.type === 'state') {
+        const prevIsMine = Boolean(state.game && state.game.currentPlayerId === state.youId && state.game.phase === 'playing');
+        const prevPhase = state.game ? state.game.phase : null;
         state.room = msg.room;
         state.youId = msg.youId;
         state.game = msg.game;
+        const nowIsMine = Boolean(state.game && state.game.currentPlayerId === state.youId && state.game.phase === 'playing');
+        if (nowIsMine && !prevIsMine) {
+          if (window.DGSfx) window.DGSfx.turn();
+          if (window.DGBanner) window.DGBanner('¡TU TURNO!');
+        }
+        if (state.game && state.game.phase === 'finished' && prevPhase !== 'finished') {
+          if (window.DGSfx) window.DGSfx.win();
+          if (window.DGConfetti) window.DGConfetti();
+        }
         renderAll();
       }
     });

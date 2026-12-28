@@ -66,7 +66,8 @@ class BroteGame {
     this.turnNumber = 1;
     this.logs = [];
 
-    this.players = playersInput.map((p, idx) => {
+    const orderedPlayers = shuffle([...playersInput]);
+    this.players = orderedPlayers.map((p, idx) => {
       const hand = [];
       for (let i = 0; i < 3; i++) hand.push(this.drawRaw());
       return {
