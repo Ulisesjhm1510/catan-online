@@ -281,6 +281,51 @@ input[type="text"] {
 .scr-cell.bonus-DL { background: #7dd3fc; color: #0c4a6e; }
 .scr-cell.bonus-CENTER { background: #f59e0b; color: #451a03; font-size: clamp(0.65rem, 1.4vw, 0.95rem); }
 
+.scr-theme-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Theme 2: Océano */
+.scr-board-wrap[data-board-theme="ocean"] {
+  background: linear-gradient(145deg, #0f4c81, #0b2545);
+  border-color: rgba(125, 211, 252, 0.55);
+}
+.scr-board-wrap[data-board-theme="ocean"] .scr-cell {
+  background: #e0f2fe;
+  border-color: rgba(12, 74, 110, 0.16);
+  color: #0c4a6e;
+}
+.scr-board-wrap[data-board-theme="ocean"] .scr-cell.bonus-TW { background: #4f46e5; color: #fff; }
+.scr-board-wrap[data-board-theme="ocean"] .scr-cell.bonus-DW { background: #818cf8; color: #fff; }
+.scr-board-wrap[data-board-theme="ocean"] .scr-cell.bonus-TL { background: #0d9488; color: #fff; }
+.scr-board-wrap[data-board-theme="ocean"] .scr-cell.bonus-DL { background: #5eead4; color: #134e4a; }
+.scr-board-wrap[data-board-theme="ocean"] .scr-cell.bonus-CENTER { background: #0284c7; color: #fff; }
+
+/* Theme 3: Atardecer */
+.scr-board-wrap[data-board-theme="sunset"] {
+  background: linear-gradient(145deg, #9a3412, #431407);
+  border-color: rgba(253, 186, 116, 0.55);
+}
+.scr-board-wrap[data-board-theme="sunset"] .scr-cell {
+  background: #ffedd5;
+  border-color: rgba(124, 45, 18, 0.16);
+  color: #7c2d12;
+}
+.scr-board-wrap[data-board-theme="sunset"] .scr-cell.bonus-TW { background: #be123c; color: #fff; }
+.scr-board-wrap[data-board-theme="sunset"] .scr-cell.bonus-DW { background: #fb7185; color: #4c0519; }
+.scr-board-wrap[data-board-theme="sunset"] .scr-cell.bonus-TL { background: #d97706; color: #fff; }
+.scr-board-wrap[data-board-theme="sunset"] .scr-cell.bonus-DL { background: #fcd34d; color: #451a03; }
+.scr-board-wrap[data-board-theme="sunset"] .scr-cell.bonus-CENTER { background: #ea580c; color: #fff; }
+
 .scr-board-tile {
   position: absolute;
   inset: 1px;

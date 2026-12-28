@@ -13,12 +13,23 @@ function normalizeWord(w) {
     .replace(/Ü/g, 'U');
 }
 
-const SPANISH_DICT = new Set();
+// Official Spanish 2-letter words (excludes non-Spanish noise like IN, ET, etc.)
+const OFFICIAL_2_LETTER_ES = [
+  'AD', 'AH', 'AJ', 'AL', 'AR', 'AS', 'AX', 'AY', 'BE', 'CA', 'CE',
+  'DA', 'DE', 'DI', 'DO', 'EA', 'EH', 'EL', 'EN', 'ES', 'EX', 'FA',
+  'FE', 'FI', 'FU', 'GE', 'HA', 'HE', 'HI', 'ID', 'IR', 'JA', 'JE',
+  'JI', 'JO', 'KA', 'LA', 'LE', 'LO', 'MA', 'ME', 'MI', 'NA', 'NE',
+  'NI', 'NO', 'OA', 'OH', 'OI', 'OS', 'OX', 'PE', 'PI', 'RE', 'RO',
+  'SE', 'SI', 'SO', 'SU', 'TA', 'TE', 'TI', 'TU', 'UF', 'UH', 'UN',
+  'UY', 'VA', 'VE', 'VI', 'YA', 'YO'
+];
+
+const SPANISH_DICT = new Set(OFFICIAL_2_LETTER_ES);
 try {
   const rawWords = require('an-array-of-spanish-words');
   for (let i = 0; i < rawWords.length; i++) {
     const w = normalizeWord(rawWords[i]);
-    if (w.length >= 2 && w.length <= 15 && /^[A-ZÑ]+$/.test(w)) {
+    if (w.length >= 3 && w.length <= 15 && /^[A-ZÑ]+$/.test(w)) {
       SPANISH_DICT.add(w);
     }
   }

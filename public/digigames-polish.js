@@ -114,15 +114,24 @@
   }
 
   let zoomScale = 1;
+  let panX = 0;
+  let panY = 0;
+
   function applyZoom(nextScale) {
-    zoomScale = Math.max(0.6, Math.min(1.8, Math.round(nextScale * 10) / 10));
+    zoomScale = Math.max(0.75, Math.min(3.0, Math.round(nextScale * 100) / 100));
+    if (zoomScale <= 1.01) {
+      panX = 0;
+      panY = 0;
+    }
     const target = findZoomTarget();
     if (target) {
       target.classList.add('dg-zoom-target');
-      target.style.transform = zoomScale === 1 ? '' : `scale(${zoomScale})`;
+      target.style.transform = (zoomScale === 1 && panX === 0 && panY === 0)
+        ? ''
+        : `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
     }
-    const label = document.getElementById('dg-zoom-level');
-    if (label) label.textContent = `${Math.round(zoomScale * 100)}%`;
+    const pctBtn = document.getElementById('dg-zoom-reset');
+    if (pctBtn) pctBtn.textContent = `${Math.round(zoomScale * 100)}%`;
   }
 
   function isGameVisible() {
@@ -133,48 +142,88 @@
   function syncZoomBarVisibility(bar) {
     if (!bar) return;
     const show = isGameVisible();
-    bar.style.display = show ? 'inline-flex' : 'none';
-    if (!show && zoomScale !== 1) applyZoom(1);
+    bar.style.display = show ? 'flex' : 'none';
+    if (!show && (zoomScale !== 1 || panX !== 0 || panY !== 0)) applyZoom(1);
   }
 
   function mountZoomBar() {
     if (document.querySelector('.dg-zoom-bar')) return;
-    if (!findZoomTarget()) return;
+    const target = findZoomTarget();
+    if (!target) return;
+    const host = target.parentNode || document.body;
+    host.classList.add('dg-zoom-host');
+
     const bar = document.createElement('div');
     bar.className = 'dg-zoom-bar';
     bar.setAttribute('aria-label', 'Controles de zoom');
 
-    const btnOut = document.createElement('button');
-    btnOut.type = 'button';
-    btnOut.textContent = '−';
-    btnOut.title = 'Alejar';
-    btnOut.addEventListener('click', () => applyZoom(zoomScale - 0.1));
-
-    const label = document.createElement('span');
-    label.id = 'dg-zoom-level';
-    label.className = 'dg-zoom-level';
-    label.textContent = '100%';
-
     const btnIn = document.createElement('button');
     btnIn.type = 'button';
-    btnIn.textContent = '+';
     btnIn.title = 'Acercar';
-    btnIn.addEventListener('click', () => applyZoom(zoomScale + 0.1));
+    btnIn.setAttribute('aria-label', 'Acercar');
+    btnIn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    btnIn.addEventListener('click', () => applyZoom(zoomScale + 0.25));
 
     const btnReset = document.createElement('button');
+    btnReset.id = 'dg-zoom-reset';
     btnReset.type = 'button';
-    btnReset.textContent = '↺';
+    btnReset.className = 'dg-zoom-pct';
     btnReset.title = 'Restablecer zoom';
-    btnReset.addEventListener('click', () => applyZoom(1));
+    btnReset.textContent = '100%';
+    btnReset.addEventListener('click', () => { panX = 0; panY = 0; applyZoom(1); });
 
-    bar.append(btnOut, label, btnIn, btnReset);
-    const target = findZoomTarget();
-    if (target && target.parentNode) {
-      target.parentNode.insertBefore(bar, target);
-    } else {
-      document.body.appendChild(bar);
-    }
+    const btnOut = document.createElement('button');
+    btnOut.type = 'button';
+    btnOut.title = 'Alejar';
+    btnOut.setAttribute('aria-label', 'Alejar');
+    btnOut.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+    btnOut.addEventListener('click', () => applyZoom(zoomScale - 0.25));
+
+    bar.append(btnIn, btnReset, btnOut);
+    host.appendChild(bar);
     syncZoomBarVisibility(bar);
+
+    // Mouse wheel zoom
+    host.addEventListener('wheel', (e) => {
+      if (!isGameVisible()) return;
+      if (!e.ctrlKey && !e.metaKey && zoomScale === 1 && !e.target.closest('.dg-zoom-target, #scrabble-board, .scr-board, .uc-table, .fl-arena, .br-table')) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      applyZoom(zoomScale + delta);
+    }, { passive: false });
+
+    // Drag to pan when zoomed in (ignores buttons/tiles/inputs)
+    let isPanning = false;
+    let startX = 0;
+    let startY = 0;
+    let origX = 0;
+    let origY = 0;
+
+    host.addEventListener('pointerdown', (e) => {
+      if (!isGameVisible()) return;
+      if (e.button !== 0 && e.button !== 1) return;
+      if (e.target.closest('.dg-zoom-bar, button, input, select, textarea, .scr-tile, .uc-card-btn, .fl-answer-card, .br-card-btn')) return;
+      if (zoomScale <= 1.01 && e.button !== 1) return;
+      isPanning = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = panX;
+      origY = panY;
+      host.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isPanning) return;
+      panX = origX + (e.clientX - startX);
+      panY = origY + (e.clientY - startY);
+      applyZoom(zoomScale);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!isPanning) return;
+      isPanning = false;
+      host.style.cursor = '';
+    });
 
     const gv = document.getElementById('game-view');
     if (gv && window.MutationObserver) {

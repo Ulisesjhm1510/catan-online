@@ -139,6 +139,20 @@
     }
   }
 
+  // Board color theme selector (classic | ocean | sunset)
+  const themeSelect = $('scr-theme-select');
+  function applyBoardTheme(theme) {
+    const valid = ['classic', 'ocean', 'sunset'].includes(theme) ? theme : 'classic';
+    const wrap = document.querySelector('.scr-board-wrap');
+    if (wrap) wrap.setAttribute('data-board-theme', valid);
+    if (themeSelect) themeSelect.value = valid;
+    localStorage.setItem('scr_board_theme', valid);
+  }
+  applyBoardTheme(localStorage.getItem('scr_board_theme') || 'classic');
+  if (themeSelect) {
+    themeSelect.addEventListener('change', (e) => applyBoardTheme(e.target.value));
+  }
+
   // Close dialog buttons
   document.querySelectorAll('[data-close]').forEach((btn) => {
     btn.addEventListener('click', () => $(btn.dataset.close).close());

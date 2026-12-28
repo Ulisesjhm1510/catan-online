@@ -59,76 +59,69 @@
   animation: dgConfettiFall 2.6s ease-in forwards;
 }
 
+.dg-zoom-host {
+  position: relative;
+}
+
 .dg-zoom-bar {
-  display: inline-flex;
-  align-items: center;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  margin: 0 auto 8px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(15, 23, 42, 0.85);
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(8, 20, 36, 0.86);
+  border: 1px solid rgba(253, 224, 71, 0.3);
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  align-self: center;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
 }
 
 .dg-zoom-bar button {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.12);
-  color: #f8fafc;
-  font-size: 15px;
-  font-weight: 700;
+  width: 34px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 38, 63, 0.9);
+  color: #fef3c7;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
   touch-action: manipulation;
+  padding: 0;
 }
 
 .dg-zoom-bar button:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(245, 158, 11, 0.28);
+  border-color: #fde047;
 }
 
-.dg-zoom-bar button:active {
-  transform: scale(0.92);
-}
-
-.dg-zoom-level {
-  min-width: 38px;
-  text-align: center;
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 700;
+.dg-zoom-bar button.dg-zoom-pct {
+  font-size: 0.64rem;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  user-select: none;
 }
 
 .dg-zoom-target {
-  transform-origin: top center;
-  transition: transform 0.18s ease;
+  transform-origin: center center;
+  transition: transform 0.16s ease;
 }
 
 @media (max-width: 720px) {
   .dg-zoom-bar {
-    padding: 3px 6px;
-    gap: 2px;
-    margin: 0 auto 6px;
+    right: 6px;
+    bottom: 6px;
+    gap: 4px;
   }
 
   .dg-zoom-bar button {
-    width: 28px;
+    width: 30px;
     height: 28px;
-    font-size: 14px;
-  }
-
-  .dg-zoom-level {
-    min-width: 34px;
-    font-size: 11px;
   }
 
   .dg-turn-banner {
@@ -229,6 +222,61 @@ dialog::backdrop {
 /* Mobile polish: prevent cramped bottom overlap with floating buttons */
 @media (max-width: 720px) {
   .scr-game, .uc-game, .fl-game, .br-game {
-    padding-bottom: 62px !important;
+    padding-bottom: 18px !important;
+  }
+}
+
+/* ===== Unified Zoom Host & Chat/Log Sidebar (Última Carta, Sin Filtro, Brote Lab) ===== */
+.dg-zoom-host {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.uc-drawer, .fl-drawer, .br-drawer {
+  background: rgba(8, 16, 30, 0.94) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+}
+
+.uc-tab, .fl-tab, .br-tab {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.uc-tab.active, .fl-tab.active, .br-tab.active {
+  background: rgba(251, 191, 36, 0.18) !important;
+  color: #fde68a !important;
+  border-bottom: 2px solid #f59e0b !important;
+}
+
+/* Dock right chat/log panel on desktop just like Islas & Letras */
+@media (min-width: 1024px) {
+  .uc-game, .fl-game, .br-game {
+    padding-right: 304px !important;
+  }
+
+  .uc-drawer, .fl-drawer, .br-drawer {
+    position: fixed !important;
+    top: 56px !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 296px !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 40 !important;
+  }
+
+  .uc-game #btn-toggle-drawer,
+  .fl-game #btn-toggle-drawer,
+  .br-game #btn-toggle-drawer,
+  .uc-drawer #btn-close-drawer,
+  .fl-drawer #btn-close-drawer,
+  .br-drawer #btn-close-drawer {
+    display: none !important;
   }
 }
