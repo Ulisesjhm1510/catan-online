@@ -351,10 +351,23 @@ function scheduleBotTurn(room) {
         try {
           if (!game.activeTrade) return;
           const bot = game.getPlayer(pendingBotId);
-          const giveTotal = RESOURCES.reduce((s, r) => s + game.activeTrade.give[r], 0);
-          const wantTotal = RESOURCES.reduce((s, r) => s + game.activeTrade.want[r], 0);
-          const accept = hasResources(bot.resources, game.activeTrade.want) && giveTotal >= wantTotal;
-          game.respondTrade(pendingBotId, game.activeTrade.id, accept);
+          if (!bot) return;
+          const t = game.activeTrade;
+          const canPay = hasResources(bot.resources, t.want);
+          const giveTotal = RESOURCES.reduce((s, r) => s + t.give[r], 0);
+          const wantTotal = RESOURCES.reduce((s, r) => s + t.want[r], 0);
+          let score = 0;
+          if (canPay) {
+            for (const r of RESOURCES) {
+              const recv = t.give[r] || 0;
+              const pay = t.want[r] || 0;
+              const have = bot.resources[r] || 0;
+              if (recv > 0) score += recv * (have === 0 ? 1.8 : (have === 1 ? 1.2 : 0.7));
+              if (pay > 0) score -= pay * (have - pay <= 0 ? 1.7 : (have >= 3 ? 0.65 : 1.0));
+            }
+          }
+          const accept = canPay && ((giveTotal > wantTotal && score > -0.2) || (giveTotal === wantTotal && score >= 0.4));
+          game.respondTrade(pendingBotId, t.id, accept);
           broadcastRoom(room);
         } catch (_err) { /* ignore */ }
       }, Math.round(delay * 0.8));
@@ -496,6 +509,12 @@ function executeBotStep(room, botId) {
           } catch (_e) { /* no city */ }
         }
       }
+      // Chase robber away if blocking one of bot's hexes with an active knight
+      const chaseSpots = game.getValidChaseRobberKnights(botId);
+      if (chaseSpots.length > 0) {
+        game.chaseRobberWithKnight(botId, chaseSpots[0]);
+        return;
+      }
       if (hasResources(bot.resources, BUILD_COSTS.activateKnight)) {
         const toAct = game.getValidActivateKnights(botId);
         if (toAct.length > 0) {
@@ -504,6 +523,11 @@ function executeBotStep(room, botId) {
         }
       }
       if (hasResources(bot.resources, BUILD_COSTS.knight)) {
+        const upgradable = game.getValidUpgradeKnights(botId);
+        if (upgradable.length > 0 && game.barbarianPos >= 3) {
+          game.upgradeKnight(botId, upgradable[0]);
+          return;
+        }
         const spots = game.getValidKnightSpots(botId);
         if (spots.length > 0 && bot.knightsLeft > 3) {
           game.recruitKnight(botId, spots[0]);
@@ -538,12 +562,25 @@ function executeBotStep(room, botId) {
         return;
       }
     }
-    // 3. In Seafarers/Explorers/Mega, build a ship to explore islands if possible
-    if (game.isSeafarers && hasResources(bot.resources, BUILD_COSTS.ship)) {
-      const ships = game.getValidShips(botId);
-      if (ships.length > 0 && bot.shipsLeft > 5 && Math.random() < 0.65) {
-        game.buildShip(botId, ships[Math.floor(Math.random() * ships.length)]);
-        return;
+    // 3. In Seafarers/Explorers/Mega, build a ship or occasionally relocate an open-end ship
+    if (game.isSeafarers) {
+      if (hasResources(bot.resources, BUILD_COSTS.ship)) {
+        const ships = game.getValidShips(botId);
+        if (ships.length > 0 && bot.shipsLeft > 5 && Math.random() < 0.65) {
+          game.buildShip(botId, ships[Math.floor(Math.random() * ships.length)]);
+          return;
+        }
+      }
+      if (!game.movedShipThisTurn && Math.random() < 0.25) {
+        const movable = game.getValidMovableShips(botId);
+        const dests = game.getValidShips(botId);
+        if (movable.length > 0 && dests.length > 0) {
+          const fromId = movable[0];
+          const toId = dests.find((id) => id !== fromId);
+          if (toId !== undefined) {
+            try { game.moveShip(botId, fromId, toId); return; } catch (_e) { /* ignore */ }
+          }
+        }
       }
     }
     // 4. Build road
@@ -993,6 +1030,9 @@ wss.on('connection', (ws) => {
               break;
             case 'move_ship':
               g.moveShip(pid, Number(msg.fromEdgeId), Number(msg.toEdgeId));
+              break;
+            case 'chase_robber_knight':
+              g.chaseRobberWithKnight(pid, Number(msg.vertexId));
               break;
             case 'upgrade_city_track':
               g.upgradeCityTrack(pid, msg.commodity);

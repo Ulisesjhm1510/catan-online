@@ -3372,17 +3372,34 @@ dialog.trade-modal {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .lobby-chat-list {
+  flex: 0 0 165px;
   height: 165px;
+  min-height: 165px;
+  max-height: 165px;
+  width: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 8px;
   border-radius: 10px;
   background: rgba(7, 16, 29, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.08);
   margin: 0;
   list-style: none;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+
+.lobby-chat-list .chat-item {
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .lobby-chat-empty {
@@ -3723,7 +3740,10 @@ dialog.trade-modal {
     gap: 10px;
   }
   .lobby-chat-list {
+    flex: 0 0 150px;
     height: 150px;
+    min-height: 150px;
+    max-height: 150px;
   }
 
   /* Modals fit cleanly inside portrait screens */
@@ -3747,5 +3767,467 @@ dialog.trade-modal {
     min-width: 48px;
     padding: 4px 5px;
     font-size: 0.78rem;
+  }
+}
+
+/* Visual Card-Based Discard Modal (Only Owned Resources) */
+#discard-controls.res-stepper-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+.discard-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgba(15, 28, 46, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
+}
+
+.discard-card.has-selected {
+  border-color: #fb7185;
+  box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.25), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.discard-card-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 18px 8px 10px;
+  background: transparent;
+  border: 0;
+  color: #f8fafc;
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+
+.discard-card-main:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.discard-card-main svg {
+  width: 30px;
+  height: 30px;
+}
+
+.discard-have-pill {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.42);
+  color: #e2e8f0;
+}
+
+.discard-lbl {
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.discard-card-stepper {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: rgba(7, 16, 29, 0.78);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.discard-step-btn {
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 1.05rem;
+  font-weight: 900;
+  padding: 7px 0;
+  cursor: pointer;
+}
+
+.discard-step-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.discard-step-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.discard-step-val {
+  font-size: 0.92rem;
+  min-width: 24px;
+  text-align: center;
+  color: #fda4af;
+}
+
+/* Dramatic One-Shot Robber (7) Animation Overlay */
+.robber-seven-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(190, 18, 60, 0.22) 0%, rgba(15, 23, 42, 0.56) 72%, rgba(127, 29, 29, 0.45) 100%);
+  animation: robber-vignette-fade 2.2s ease forwards;
+  border-radius: inherit;
+}
+
+.robber-seven-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 24px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(15, 23, 42, 0.94), rgba(69, 10, 10, 0.92));
+  border: 2px solid rgba(251, 113, 133, 0.85);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 36px rgba(225, 29, 72, 0.48);
+  animation: robber-card-pop 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.robber-seven-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.robber-seven-num {
+  font-size: 3rem;
+  line-height: 1;
+  color: #fecdd3;
+  text-shadow: 0 0 18px rgba(244, 63, 94, 0.85), 0 4px 10px rgba(0, 0, 0, 0.7);
+}
+
+.robber-seven-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fda4af;
+}
+
+.board-robber-shake {
+  animation: robber-board-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes robber-vignette-fade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes robber-card-pop {
+  0% { transform: scale(0.45) translateY(18px); opacity: 0; }
+  18% { transform: scale(1.08) translateY(0); opacity: 1; }
+  30% { transform: scale(1) translateY(0); opacity: 1; }
+  76% { transform: scale(1) translateY(0); opacity: 1; }
+  100% { transform: scale(1.12) translateY(-16px); opacity: 0; }
+}
+
+@keyframes robber-board-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+
+/* Per-Player Consecutive Road / Route Length Badge */
+.mini-fan-group.is-road-leader {
+  color: #fde047;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+.road-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #cbd5e1;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.road-mini svg {
+  width: 13px;
+  height: 13px;
+}
+
+.road-mini.is-road-leader {
+  color: #fef08a;
+  background: rgba(245, 158, 11, 0.28);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+}
+
+/* Remaining Pieces Strip in Player Dock */
+.dock-pieces-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  padding: 2px 2px 0;
+}
+
+.piece-left-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+}
+
+.piece-left-pill.is-empty {
+  border-color: rgba(251, 113, 133, 0.55);
+  color: #fda4af;
+  background: rgba(225, 29, 72, 0.16);
+}
+
+.piece-left-pill svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Dice Distribution Bar Chart Modal */
+.dice-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 155px;
+  padding: 14px 8px 6px;
+  border-radius: 12px;
+  background: rgba(7, 16, 29, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dice-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.dice-bar-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.dice-bar-track {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.dice-bar-fill {
+  width: 100%;
+  max-width: 24px;
+  min-height: 3px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  transition: height 0.25s ease;
+}
+
+.dice-bar-fill.is-hot {
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+}
+
+.dice-bar-fill.is-seven {
+  background: linear-gradient(180deg, #fb7185, #be123c);
+}
+
+.dice-bar-num {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #cbd5e1;
+}
+
+/* Victory Stats Table */
+.victory-stats-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.victory-stats-table th,
+.victory-stats-table td {
+  padding: 6px 6px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.victory-stats-table th:first-child,
+.victory-stats-table td:first-child {
+  text-align: left;
+}
+
+.victory-stats-table th {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Last Build Rival Highlight Pulse */
+.last-build-pulse {
+  animation: build-highlight-pulse 1.15s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes build-highlight-pulse {
+  0%, 100% { opacity: 0.95; filter: drop-shadow(0 0 4px #fde047); }
+  50% { opacity: 0.28; filter: drop-shadow(0 0 12px #fde047); }
+}
+
+/* Optional End-Turn Reminder Button Pulse */
+.btn-end-turn.needs-confirm {
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.65);
+}
+
+/* =====================================================
+   FINAL POLISH PASS: Micro-interactions, Tabular Numerals,
+   Smooth Dialogs, Focus Rings, Scrollbars & Reduced Motion
+   ===================================================== */
+html, body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent horizontal number jitter on live timers, counters & badges */
+.timer-pill,
+.dice-timer-badge,
+.vp-badge,
+.vp-mini,
+.card-count-badge,
+.dice-bar-count,
+.barb-strength-pill,
+.piece-left-pill,
+.zoom-pct,
+.pill-code,
+.road-mini {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile button & tile press feel */
+.btn:active:not(:disabled),
+.action-tile:active:not(:disabled),
+.zoom-btn:active:not(:disabled),
+.exp-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Smooth modal entry animation & crisp frosted backdrop */
+dialog[open] {
+  animation: modal-fade-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+dialog::backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  background: rgba(3, 10, 20, 0.68);
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Crisp keyboard focus visibility */
+:where(button, input, select, a):focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+
+/* Subtle refined scrollbars on desktop */
+.log-list::-webkit-scrollbar,
+.chat-list::-webkit-scrollbar,
+.lobby-chat-list::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.log-list::-webkit-scrollbar-track,
+.chat-list::-webkit-scrollbar-track,
+.lobby-chat-list::-webkit-scrollbar-track,
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.log-list::-webkit-scrollbar-thumb,
+.chat-list::-webkit-scrollbar-thumb,
+.lobby-chat-list::-webkit-scrollbar-thumb,
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+.log-list::-webkit-scrollbar-thumb:hover,
+.chat-list::-webkit-scrollbar-thumb:hover,
+.lobby-chat-list::-webkit-scrollbar-thumb:hover,
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(251, 191, 36, 0.45);
+}
+
+/* Refined active-turn glow on player cards */
+.player-card.active-turn {
+  box-shadow: 0 0 0 1px rgba(253, 224, 71, 0.45), 0 8px 20px rgba(245, 158, 11, 0.16);
+}
+
+/* Clear disabled affordance on build tiles */
+.action-tile:disabled {
+  filter: grayscale(0.45);
+}
+
+/* Smooth fade-in on toast notifications */
+.toast:not(.hidden) {
+  animation: toast-pop-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes toast-pop-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Accessibility: respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

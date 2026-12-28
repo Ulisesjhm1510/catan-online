@@ -608,7 +608,8 @@
       ['tile-head-city', UI_ICONS.city, 'Ciudad'],
       ['tile-head-knight', UI_ICONS.knight, 'Caballero'],
       ['tile-head-activate', UI_ICONS.bolt, 'Activar'],
-      ['tile-head-upgrade-knight', UI_ICONS.knight, 'Subir Cab.']
+      ['tile-head-upgrade-knight', UI_ICONS.knight, 'Subir Cab.'],
+      ['tile-head-chase', UI_ICONS.sword, 'Expulsar']
     ];
     for (const [id, ico, label] of heads) {
       const el = $(id);
@@ -806,6 +807,15 @@
       turnPill.classList.remove('hidden', 'warn', 'danger');
       if (remSec <= 10) turnPill.classList.add('danger');
       else if (remSec <= 25) turnPill.classList.add('warn');
+      if (g.currentPlayerId === state.youId && remSec === 15) {
+        const warnKey = `${g.turnNumber}_15s`;
+        if (document.body.dataset.lastWarnKey !== warnKey) {
+          document.body.dataset.lastWarnKey = warnKey;
+          playTone(620, 0.08, 'sine', 0.045, 0);
+          playTone(520, 0.1, 'sine', 0.045, 0.1);
+          haptic(22);
+        }
+      }
     } else {
       turnPill.classList.add('hidden');
     }
@@ -1063,6 +1073,12 @@
     lastSeenChatCount = 0;
     victoryShownForTurn = -1;
     wasBlindUnrevealed = false;
+    isCounterOfferMode = false;
+    moveShipFromEdgeId = null;
+    delete document.body.dataset.lastBuildSeq;
+    delete document.body.dataset.lastTotalTrades;
+    delete document.body.dataset.lastMyTurn;
+    delete document.body.dataset.lastWarnKey;
 
     for (const dlg of document.querySelectorAll('dialog[open]')) {
       dlg.close();
@@ -1267,13 +1283,51 @@
     renderGame();
   });
 
+  const chaseRobberBtn = $('btn-chase-robber');
+  if (chaseRobberBtn) {
+    chaseRobberBtn.addEventListener('click', () => {
+      buildMode = buildMode === 'chase_robber' ? null : 'chase_robber';
+      renderGame();
+    });
+  }
+
   $('btn-buy-dev').addEventListener('click', () => {
     buildMode = null;
     sendAction('buy_dev_card');
   });
 
+  let endTurnConfirmTimer = null;
+  let endTurnNeedsConfirm = false;
   $('btn-end-turn').addEventListener('click', () => {
+    const g = state.game;
+    const me = g && g.players.find((p) => p.id === state.youId);
+    const canBuildSomething = me && g.phase === 'main' && (
+      (hasRes(me.resources, BUILD_COSTS.city) && (g.validActions.cities || []).length > 0) ||
+      (hasRes(me.resources, BUILD_COSTS.settlement) && (g.validActions.settlements || []).length > 0) ||
+      (hasRes(me.resources, BUILD_COSTS.road) && (g.validActions.roads || []).length > 0) ||
+      (g.isSeafarers && hasRes(me.resources, BUILD_COSTS.ship) && (g.validActions.ships || []).length > 0)
+    );
+    if (canBuildSomething && !endTurnNeedsConfirm) {
+      endTurnNeedsConfirm = true;
+      const btn = $('btn-end-turn');
+      btn.classList.add('needs-confirm');
+      btn.textContent = '¿Terminar? ➔';
+      showToast('Tienes recursos para construir. Toca de nuevo para pasar turno.');
+      clearTimeout(endTurnConfirmTimer);
+      endTurnConfirmTimer = setTimeout(() => {
+        endTurnNeedsConfirm = false;
+        btn.classList.remove('needs-confirm');
+        btn.textContent = 'Turno ➔';
+      }, 4200);
+      return;
+    }
+    clearTimeout(endTurnConfirmTimer);
+    endTurnNeedsConfirm = false;
+    const btn = $('btn-end-turn');
+    btn.classList.remove('needs-confirm');
+    btn.textContent = 'Turno ➔';
     buildMode = null;
+    haptic(14);
     sendAction('end_turn');
   });
 
@@ -1283,6 +1337,7 @@
   let bankReceiveSelected = null;
 
   $('btn-open-trade').addEventListener('click', () => {
+    isCounterOfferMode = false;
     buildMode = null;
     p2pGive = emptyRes();
     p2pWant = emptyRes();
@@ -1295,6 +1350,10 @@
     $('trade-bank-panel').classList.add('hidden');
     renderTradeModal();
     $('trade-dialog').showModal();
+  });
+
+  $('trade-dialog').addEventListener('close', () => {
+    isCounterOfferMode = false;
   });
 
   $('trade-tab-bank').addEventListener('click', () => {
@@ -1351,7 +1410,20 @@
     // 1. Player-to-Player Trays & Visual Card Pickers
     const giveTotal = renderTradeTray($('p2p-give-tray'), p2pGive);
     const wantTotal = renderTradeTray($('p2p-want-tray'), p2pWant);
-    $('btn-send-trade-offer').disabled = !(giveTotal > 0 && wantTotal > 0);
+    const usedTrades = g.tradeOffersThisTurn || 0;
+    const maxTrades = g.maxTradesPerTurn || 3;
+    const leftTrades = Math.max(0, maxTrades - usedTrades);
+    const sendBtn = $('btn-send-trade-offer');
+    if (isCounterOfferMode) {
+      sendBtn.textContent = 'Enviar contraoferta';
+      sendBtn.disabled = !(giveTotal > 0 && wantTotal > 0);
+    } else if (leftTrades === 0) {
+      sendBtn.textContent = `Límite alcanzado (${usedTrades}/${maxTrades})`;
+      sendBtn.disabled = true;
+    } else {
+      sendBtn.textContent = `Enviar oferta (${leftTrades}/${maxTrades} rest.)`;
+      sendBtn.disabled = !(giveTotal > 0 && wantTotal > 0);
+    }
 
     const givePicker = $('p2p-give-picker');
     givePicker.innerHTML = '';
@@ -1622,6 +1694,13 @@
 
   function triggerRollAnimations(prod) {
     animateDiceButton(prod.dice.d1, prod.dice.d2);
+    if (prod.dice.total === 7) {
+      playSound('robber');
+      haptic([40, 30, 60]);
+    } else {
+      playSound('dice');
+      haptic(18);
+    }
 
     const events = prod.events || [];
     recentMyGains = {};
@@ -1672,7 +1751,8 @@
 
     const banner = $('production-banner');
     if (prod.dice.total === 7) {
-      banner.innerHTML = `<span class="prod-chip ico-inline">${UI_ICONS.dice} 7 · ${UI_ICONS.barbarian} ¡El Ladrón entra en acción!</span>`;
+      banner.innerHTML = `<span class="prod-chip ico-inline" style="background:rgba(225,29,72,0.34);color:#fecdd3;border-color:rgba(251,113,133,0.55);">${UI_ICONS.dice} 7 · ${UI_ICONS.barbarian} ¡El Ladrón entra en acción!</span>`;
+      playRobberSevenFX(g && g.isSeafarers);
     } else if (events.length === 0) {
       banner.innerHTML = `<span class="prod-chip ico-inline">${UI_ICONS.dice} ${prod.dice.total} · Nadie recibe recursos</span>`;
     } else {
@@ -1699,6 +1779,44 @@
       if (fxSvg) fxSvg.innerHTML = '';
       banner.classList.add('hidden');
     }, 2600);
+  }
+
+  let robberFxTimer = null;
+  function playRobberSevenFX(isSeafarers) {
+    const boardContainer = $('board-container');
+    if (!boardContainer) return;
+    const old = boardContainer.querySelector('.robber-seven-fx');
+    if (old) old.remove();
+
+    const fx = document.createElement('div');
+    fx.className = 'robber-seven-fx';
+    fx.setAttribute('aria-hidden', 'true');
+    fx.innerHTML = `
+      <div class="robber-seven-card">
+        <div class="robber-seven-badge">
+          <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+            <circle cx="32" cy="18" r="11" fill="#0f172a" stroke="#fb7185" stroke-width="2.6"/>
+            <path d="M22 16 Q32 10 42 16" fill="none" stroke="#fda4af" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="28" cy="19" r="1.8" fill="#fef08a"/>
+            <circle cx="36" cy="19" r="1.8" fill="#fef08a"/>
+            <path d="M16 54 C16 37 22 30 32 30 C42 30 48 37 48 54 Z" fill="#0f172a" stroke="#fb7185" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M24 34 L32 42 L40 34" fill="none" stroke="#fda4af" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="robber-seven-num display-font">7</span>
+        </div>
+        <div class="robber-seven-title display-font">${isSeafarers ? '¡Ladrón o Pirata!' : '¡El Ladrón!'}</div>
+      </div>
+    `;
+    boardContainer.appendChild(fx);
+    boardContainer.classList.remove('board-robber-shake');
+    void boardContainer.offsetWidth;
+    boardContainer.classList.add('board-robber-shake');
+
+    clearTimeout(robberFxTimer);
+    robberFxTimer = setTimeout(() => {
+      fx.remove();
+      boardContainer.classList.remove('board-robber-shake');
+    }, 2200);
   }
 
   // --- Visual Fanned Card Deck Helpers ---
@@ -1877,17 +1995,29 @@
     const lobbyChatList = $('lobby-chat-list');
     if (lobbyChatList) {
       const messages = state.room.chat || [];
+      const prevCount = Number(lobbyChatList.dataset.count || 0);
+      const nearBottom = lobbyChatList.scrollHeight - lobbyChatList.scrollTop - lobbyChatList.clientHeight < 48;
       if (messages.length === 0) {
-        lobbyChatList.innerHTML = '<li class="lobby-chat-empty">Aún no hay mensajes. ¡Saluda a la mesa!</li>';
+        if (lobbyChatList.dataset.count !== '0') {
+          lobbyChatList.innerHTML = '<li class="lobby-chat-empty">Aún no hay mensajes. ¡Saluda a la mesa!</li>';
+          lobbyChatList.dataset.count = '0';
+        }
       } else {
-        lobbyChatList.innerHTML = messages
+        const html = messages
           .map((m) => {
             const senderPlayer = state.room.players.find((p) => p.id === m.senderId);
             const col = m.senderColor || (senderPlayer && senderPlayer.color && senderPlayer.color.hex) || '#fbbf24';
             return `<li class="chat-item"><span class="chat-sender" style="color:${col}"><span class="chat-sender-dot" style="background:${col}"></span>${escapeHtml(m.sender)}:</span>${escapeHtml(m.text)}</li>`;
           })
           .join('');
-        lobbyChatList.scrollTop = lobbyChatList.scrollHeight;
+        if (lobbyChatList.dataset.lastHtml !== html) {
+          lobbyChatList.innerHTML = html;
+          lobbyChatList.dataset.lastHtml = html;
+          lobbyChatList.dataset.count = String(messages.length);
+          if (messages.length > prevCount && (prevCount === 0 || nearBottom)) {
+            lobbyChatList.scrollTop = lobbyChatList.scrollHeight;
+          }
+        }
       }
     }
   }
@@ -1955,6 +2085,8 @@
     $('btn-recruit-knight').classList.toggle('hidden', !g.isKnights);
     $('btn-activate-knight').classList.toggle('hidden', !g.isKnights);
     $('btn-upgrade-knight').classList.toggle('hidden', !g.isKnights);
+    const chaseBtnToggle = $('btn-chase-robber');
+    if (chaseBtnToggle) chaseBtnToggle.classList.toggle('hidden', !g.isKnights);
     $('knights-hud-bar').classList.toggle('hidden', !g.isKnights);
     $('award-harbor').classList.toggle('hidden', !g.isTraders);
 
@@ -2136,6 +2268,10 @@
         ? `${p.publicVP}(+${p.totalVP - p.publicVP}) PV`
         : `${p.publicVP} PV`;
 
+      const isRoadLeader = g.longestRoadOwner === p.id;
+      const roadLen = p.roadLength || 0;
+      const roadIco = g.isSeafarers ? UI_ICONS.ship : UI_ICONS.road;
+
       const card = document.createElement('div');
       card.className = `player-card ${p.id === g.currentPlayerId ? 'active-turn' : ''}`;
       card.innerHTML = `
@@ -2149,6 +2285,7 @@
         <div class="player-decks-row">
           <span class="mini-fan-group" title="Cartas de recurso">${renderMiniFan(p.resourceCount, 'res-back')}</span>
           <span class="mini-fan-group" title="Cartas de desarrollo">${renderMiniFan(p.devCardCount, 'dev-back')}</span>
+          <span class="mini-fan-group ${isRoadLeader ? 'is-road-leader' : ''}" title="${g.isSeafarers ? 'Ruta continua (caminos + barcos)' : 'Caminos seguidos'}${isRoadLeader ? ' · ¡Líder (+2 PV)!' : ' (meta 5+)'}">${roadIco} <strong>${roadLen}</strong></span>
           <span class="mini-fan-group" title="Caballeros">${UI_ICONS.sword} <strong>${p.knightsPlayed}</strong></span>
           ${g.isSeafarers && p.discoveredIslands > 0 ? `<span class="mini-fan-group" title="Islas descubiertas">${UI_ICONS.island}<strong>+${p.discoveredIslands}</strong></span>` : ''}
           ${g.isKnights && p.defenderVP > 0 ? `<span class="mini-fan-group" title="Defensor de Catán">${UI_ICONS.knight}<strong>+${p.defenderVP}</strong></span>` : ''}
@@ -2164,6 +2301,7 @@
         <span class="color-dot" style="background:${p.color.hex}"></span>
         <span>${escapeHtml(p.name)}</span>
         <span class="vp-mini">${vpText}</span>
+        <span class="road-mini ${isRoadLeader ? 'is-road-leader' : ''}" title="Caminos seguidos">${roadIco}${roadLen}</span>
         ${renderMiniFan(p.resourceCount, 'res-back')}
       `;
       mobileStrip.appendChild(pill);
@@ -2180,6 +2318,43 @@
     renderMyDevHand(me, g, isMyTurn);
     $('dev-deck-count').textContent = g.devDeckCount;
 
+    const piecesEl = $('my-pieces-left');
+    if (piecesEl) {
+      const rLeft = me.roadsLeft ?? 0;
+      const sLeft = me.settlementsLeft ?? 0;
+      const cLeft = me.citiesLeft ?? 0;
+      const shLeft = me.shipsLeft ?? 0;
+      piecesEl.innerHTML = [
+        `<span class="piece-left-pill ${rLeft === 0 ? 'is-empty' : ''}" title="Caminos restantes">${UI_ICONS.road}<span>${rLeft}</span></span>`,
+        `<span class="piece-left-pill ${sLeft === 0 ? 'is-empty' : ''}" title="Poblados restantes">${UI_ICONS.settlement}<span>${sLeft}</span></span>`,
+        `<span class="piece-left-pill ${cLeft === 0 ? 'is-empty' : ''}" title="Ciudades restantes">${UI_ICONS.city}<span>${cLeft}</span></span>`,
+        g.isSeafarers ? `<span class="piece-left-pill ${shLeft === 0 ? 'is-empty' : ''}" title="Barcos restantes">${UI_ICONS.ship}<span>${shLeft}</span></span>` : ''
+      ].join('');
+    }
+
+    if (g.lastBuildHighlight && g.lastBuildHighlight.seq !== Number(document.body.dataset.lastBuildSeq || 0)) {
+      if (document.body.dataset.lastBuildSeq) {
+        playSound('build');
+        if (g.lastBuildHighlight.playerId === state.youId) haptic(16);
+      }
+      document.body.dataset.lastBuildSeq = String(g.lastBuildHighlight.seq);
+    }
+
+    const totalTradesDone = g.players.reduce((s, p) => s + ((p.stats && p.stats.tradesCompleted) || 0), 0);
+    if (document.body.dataset.lastTotalTrades !== undefined && totalTradesDone > Number(document.body.dataset.lastTotalTrades)) {
+      playSound('trade');
+      haptic(18);
+    }
+    document.body.dataset.lastTotalTrades = String(totalTradesDone);
+
+    const prevTurnKey = document.body.dataset.lastMyTurn;
+    const curTurnKey = `${g.turnNumber}_${isMyTurn ? 1 : 0}`;
+    if (prevTurnKey && prevTurnKey !== curTurnKey && isMyTurn && g.phase === 'roll') {
+      playSound('turn');
+      haptic([25, 20, 25]);
+    }
+    document.body.dataset.lastMyTurn = curTurnKey;
+
     $('btn-roll-dice').disabled = !isMyRoll;
     $('btn-build-road').disabled = !(isMyTurn && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.road) && g.validActions.roads.length > 0);
     $('btn-build-ship').disabled = !(isMyTurn && g.isSeafarers && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.ship) && g.validActions.ships.length > 0);
@@ -2189,6 +2364,11 @@
     $('btn-recruit-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.knight) && (g.validActions.knightSpots || []).length > 0);
     $('btn-activate-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.activateKnight) && (g.validActions.activateKnights || []).length > 0);
     $('btn-upgrade-knight').disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && hasRes(me.resources, BUILD_COSTS.knight) && (g.validActions.upgradeKnights || []).length > 0);
+    const chaseBtn = $('btn-chase-robber');
+    if (chaseBtn) {
+      chaseBtn.disabled = !(isMyTurn && g.isKnights && g.phase === 'main' && (g.validActions.chaseRobberKnights || []).length > 0);
+      chaseBtn.classList.toggle('active-mode', buildMode === 'chase_robber');
+    }
     $('btn-buy-dev').disabled = !(isMyTurn && g.phase === 'main' && g.devDeckCount > 0 && hasRes(me.resources, BUILD_COSTS.devCard));
     $('btn-open-trade').disabled = !(isMyTurn && g.phase === 'main');
     $('btn-end-turn').disabled = !(isMyTurn && g.phase === 'main');
@@ -2222,6 +2402,8 @@
 
     renderBoardSVG(g, isMyTurn);
     handleForcedModals(g, me, isMyTurn);
+    const statsDlg = $('stats-dialog');
+    if (statsDlg && statsDlg.open) renderDiceStatsModal();
   }
 
   function getPhasePrompt(g, isMyTurn, current) {
@@ -2260,6 +2442,7 @@
         if (buildMode === 'recruit_knight') return 'Toca un vértice dorado conectado a tu camino para reclutar un Caballero';
         if (buildMode === 'activate_knight') return 'Toca uno de tus Caballeros inactivos para activarlo con 1 Trigo';
         if (buildMode === 'upgrade_knight') return 'Toca uno de tus Caballeros (Nv 1 o 2) para subirlo de nivel (1 Oveja + 1 Piedra)';
+        if (buildMode === 'chase_robber') return 'Toca tu Caballero activo junto al Ladrón para expulsarlo (se desactivará)';
         return 'Construye, comercia o termina tu turno';
       default: return '';
     }
@@ -2542,7 +2725,7 @@
   }
 
   function handleForcedModals(g, me, isMyTurn) {
-    // 1. Discard modal
+    // 1. Discard modal (only shows resources the player actually owns)
     const discDlg = $('discard-dialog');
     const needDiscard = g.phase === 'discard' ? g.pendingDiscards[state.youId] : 0;
     if (needDiscard > 0) {
@@ -2550,13 +2733,59 @@
         discardSelection = emptyRes();
         $('discard-required-count').textContent = needDiscard;
         $('discard-target-count').textContent = needDiscard;
-        const updateDiscardUI = () => {
-          const sum = RESOURCES.reduce((s, r) => s + discardSelection[r], 0);
+
+        const renderDiscardControls = () => {
+          const container = $('discard-controls');
+          container.innerHTML = '';
+          const sum = RESOURCES.reduce((s, r) => s + (discardSelection[r] || 0), 0);
           $('discard-selected-count').textContent = sum;
           $('btn-confirm-discard').disabled = sum !== needDiscard;
+
+          const owned = RESOURCES.filter((r) => (me.resources[r] || 0) > 0);
+          for (const r of owned) {
+            const have = me.resources[r] || 0;
+            const sel = discardSelection[r] || 0;
+            const canAdd = sel < have && sum < needDiscard;
+
+            const card = document.createElement('div');
+            card.className = `discard-card card-${r} ${sel > 0 ? 'has-selected' : ''}`;
+            card.innerHTML = `
+              <button type="button" class="discard-card-main" ${canAdd ? '' : 'disabled'} title="Toca para descartar 1 ${RES_META[r].label}">
+                <span class="discard-have-pill">Tienes ${have}</span>
+                ${RES_META[r].svg}
+                <span class="discard-lbl">${RES_META[r].label}</span>
+              </button>
+              <div class="discard-card-stepper">
+                <button type="button" class="discard-step-btn" data-op="minus" ${sel === 0 ? 'disabled' : ''} aria-label="Quitar ${RES_META[r].label}">−</button>
+                <strong class="discard-step-val">${sel}</strong>
+                <button type="button" class="discard-step-btn" data-op="plus" ${canAdd ? '' : 'disabled'} aria-label="Descartar ${RES_META[r].label}">+</button>
+              </div>
+            `;
+
+            const mainBtn = card.querySelector('.discard-card-main');
+            mainBtn.addEventListener('click', () => {
+              if (discardSelection[r] < have && RESOURCES.reduce((s, k) => s + (discardSelection[k] || 0), 0) < needDiscard) {
+                discardSelection[r]++;
+                renderDiscardControls();
+              }
+            });
+            card.querySelector('[data-op="minus"]').addEventListener('click', () => {
+              if (discardSelection[r] > 0) {
+                discardSelection[r]--;
+                renderDiscardControls();
+              }
+            });
+            card.querySelector('[data-op="plus"]').addEventListener('click', () => {
+              if (discardSelection[r] < have && RESOURCES.reduce((s, k) => s + (discardSelection[k] || 0), 0) < needDiscard) {
+                discardSelection[r]++;
+                renderDiscardControls();
+              }
+            });
+            container.appendChild(card);
+          }
         };
-        renderStepperList($('discard-controls'), discardSelection, (r) => me.resources[r], updateDiscardUI);
-        updateDiscardUI();
+
+        renderDiscardControls();
         discDlg.showModal();
       }
     } else if (discDlg.open) {
@@ -2616,11 +2845,13 @@
     // 4. Victory modal
     if (g.phase === 'finished' && victoryShownForTurn !== g.turnNumber) {
       victoryShownForTurn = g.turnNumber;
+      playSound('victory');
+      haptic([35, 30, 50, 30, 80]);
       const winner = g.players.find((p) => p.id === g.winnerId);
       $('victory-winner-text').textContent = `¡${winner.name} conquistó la isla con ${winner.totalVP} Puntos de Victoria!`;
+      const sorted = [...g.players].sort((a, b) => (b.totalVP || 0) - (a.totalVP || 0));
       const vsb = $('victory-scoreboard');
-      vsb.innerHTML = [...g.players]
-        .sort((a, b) => (b.totalVP || 0) - (a.totalVP || 0))
+      vsb.innerHTML = sorted
         .map((p) => `
           <div class="player-seat">
             <div class="seat-left">
@@ -2630,6 +2861,29 @@
             <span class="vp-badge">${p.totalVP} PV</span>
           </div>
         `).join('');
+      const statsWrap = $('victory-stats-wrap');
+      if (statsWrap) {
+        statsWrap.innerHTML = `
+          <table class="victory-stats-table" aria-label="Estadísticas de la partida">
+            <thead>
+              <tr><th>Jugador</th><th>Turnos</th><th>Recursos</th><th>Trades</th><th>Robos</th><th>Ruta</th></tr>
+            </thead>
+            <tbody>
+              ${sorted.map((p) => {
+                const st = p.stats || {};
+                return `<tr>
+                  <td><span class="color-dot" style="display:inline-block;margin-right:5px;vertical-align:middle;background:${p.color.hex}"></span>${escapeHtml(p.name)}</td>
+                  <td>${st.turns || 0}</td>
+                  <td>${st.resourcesProduced || 0}</td>
+                  <td>${st.tradesCompleted || 0}</td>
+                  <td>${st.stealsMade || 0}</td>
+                  <td>${p.roadLength || 0}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      }
       const amHost = state.room.hostId === state.youId;
       $('btn-restart-game').classList.toggle('hidden', !amHost);
       $('victory-dialog').showModal();
@@ -3142,6 +3396,7 @@
       }
     }
 
+    const lastBEdge = g.lastBuildHighlight || null;
     for (const edge of g.edges) {
       const v1 = g.vertices[edge.v1];
       const v2 = g.vertices[edge.v2];
@@ -3155,8 +3410,10 @@
         const len = Math.max(18, Math.hypot(dx, dy) - 10);
         const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
         const col = playerColorMap[edge.road];
+        const isLastRoad = lastBEdge && lastBEdge.type === 'road' && lastBEdge.id === edge.id;
         const rGrp = svgEl('g', { transform: `translate(${mx},${my}) rotate(${deg})` });
         rGrp.innerHTML = `
+          ${isLastRoad ? `<rect x="${-len / 2 - 2}" y="-7.5" width="${len + 4}" height="15" rx="5" fill="none" stroke="#fde047" stroke-width="2.4" class="last-build-pulse"/>` : ''}
           <rect x="${-len / 2}" y="-3.2" width="${len}" height="9.2" rx="3.4" fill="rgba(0,0,0,0.45)"/>
           <rect x="${-len / 2}" y="-4.8" width="${len}" height="9.6" rx="3.4" fill="#0b1322" stroke="#1e293b" stroke-width="0.8"/>
           <rect x="${-len / 2 + 1.4}" y="-3.4" width="${len - 2.8}" height="6.8" rx="2.4" fill="${col}"/>
@@ -3174,6 +3431,7 @@
         const sScale = g.isSeafarers ? 0.92 : 1;
         const isMovableTarget = validMovableShipSet.has(edge.id);
         const isSelectedOrigin = buildMode === 'move_ship_to' && moveShipFromEdgeId === edge.id;
+        const isLastShip = lastBEdge && lastBEdge.type === 'ship' && lastBEdge.id === edge.id;
         edgeLayer.appendChild(svgEl('line', {
           x1: v1.x, y1: v1.y, x2: v2.x, y2: v2.y,
           stroke: isSelectedOrigin ? '#fde047' : col,
@@ -3185,6 +3443,7 @@
           style: isMovableTarget ? 'cursor:pointer;' : ''
         });
         sGrp.innerHTML = `
+          ${isLastShip ? '<circle cx="0" cy="-2" r="18" fill="none" stroke="#fde047" stroke-width="2.5" class="last-build-pulse"/>' : ''}
           ${isMovableTarget ? '<circle cx="0" cy="-2" r="16" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2.2"/>' : ''}
           ${isSelectedOrigin ? '<circle cx="0" cy="-2" r="16" fill="rgba(253,224,71,0.28)" stroke="#fde047" stroke-width="2.2"/>' : ''}
           <ellipse cx="0" cy="8.5" rx="13" ry="3.2" fill="rgba(186,230,253,0.28)"/>
@@ -3240,10 +3499,12 @@
 
     // 5. Vertices (Customizable Settlements & Cities + Vector Board Knights)
     const vertexLayer = svgEl('g');
+    const lastB = g.lastBuildHighlight || null;
     const validVertexSet = new Set();
     const validKnightSpotSet = new Set();
     const validActivateKnightSet = new Set();
     const validUpgradeKnightSet = new Set();
+    const validChaseKnightSet = new Set();
     if (isMyTurn) {
       if (g.phase === 'setup_settlement') g.validActions.setupSettlements.forEach((id) => validVertexSet.add(id));
       else if (g.phase === 'main' && buildMode === 'settlement') g.validActions.settlements.forEach((id) => validVertexSet.add(id));
@@ -3251,6 +3512,7 @@
       else if (g.phase === 'main' && buildMode === 'recruit_knight') (g.validActions.knightSpots || []).forEach((id) => validKnightSpotSet.add(id));
       else if (g.phase === 'main' && buildMode === 'activate_knight') (g.validActions.activateKnights || []).forEach((id) => validActivateKnightSet.add(id));
       else if (g.phase === 'main' && buildMode === 'upgrade_knight') (g.validActions.upgradeKnights || []).forEach((id) => validUpgradeKnightSet.add(id));
+      else if (g.phase === 'main' && buildMode === 'chase_robber') (g.validActions.chaseRobberKnights || []).forEach((id) => validChaseKnightSet.add(id));
     }
 
     const bScale = g.isSeafarers ? 0.9 : 1;
@@ -3259,7 +3521,16 @@
         const color = playerColorMap[v.building.playerId];
         const styleId = playerStyleMap[v.building.playerId] || 'classic';
         const isUpgradeTarget = validVertexSet.has(v.id);
+        const isLastBuiltV = lastB && (lastB.type === 'settlement' || lastB.type === 'city') && lastB.id === v.id;
         const bGrp = svgEl('g', { style: isUpgradeTarget ? 'cursor:pointer;' : '' });
+
+        if (isLastBuiltV) {
+          bGrp.appendChild(svgEl('circle', {
+            cx: v.x, cy: v.y, r: 19,
+            fill: 'none', stroke: '#fde047', 'stroke-width': 2.5,
+            class: 'last-build-pulse'
+          }));
+        }
 
         if (isUpgradeTarget) {
           bGrp.appendChild(svgEl('circle', {
@@ -3284,7 +3555,8 @@
         const color = playerColorMap[v.knight.playerId];
         const isActivateTarget = validActivateKnightSet.has(v.id);
         const isUpgradeKnightTarget = validUpgradeKnightSet.has(v.id);
-        const isInteractive = isActivateTarget || isUpgradeKnightTarget;
+        const isChaseTarget = validChaseKnightSet.has(v.id);
+        const isInteractive = isActivateTarget || isUpgradeKnightTarget || isChaseTarget;
         const kGrp = svgEl('g', { style: isInteractive ? 'cursor:pointer;' : '' });
 
         const kTitle = svgEl('title');
@@ -3296,8 +3568,8 @@
         if (isInteractive) {
           kGrp.appendChild(svgEl('circle', {
             cx: v.x, cy: v.y, r: 16,
-            fill: isUpgradeKnightTarget ? 'rgba(192, 132, 252, 0.34)' : 'rgba(253, 224, 71, 0.32)',
-            stroke: isUpgradeKnightTarget ? '#c084fc' : '#fde047',
+            fill: isChaseTarget ? 'rgba(244, 63, 94, 0.34)' : (isUpgradeKnightTarget ? 'rgba(192, 132, 252, 0.34)' : 'rgba(253, 224, 71, 0.32)'),
+            stroke: isChaseTarget ? '#fb7185' : (isUpgradeKnightTarget ? '#c084fc' : '#fde047'),
             'stroke-width': 2.2
           }));
         }
@@ -3326,6 +3598,11 @@
         } else if (isUpgradeKnightTarget) {
           kGrp.addEventListener('click', () => {
             sendAction('upgrade_knight', { vertexId: v.id });
+            buildMode = null;
+          });
+        } else if (isChaseTarget) {
+          kGrp.addEventListener('click', () => {
+            sendAction('chase_robber_knight', { vertexId: v.id });
             buildMode = null;
           });
         }
@@ -3421,6 +3698,134 @@
     if (installBtn) installBtn.classList.add('hidden');
     showToast('¡Catán Online instalada como App!');
   });
+
+  // --- Web Audio Synthesizer (Zero External Files) & Soft Mobile Haptics ---
+  let soundMuted = localStorage.getItem('catan_muted') === '1';
+  let audioCtx = null;
+
+  function getAudioCtx() {
+    if (soundMuted) return null;
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.09, type = 'triangle', gainVal = 0.06, delay = 0) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(gainVal, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.01);
+    } catch (_e) { /* ignore */ }
+  }
+
+  function playSound(kind) {
+    if (kind === 'dice') {
+      playTone(320, 0.05, 'square', 0.035, 0);
+      playTone(460, 0.05, 'square', 0.035, 0.06);
+      playTone(580, 0.08, 'triangle', 0.05, 0.12);
+    } else if (kind === 'build') {
+      playTone(260, 0.08, 'triangle', 0.07, 0);
+      playTone(390, 0.12, 'triangle', 0.07, 0.07);
+    } else if (kind === 'trade') {
+      playTone(523, 0.09, 'sine', 0.06, 0);
+      playTone(659, 0.14, 'sine', 0.06, 0.08);
+    } else if (kind === 'robber') {
+      playTone(170, 0.22, 'sawtooth', 0.055, 0);
+      playTone(130, 0.28, 'sawtooth', 0.06, 0.14);
+    } else if (kind === 'turn') {
+      playTone(440, 0.08, 'sine', 0.045, 0);
+      playTone(554, 0.11, 'sine', 0.045, 0.07);
+    } else if (kind === 'victory') {
+      playTone(523, 0.14, 'triangle', 0.07, 0);
+      playTone(659, 0.14, 'triangle', 0.07, 0.12);
+      playTone(784, 0.16, 'triangle', 0.07, 0.24);
+      playTone(1046, 0.36, 'triangle', 0.08, 0.38);
+    }
+  }
+
+  function haptic(pattern = 18) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_e) { /* ignore */ }
+  }
+
+  function syncSoundIcons() {
+    const onIco = $('ico-sound-on');
+    const offIco = $('ico-sound-off');
+    if (onIco) onIco.classList.toggle('hidden', soundMuted);
+    if (offIco) offIco.classList.toggle('hidden', !soundMuted);
+  }
+  syncSoundIcons();
+
+  const soundBtn = $('btn-toggle-sound');
+  if (soundBtn) {
+    soundBtn.addEventListener('click', () => {
+      soundMuted = !soundMuted;
+      localStorage.setItem('catan_muted', soundMuted ? '1' : '0');
+      syncSoundIcons();
+      if (!soundMuted) {
+        playTone(520, 0.07, 'sine', 0.05, 0);
+        showToast('Sonidos activados');
+      } else {
+        showToast('Sonidos silenciados');
+      }
+    });
+  }
+
+  // --- Dice Distribution Stats Modal ---
+  function renderDiceStatsModal() {
+    const g = state.game;
+    const grid = $('dice-chart-grid');
+    const totalEl = $('stats-total-rolls');
+    if (!g || !grid) return;
+    const hist = g.diceHistory || {};
+    let totalRolls = 0;
+    let maxCount = 1;
+    for (let n = 2; n <= 12; n++) {
+      const c = Number(hist[n] || 0);
+      totalRolls += c;
+      if (c > maxCount) maxCount = c;
+    }
+    if (totalEl) totalEl.textContent = `Total de tiradas: ${totalRolls}`;
+    grid.innerHTML = '';
+    for (let n = 2; n <= 12; n++) {
+      const c = Number(hist[n] || 0);
+      const pct = totalRolls > 0 ? Math.max(3, Math.round((c / maxCount) * 100)) : 3;
+      const cls = n === 7 ? 'is-seven' : ((n === 6 || n === 8) ? 'is-hot' : '');
+      const col = document.createElement('div');
+      col.className = 'dice-bar-col';
+      col.innerHTML = `
+        <span class="dice-bar-count">${c}</span>
+        <div class="dice-bar-track"><div class="dice-bar-fill ${cls}" style="height:${pct}%"></div></div>
+        <span class="dice-bar-num">${n}</span>
+      `;
+      grid.appendChild(col);
+    }
+  }
+
+  const openStatsBtn = $('btn-open-stats');
+  if (openStatsBtn) {
+    openStatsBtn.addEventListener('click', () => {
+      renderDiceStatsModal();
+      const dlg = $('stats-dialog');
+      if (dlg && !dlg.open) dlg.showModal();
+    });
+  }
 
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (c) => ({

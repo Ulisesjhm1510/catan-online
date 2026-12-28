@@ -819,6 +819,9 @@ class CatanGame {
     this.rollSeq = 0;
     this.lastProduction = null;
     this.playedDevCardThisTurn = false;
+    this.movedShipThisTurn = false;
+    this.tradeOffersThisTurn = 0;
+    this.maxTradesPerTurn = 3;
     this.roadBuildingRemaining = 0;
 
     this.pendingDiscards = {};
@@ -833,6 +836,19 @@ class CatanGame {
 
     this.winnerId = null;
     this.logs = [];
+
+    this.diceHistory = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0 };
+    this.buildHighlightSeq = 0;
+    this.lastBuildHighlight = null;
+    this.statsByPlayer = {};
+    for (const pl of this.players) {
+      this.statsByPlayer[pl.id] = {
+        turns: 0,
+        resourcesProduced: 0,
+        tradesCompleted: 0,
+        stealsMade: 0
+      };
+    }
 
     const modeLabel = this.isSeafarers
       ? 'Catán: Navegantes (Seafarers)'
@@ -849,6 +865,45 @@ class CatanGame {
   addLog(text, type = 'info') {
     this.logs.push({ id: this.logs.length + 1, text, type, ts: Date.now() });
     if (this.logs.length > 80) this.logs.shift();
+  }
+
+  recordBuildHighlight(type, id, playerId) {
+    this.buildHighlightSeq++;
+    const p = this.getPlayer(playerId);
+    this.lastBuildHighlight = {
+      seq: this.buildHighlightSeq,
+      type,
+      id,
+      playerId,
+      color: (p && p.color && p.color.hex) || '#fde047'
+    };
+  }
+
+  getValidChaseRobberKnights(playerId) {
+    if (!this.isKnights || this.robberHex === null || this.robberHex === undefined) return [];
+    const rHex = this.hexes[this.robberHex];
+    if (!rHex) return [];
+    return rHex.vertices.filter((vid) => {
+      const k = this.vertices[vid] && this.vertices[vid].knight;
+      return k && k.playerId === playerId && k.active;
+    });
+  }
+
+  chaseRobberWithKnight(playerId, vertexId) {
+    this.assertTurn(playerId);
+    if (!this.isKnights) throw new Error('Solo disponible en Ciudades y Caballeros / Mega Catán.');
+    if (this.phase !== 'main') throw new Error('Solo puedes expulsar al Ladrón en tu fase principal.');
+    const v = this.vertices[vertexId];
+    if (!v || !v.knight || v.knight.playerId !== playerId || !v.knight.active) {
+      throw new Error('Debes elegir uno de tus Caballeros activos adyacente al Ladrón.');
+    }
+    const rHex = this.hexes[this.robberHex];
+    if (!rHex || !rHex.vertices.includes(vertexId)) {
+      throw new Error('Ese Caballero no está adyacente al Ladrón.');
+    }
+    v.knight.active = false;
+    this.phase = 'move_robber';
+    this.addLog(`⚔️ ${this.currentPlayer.name} usó su Caballero para expulsar al Ladrón (el Caballero queda inactivo).`, 'robber');
   }
 
   get currentPlayer() {
@@ -1589,6 +1644,8 @@ class CatanGame {
     }
 
     this.lastDice = { d1, d2, total, eventDie };
+    this.diceHistory[total] = (this.diceHistory[total] || 0) + 1;
+    if (this.statsByPlayer[this.currentPlayer.id]) this.statsByPlayer[this.currentPlayer.id].turns++;
     this.addLog(`🎲 ${this.currentPlayer.name} tiró ${d1} + ${d2} = ${total}.`, 'dice');
 
     if (this.isKnights && eventDie) {
@@ -1689,6 +1746,12 @@ class CatanGame {
           const isCoastal = Boolean(v.port) || v.hexes.length < 3 || v.hexes.some((hid) => this.hexes[hid].terrain === 'sea');
           if (isCoastal) owner.fish += 1;
         }
+      }
+    }
+
+    for (const ev of productionEvents) {
+      if (this.statsByPlayer[ev.playerId]) {
+        this.statsByPlayer[ev.playerId].resourcesProduced += ev.amount;
       }
     }
 
@@ -1850,6 +1913,7 @@ class CatanGame {
       const stolen = pool[Math.floor(Math.random() * pool.length)];
       victim.resources[stolen]--;
       thief.resources[stolen]++;
+      if (this.statsByPlayer[thiefId]) this.statsByPlayer[thiefId].stealsMade++;
       this.addLog(`🏴‍☠️ ${thief.name} robó 1 carta al azar de ${victim.name}.`, 'robber');
     }
     this.stealCandidates = [];
@@ -1864,6 +1928,7 @@ class CatanGame {
       this.edges[edgeId].road = playerId;
       p.roadsLeft--;
       this.roadBuildingRemaining--;
+      this.recordBuildHighlight('road', edgeId, playerId);
       this.addLog(`🛣️ ${p.name} construyó un camino gratis.`, 'build');
       this.updateLongestRoad();
       if (this.checkVictory()) return;
@@ -1882,6 +1947,7 @@ class CatanGame {
     deductResources(p.resources, BUILD_COSTS.road);
     this.edges[edgeId].road = playerId;
     p.roadsLeft--;
+    this.recordBuildHighlight('road', edgeId, playerId);
     this.addLog(`🛣️ ${p.name} construyó un camino.`, 'build');
     this.updateLongestRoad();
     this.checkVictory();
@@ -1897,6 +1963,7 @@ class CatanGame {
       this.edges[edgeId].ship = playerId;
       p.shipsLeft--;
       this.roadBuildingRemaining--;
+      this.recordBuildHighlight('ship', edgeId, playerId);
       this.addLog(`⛵ ${p.name} botó un barco gratis.`, 'build');
       this.revealAroundEdge(playerId, edgeId);
       this.updateLongestRoad();
@@ -1916,6 +1983,7 @@ class CatanGame {
     deductResources(p.resources, BUILD_COSTS.ship);
     this.edges[edgeId].ship = playerId;
     p.shipsLeft--;
+    this.recordBuildHighlight('ship', edgeId, playerId);
     this.addLog(`⛵ ${p.name} construyó un barco.`, 'build');
     this.revealAroundEdge(playerId, edgeId);
     this.updateLongestRoad();
@@ -1932,6 +2000,7 @@ class CatanGame {
     deductResources(p.resources, BUILD_COSTS.settlement);
     this.vertices[vertexId].building = { playerId, type: 'settlement' };
     p.settlementsLeft--;
+    this.recordBuildHighlight('settlement', vertexId, playerId);
     this.addLog(`🏠 ${p.name} construyó un poblado.`, 'build');
 
     // Seafarers: +2 VP Island Discovery bonus when colonizing a new outer island
@@ -1961,6 +2030,7 @@ class CatanGame {
     this.vertices[vertexId].building = { playerId, type: 'city' };
     p.citiesLeft--;
     p.settlementsLeft++;
+    this.recordBuildHighlight('city', vertexId, playerId);
     this.addLog(`🏰 ${p.name} mejoró un poblado a ciudad.`, 'build');
     this.updateHarbormaster();
     this.checkVictory();
@@ -2083,6 +2153,9 @@ class CatanGame {
   proposeTrade(playerId, give, want) {
     this.assertTurn(playerId);
     if (this.phase !== 'main') throw new Error('Solo puedes ofrecer tratos en tu fase principal.');
+    if (this.tradeOffersThisTurn >= this.maxTradesPerTurn) {
+      throw new Error(`Ya alcanzaste el límite de ${this.maxTradesPerTurn} ofertas de comercio este turno.`);
+    }
 
     const p = this.currentPlayer;
     const cleanGive = emptyResources();
@@ -2120,6 +2193,7 @@ class CatanGame {
       throw new Error('Nadie en la mesa tiene esos recursos para aceptar tu oferta.');
     }
 
+    this.tradeOffersThisTurn++;
     this.activeTrade = {
       id: this.nextTradeId++,
       fromId: playerId,
@@ -2131,7 +2205,7 @@ class CatanGame {
 
     const gStr = formatResList(cleanGive);
     const wStr = formatResList(cleanWant);
-    this.addLog(`🤝 ${p.name} ofrece ${gStr} a cambio de ${wStr}.`, 'trade');
+    this.addLog(`🤝 ${p.name} ofrece ${gStr} a cambio de ${wStr} (${this.tradeOffersThisTurn}/${this.maxTradesPerTurn}).`, 'trade');
   }
 
   respondTrade(playerId, tradeId, accept) {
@@ -2199,6 +2273,8 @@ class CatanGame {
       proposer.resources[r] += this.activeTrade.want[r];
     }
 
+    if (this.statsByPlayer[proposerId]) this.statsByPlayer[proposerId].tradesCompleted++;
+    if (this.statsByPlayer[partnerId]) this.statsByPlayer[partnerId].tradesCompleted++;
     this.addLog(`🤝 ¡Trato cerrado entre ${proposer.name} y ${partner.name}!`, 'trade');
     this.activeTrade = null;
   }
@@ -2267,6 +2343,7 @@ class CatanGame {
     this.lastDice = null;
     this.playedDevCardThisTurn = false;
     this.movedShipThisTurn = false;
+    this.tradeOffersThisTurn = 0;
     this.turnNumber++;
     this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
     this.phase = 'roll';
@@ -2287,6 +2364,7 @@ class CatanGame {
       knightSpots: isMyTurn && this.phase === 'main' ? this.getValidKnightSpots(viewerId) : [],
       activateKnights: isMyTurn && this.phase === 'main' ? this.getValidActivateKnights(viewerId) : [],
       upgradeKnights: isMyTurn && this.phase === 'main' ? this.getValidUpgradeKnights(viewerId) : [],
+      chaseRobberKnights: isMyTurn && this.phase === 'main' ? this.getValidChaseRobberKnights(viewerId) : [],
       movableShips: isMyTurn && this.phase === 'main' ? this.getValidMovableShips(viewerId) : [],
       pirateLairs: isMyTurn && this.phase === 'main' ? this.getValidPirateLairs(viewerId) : []
     };
@@ -2323,6 +2401,8 @@ class CatanGame {
       turnNumber: this.turnNumber,
       currentPlayerId: this.currentPlayer.id,
       lastDice: this.lastDice,
+      diceHistory: this.diceHistory,
+      lastBuildHighlight: this.lastBuildHighlight,
       lastProduction: this.lastProduction,
       devDeckCount: this.devDeck.length,
       playedDevCardThisTurn: this.playedDevCardThisTurn,
@@ -2331,6 +2411,8 @@ class CatanGame {
       pendingGoldPicks: this.pendingGoldPicks,
       stealCandidates: isMyTurn && this.phase === 'steal' ? this.stealCandidates : [],
       activeTrade: this.activeTrade,
+      tradeOffersThisTurn: this.tradeOffersThisTurn,
+      maxTradesPerTurn: this.maxTradesPerTurn,
       longestRoadOwner: this.longestRoadOwner,
       longestRoadLength: this.longestRoadLength,
       largestArmyOwner: this.largestArmyOwner,
@@ -2368,6 +2450,7 @@ class CatanGame {
           devCardCount: p.devCards.length,
           devCards: isSelf || isFinished ? p.devCards : null,
           knightsPlayed: p.knightsPlayed,
+          roadLength: this.computeLongestRoadForPlayer(p.id),
           roadsLeft: p.roadsLeft,
           shipsLeft: p.shipsLeft,
           settlementsLeft: p.settlementsLeft,
@@ -2375,7 +2458,8 @@ class CatanGame {
           knightsLeft: p.knightsLeft,
           discoveredIslands: p.discoveredIslands.size,
           publicVP: this.getPublicVP(p.id),
-          totalVP: isSelf || isFinished ? this.getTotalVP(p.id) : null
+          totalVP: isSelf || isFinished ? this.getTotalVP(p.id) : null,
+          stats: this.statsByPlayer[p.id] || { turns: 0, resourcesProduced: 0, tradesCompleted: 0, stealsMade: 0 }
         };
       })
     };
