@@ -17,6 +17,18 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 
+app.get('/', (req, res) => {
+  if (req.query && req.query.room) {
+    const code = encodeURIComponent(String(req.query.room).toUpperCase());
+    return res.redirect(302, `/catan?room=${code}`);
+  }
+  return res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get(['/catan', '/catan/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'catan.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (_req, res) => {

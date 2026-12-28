@@ -1124,7 +1124,7 @@
 
   function copyInviteLink() {
     if (!state.room) return;
-    const url = `${location.origin}/?room=${state.room.code}`;
+    const url = `${location.origin}/catan?room=${state.room.code}`;
     navigator.clipboard.writeText(url).then(
       () => showToast(`Enlace copiado: sala ${state.room.code}`),
       () => showToast(`Código de sala: ${state.room.code}`)

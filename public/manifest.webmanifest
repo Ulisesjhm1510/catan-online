@@ -1,7 +1,7 @@
 {
-  "name": "Catán Online — Edición Deluxe",
-  "short_name": "Catán Online",
-  "description": "Catán multijugador 3-4 jugadores: Clásico, Navegantes, Ciudades y Caballeros, Blind, Explorers & Pirates, Traders & Barbarians y Mega Catán.",
+  "name": "DigiGames — Tu Portal de Juegos Online",
+  "short_name": "DigiGames",
+  "description": "Portal multijugador online con Catán Edición Deluxe y más juegos próximamente.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

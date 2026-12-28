@@ -4231,3 +4231,26 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Back to DigiGames Hub Pill on Catán Entry */
+.back-hub-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #bae6fd;
+  text-decoration: none;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.back-hub-pill:hover {
+  background: rgba(14, 165, 233, 0.26);
+  border-color: rgba(125, 211, 252, 0.7);
+  transform: translateX(-2px);
+}
