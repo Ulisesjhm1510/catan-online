@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#081524">
+  <meta name="theme-color" content="#071321">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DigiGames">
-  <title>DigiGames — Tu Portal de Juegos Online</title>
+  <title>DigiGames — Juegos de Mesa Online</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
@@ -25,8 +25,7 @@
     <header class="hub-header">
       <a href="/" class="hub-brand">
         <span class="hub-logo" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="28" height="28">
-            <rect x="4" y="4" width="32" height="32" rx="9" fill="url(#dg-grad)" stroke="#fef3c7" stroke-width="1.5"/>
+          <svg viewBox="0 0 40 40" width="30" height="30">
             <defs>
               <linearGradient id="dg-grad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#38bdf8"/>
@@ -34,149 +33,112 @@
                 <stop offset="100%" stop-color="#a855f7"/>
               </linearGradient>
             </defs>
+            <rect x="3" y="3" width="34" height="34" rx="10" fill="url(#dg-grad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.4"/>
             <path d="M13 20h6M16 17v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
-            <circle cx="25.5" cy="18.2" r="1.9" fill="#fde047"/>
-            <circle cx="27.8" cy="22.2" r="1.9" fill="#34d399"/>
+            <circle cx="25.5" cy="18" r="2" fill="#fde047"/>
+            <circle cx="27.8" cy="22.4" r="2" fill="#34d399"/>
           </svg>
         </span>
         <span class="hub-brand-text">Digi<strong>Games</strong></span>
       </a>
 
-      <div class="hub-header-right">
-        <span id="hub-live-pill" class="hub-live-pill">
-          <span class="live-dot"></span>
-          <span id="hub-live-text">Catán en vivo</span>
-        </span>
-      </div>
+      <span class="hub-live-pill">
+        <span class="live-dot"></span>
+        <span id="hub-live-text">2 juegos en vivo</span>
+      </span>
     </header>
 
-    <!-- Hero Title -->
+    <!-- Hero -->
     <section class="hub-hero">
-      <span class="hub-kicker">✦ Sala de Juegos Multijugador ✦</span>
       <h1 class="hub-title">Elige tu juego y entra a la mesa</h1>
       <p class="hub-subtitle">
-        Un solo lugar para todos nuestros juegos online con amigos. Crea una sala, comparte el enlace y juega desde PC o teléfono sin instalar nada.
+        Salas privadas en tiempo real con amigos o Bots IA. Funciona directo en PC y teléfono.
       </p>
     </section>
 
-    <!-- Games Grid -->
-    <main class="hub-grid" aria-label="Catálogo de juegos">
-      <!-- Featured Live Game: Catán Online -->
-      <a href="/catan" class="game-card game-card-featured">
-        <div class="game-art game-art-catan" aria-hidden="true">
-          <svg viewBox="0 0 280 150" class="catan-art-svg">
+    <!-- Symmetric 2-Card Games Grid -->
+    <main class="hub-grid" aria-label="Juegos disponibles">
+      <!-- Card 1: Catán Online -->
+      <a href="/catan" class="game-card card-catan">
+        <div class="game-art art-catan" aria-hidden="true">
+          <svg viewBox="0 0 360 190" class="art-svg" preserveAspectRatio="xMidYMid slice">
             <defs>
-              <linearGradient id="sea-bg" x1="0" y1="0" x2="1" y2="1">
+              <linearGradient id="catan-sea" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#0c4a6e"/>
                 <stop offset="100%" stop-color="#082f49"/>
               </linearGradient>
             </defs>
-            <rect width="280" height="150" fill="url(#sea-bg)"/>
-            <!-- Decorative Hex Island Cluster -->
-            <g transform="translate(140,76)">
-              <polygon points="0,-32 28,-16 28,16 0,32 -28,16 -28,-16" fill="#eab308" stroke="#fef3c7" stroke-width="2.5"/>
-              <polygon points="-48,-4 -20,-20 8,-4 8,28 -20,44 -48,28" fill="#16a34a" stroke="#fef3c7" stroke-width="2.2" transform="translate(-8,-26)"/>
-              <polygon points="48,-4 76,-20 104,-4 104,28 76,44 48,28" fill="#b45309" stroke="#fef3c7" stroke-width="2.2" transform="translate(-20,-26)"/>
-              <polygon points="0,-32 28,-16 28,16 0,32 -28,16 -28,-16" fill="#64748b" stroke="#fef3c7" stroke-width="2.2" transform="translate(-28,48)"/>
-              <polygon points="0,-32 28,-16 28,16 0,32 -28,16 -28,-16" fill="#84cc16" stroke="#fef3c7" stroke-width="2.2" transform="translate(28,48)"/>
-              <!-- Dice Badge -->
-              <g transform="translate(0,-2)">
-                <circle r="13" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
-                <text text-anchor="middle" dominant-baseline="central" fill="#dc2626" font-size="13" font-weight="900" font-family="Plus Jakarta Sans, sans-serif">6</text>
+            <rect width="360" height="190" fill="url(#catan-sea)"/>
+            <g transform="translate(180,98)">
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#eab308" stroke="#fef3c7" stroke-width="2.5"/>
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#16a34a" stroke="#fef3c7" stroke-width="2.3" transform="translate(-62,-18)"/>
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#b45309" stroke="#fef3c7" stroke-width="2.3" transform="translate(62,-18)"/>
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#64748b" stroke="#fef3c7" stroke-width="2.3" transform="translate(-31,36)"/>
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#84cc16" stroke="#fef3c7" stroke-width="2.3" transform="translate(31,36)"/>
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#15803d" stroke="#fef3c7" stroke-width="2.3" transform="translate(-31,-54)"/>
+              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#d97706" stroke="#fef3c7" stroke-width="2.3" transform="translate(31,-54)"/>
+              <g>
+                <circle r="15" fill="#fef3c7" stroke="#78350f" stroke-width="2.2"/>
+                <text text-anchor="middle" dominant-baseline="central" fill="#dc2626" font-size="14" font-weight="900" font-family="Plus Jakarta Sans, sans-serif">8</text>
               </g>
-              <!-- Tiny Red Settlement -->
-              <g transform="translate(28,-16)">
-                <polygon points="0,-9 8,-2 6,-2 6,6 -6,6 -6,-2 -8,-2" fill="#e11d48" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+              <g transform="translate(31,-18)">
+                <polygon points="0,-10 9,-2 6.5,-2 6.5,7 -6.5,7 -6.5,-2 -9,-2" fill="#e11d48" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
               </g>
             </g>
           </svg>
-          <span class="game-status-badge is-live">● Disponible</span>
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">3–4 jugadores</span>
         </div>
 
-        <div class="game-card-body">
-          <div class="game-card-head">
-            <h2>Catán Online</h2>
-            <span class="game-players-pill">3–4 jugadores</span>
-          </div>
-          <p class="game-card-desc">
-            Edición Deluxe con 7 modos completos: Clásico, Navegantes, Ciudades y Caballeros, Blind, Explorers &amp; Pirates, Traders &amp; Barbarians y Mega Catán.
+        <div class="game-body">
+          <h2>Catán Online</h2>
+          <p class="game-desc">
+            Edición Deluxe con 7 modos completos: Clásico, Navegantes, Caballeros, Blind, Explorers, Traders y Mega Catán.
           </p>
           <div class="game-tags">
             <span>7 Modos</span>
-            <span>Bots IA</span>
             <span>Comercio</span>
-            <span>Sonidos + App</span>
+            <span>Bots IA</span>
           </div>
-          <div class="game-card-cta">
-            <span class="cta-btn">Entrar a Catán ➔</span>
-          </div>
+          <span class="cta-btn cta-gold">Jugar Catán ➔</span>
         </div>
       </a>
 
-      <!-- Upcoming Game Slot 1 -->
-      <article class="game-card game-card-soon" aria-disabled="true">
-        <div class="game-art game-art-soon game-art-impostor" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3a6 6 0 0 0-6 6v2l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z"/>
-            <path d="M9 14v1a3 3 0 0 0 6 0v-1"/>
-            <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor"/>
-            <circle cx="14.5" cy="9.5" r="0.8" fill="currentColor"/>
-          </svg>
-          <span class="game-status-badge is-soon">Próximamente</span>
-        </div>
-        <div class="game-card-body">
-          <div class="game-card-head">
-            <h2>Impostor / Mafia</h2>
-            <span class="game-players-pill">4–10 jugadores</span>
+      <!-- Card 2: Scrabble Online -->
+      <a href="/scrabble" class="game-card card-scrabble">
+        <div class="game-art art-scrabble" aria-hidden="true">
+          <div class="scrabble-word">
+            <div class="tile">S<span>1</span></div>
+            <div class="tile">C<span>3</span></div>
+            <div class="tile">R<span>1</span></div>
+            <div class="tile">A<span>1</span></div>
+            <div class="tile">B<span>3</span></div>
+            <div class="tile">B<span>3</span></div>
+            <div class="tile">L<span>1</span></div>
+            <div class="tile">E<span>1</span></div>
           </div>
-          <p class="game-card-desc">
-            Deducción social rápida con roles secretos, votación en tiempo real y rondas nocturnas.
+          <span class="status-pill">● En vivo</span>
+          <span class="players-pill">2–4 jugadores</span>
+        </div>
+
+        <div class="game-body">
+          <h2>Scrabble Online</h2>
+          <p class="game-desc">
+            Tablero oficial 15×15 con 100 fichas en español (incluye Ñ y 2 comodines), casillas dobles/triples y Bots IA.
           </p>
           <div class="game-tags">
-            <span>Deducción</span>
-            <span>Chat</span>
+            <span>Español</span>
+            <span>15×15</span>
+            <span>Bots IA</span>
           </div>
+          <span class="cta-btn cta-emerald">Jugar Scrabble ➔</span>
         </div>
-      </article>
-
-      <!-- Upcoming Game Slot 2 -->
-      <article class="game-card game-card-soon" aria-disabled="true">
-        <div class="game-art game-art-soon game-art-trivia" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M9.5 9.2a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8v.4"/>
-            <circle cx="12" cy="17" r="0.8" fill="currentColor"/>
-          </svg>
-          <span class="game-status-badge is-soon">Próximamente</span>
-        </div>
-        <div class="game-card-body">
-          <div class="game-card-head">
-            <h2>Trivia Mesa</h2>
-            <span class="game-players-pill">2–8 jugadores</span>
-          </div>
-          <p class="game-card-desc">
-            Preguntas por categorías con timer, rachas de puntos y tabla de posiciones en vivo.
-          </p>
-          <div class="game-tags">
-            <span>Rápida</span>
-            <span>Puntos</span>
-          </div>
-        </div>
-      </article>
-
-      <!-- Upcoming Game Slot 3 -->
-      <article class="game-card game-card-soon game-card-slot" aria-disabled="true">
-        <div class="game-slot-inner">
-          <span class="game-slot-plus">+</span>
-          <h3>Próximo juego</h3>
-          <p>Espacio listo para agregar cualquier nuevo juego que creemos aquí.</p>
-        </div>
-      </article>
+      </a>
     </main>
 
     <footer class="hub-footer">
-      <span><strong>DigiGames</strong> · Portal de juegos multijugador</span>
-      <a href="/catan">Ir directo a Catán ➔</a>
+      <span><strong>DigiGames</strong> · Mesa de juegos online</span>
+      <span id="hub-rooms-info">Listo para crear sala</span>
     </footer>
   </div>
 
@@ -188,12 +150,13 @@
       fetch('/health')
         .then((r) => r.json())
         .then((d) => {
-          const el = document.getElementById('hub-live-text');
-          if (!el) return;
-          if (d && d.rooms > 0) {
-            el.textContent = `${d.rooms} ${d.rooms === 1 ? 'sala activa' : 'salas activas'}`;
-          } else {
-            el.textContent = 'Catán en vivo';
+          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0);
+          const info = document.getElementById('hub-rooms-info');
+          const pill = document.getElementById('hub-live-text');
+          if (total > 0) {
+            const label = `${total} ${total === 1 ? 'sala activa' : 'salas activas'}`;
+            if (info) info.textContent = label;
+            if (pill) pill.textContent = label;
           }
         })
         .catch(() => {});

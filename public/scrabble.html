@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#081524">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Scrabble Online — DigiGames</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/scrabble.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="scr-lobby">
+    <div class="scr-card" id="entry-panel">
+      <a href="/" class="back-hub-pill">← DigiGames</a>
+      <div class="scr-brand-row">
+        <div class="scr-tile-logo" aria-hidden="true">S<span>1</span></div>
+        <div>
+          <h1 class="scr-title">Scrabble Online</h1>
+          <p class="scr-sub">Español · 100 fichas (incluye Ñ) · 2 a 4 jugadores</p>
+        </div>
+      </div>
+
+      <label class="scr-field">
+        <span>Tu nombre</span>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Sofía" autocomplete="off">
+      </label>
+
+      <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Scrabble</button>
+
+      <div class="scr-divider"><span>o únete con un código</span></div>
+
+      <div class="scr-join-row">
+        <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Código de sala">
+        <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+      </div>
+
+      <p id="lobby-error" class="scr-error hidden" role="alert"></p>
+    </div>
+
+    <div class="scr-card hidden" id="waiting-panel">
+      <div class="scr-room-head">
+        <div>
+          <span class="scr-kicker">Sala de Scrabble</span>
+          <h2 class="scr-code" id="lobby-code">----</h2>
+        </div>
+        <div class="scr-head-actions">
+          <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+          <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm">Salir</button>
+        </div>
+      </div>
+
+      <h3 class="scr-sec-title">Jugadores (<span id="seat-count">0</span>/4) · Mín. 2</h3>
+      <ul id="lobby-players" class="scr-seat-list"></ul>
+
+      <div id="host-controls" class="scr-host-actions hidden">
+        <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+        <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>Iniciar Partida</button>
+      </div>
+      <p id="guest-wait-msg" class="scr-wait hidden">Esperando a que el anfitrión inicie...</p>
+
+      <div class="scr-lobby-chat">
+        <ul id="lobby-chat-list" class="scr-chat-list"></ul>
+        <form id="lobby-chat-form" class="scr-chat-form">
+          <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="scr-game hidden">
+    <header class="scr-topbar">
+      <div class="scr-top-left">
+        <span class="scr-top-brand">Scrabble</span>
+        <span class="scr-pill" id="hud-code">----</span>
+        <span class="scr-pill scr-turn-pill" id="hud-turn">Turno</span>
+        <span class="scr-pill scr-bag-pill" id="hud-bag" title="Fichas restantes en la bolsa">Bolsa: 100</span>
+      </div>
+      <div class="scr-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm mobile-only">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <div id="mobile-players-strip" class="scr-mobile-strip"></div>
+
+    <div class="scr-layout">
+      <!-- Left Scoreboard (Desktop) -->
+      <aside class="scr-sidebar scr-sidebar-left">
+        <h2 class="scr-panel-title">Puntuación</h2>
+        <div id="scoreboard" class="scr-scoreboard"></div>
+        <div class="scr-legend">
+          <span class="lg-tw">3P</span> Triple Palabra
+          <span class="lg-dw">2P</span> Doble Palabra
+          <span class="lg-tl">3L</span> Triple Letra
+          <span class="lg-dl">2L</span> Doble Letra
+        </div>
+      </aside>
+
+      <!-- Center Board -->
+      <main class="scr-stage">
+        <div class="scr-board-wrap">
+          <div id="scrabble-board" class="scr-board" role="grid" aria-label="Tablero Scrabble 15 por 15"></div>
+        </div>
+      </main>
+
+      <!-- Right Log & Chat -->
+      <div id="drawer-backdrop" class="scr-backdrop hidden"></div>
+      <aside id="right-drawer" class="scr-sidebar scr-sidebar-right">
+        <div class="scr-tabs">
+          <button id="tab-log" type="button" class="scr-tab active">Jugadas</button>
+          <button id="tab-chat" type="button" class="scr-tab">Chat</button>
+          <button id="btn-close-drawer" type="button" class="scr-close-drawer mobile-only">✕</button>
+        </div>
+        <div id="panel-log" class="scr-feed">
+          <ul id="game-log" class="scr-log-list"></ul>
+        </div>
+        <div id="panel-chat" class="scr-feed hidden">
+          <ul id="game-chat" class="scr-chat-list"></ul>
+          <form id="chat-form" class="scr-chat-form">
+            <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Player Rack & Actions -->
+    <footer class="scr-dock">
+      <div class="scr-rack-row">
+        <div id="rack-preview" class="scr-preview">Toca una ficha y luego una casilla del tablero</div>
+        <div id="player-rack" class="scr-rack" aria-label="Tu atril de fichas"></div>
+      </div>
+      <div class="scr-actions">
+        <button id="btn-shuffle" type="button" class="btn btn-ghost btn-sm">Mezclar</button>
+        <button id="btn-clear" type="button" class="btn btn-ghost btn-sm">Limpiar</button>
+        <button id="btn-exchange" type="button" class="btn btn-secondary btn-sm">Cambiar</button>
+        <button id="btn-pass" type="button" class="btn btn-secondary btn-sm">Pasar</button>
+        <button id="btn-submit-word" type="button" class="btn btn-primary" disabled>Enviar jugada</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Blank Tile Letter Picker Dialog -->
+  <dialog id="blank-dialog" closedby="any" aria-labelledby="blank-title">
+    <div class="dlg-head">
+      <h2 id="blank-title">Elige la letra del Comodín</h2>
+      <button type="button" class="btn-x" data-close="blank-dialog">✕</button>
+    </div>
+    <div id="blank-letters" class="blank-grid"></div>
+  </dialog>
+
+  <!-- Exchange Tiles Dialog -->
+  <dialog id="exchange-dialog" closedby="any" aria-labelledby="exchange-title">
+    <div class="dlg-head">
+      <h2 id="exchange-title">Cambiar fichas con la bolsa</h2>
+      <button type="button" class="btn-x" data-close="exchange-dialog">✕</button>
+    </div>
+    <p class="dlg-sub">Toca las fichas que quieres devolver a la bolsa:</p>
+    <div id="exchange-rack" class="exchange-rack"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn btn-ghost" data-close="exchange-dialog">Cancelar</button>
+      <button id="btn-confirm-exchange" type="button" class="btn btn-primary" disabled>Cambiar fichas</button>
+    </div>
+  </dialog>
+
+  <!-- Victory Dialog -->
+  <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-title">
+    <div class="dlg-head">
+      <h2 id="victory-title">¡Fin de la partida!</h2>
+      <button type="button" class="btn-x" data-close="victory-dialog">✕</button>
+    </div>
+    <p id="victory-winner" class="dlg-winner"></p>
+    <div id="victory-scores" class="scr-scoreboard"></div>
+    <div class="dlg-foot">
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir</button>
+      <button id="btn-restart" type="button" class="btn btn-primary hidden">Revancha rápida</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="scr-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/scrabble.js"></script>
+</body>
+</html>
