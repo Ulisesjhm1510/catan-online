@@ -1297,8 +1297,15 @@ function attachScrabbleSocket(ws) {
           if (!room) throw new Error(`No existe la sala "${code}".`);
 
           if (token) {
-            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            const existing = room.players.find((p) => p.token === token);
             if (existing) {
+              existing.isBot = false;
+              existing.leftByChoice = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              if (room.game) {
+                const gp = room.game.players.find((p) => p.id === existing.id);
+                if (gp) { gp.isBot = false; gp.name = existing.name; }
+              }
               existing.ws = ws;
               currentRoom = room;
               currentPlayer = existing;
@@ -1527,8 +1534,15 @@ function attachCartasSocket(ws) {
           if (!room) throw new Error(`No existe la sala "${code}".`);
 
           if (token) {
-            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            const existing = room.players.find((p) => p.token === token);
             if (existing) {
+              existing.isBot = false;
+              existing.leftByChoice = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              if (room.game) {
+                const gp = room.game.players.find((p) => p.id === existing.id);
+                if (gp) { gp.isBot = false; gp.name = existing.name; }
+              }
               existing.ws = ws;
               currentRoom = room;
               currentPlayer = existing;
@@ -1777,8 +1791,15 @@ function attachFiltroSocket(ws) {
           if (!room) throw new Error(`No existe la sala "${code}".`);
 
           if (token) {
-            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            const existing = room.players.find((p) => p.token === token);
             if (existing) {
+              existing.isBot = false;
+              existing.leftByChoice = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              if (room.game) {
+                const gp = room.game.players.find((p) => p.id === existing.id);
+                if (gp) { gp.isBot = false; gp.name = existing.name; }
+              }
               existing.ws = ws;
               currentRoom = room;
               currentPlayer = existing;
@@ -2007,8 +2028,15 @@ function attachBroteSocket(ws) {
           if (!room) throw new Error(`No existe la sala "${code}".`);
 
           if (token) {
-            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            const existing = room.players.find((p) => p.token === token);
             if (existing) {
+              existing.isBot = false;
+              existing.leftByChoice = false;
+              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+              if (room.game) {
+                const gp = room.game.players.find((p) => p.id === existing.id);
+                if (gp) { gp.isBot = false; gp.name = existing.name; }
+              }
               existing.ws = ws;
               currentRoom = room;
               currentPlayer = existing;
