@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071321">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Cartas Sin Filtro — DigiGames</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/filtro.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="fl-lobby">
+    <div class="fl-card" id="entry-panel">
+      <a href="/" class="back-hub-pill">← DigiGames</a>
+      <div class="fl-brand-row">
+        <div class="fl-logo-pair" aria-hidden="true">
+          <span class="lg-black">___</span>
+          <span class="lg-white">?</span>
+        </div>
+        <div>
+          <h1 class="fl-title">Cartas Sin Filtro</h1>
+          <p class="fl-sub">3 a 8 jugadores · Humor absurdo y respuestas anónimas</p>
+        </div>
+      </div>
+
+      <label class="fl-field">
+        <span>Tu nombre</span>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Camila" autocomplete="off">
+      </label>
+
+      <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala</button>
+      <div class="fl-divider"><span>o únete con un código</span></div>
+      <div class="fl-join-row">
+        <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Código de sala">
+        <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+      </div>
+      <p id="lobby-error" class="fl-error hidden" role="alert"></p>
+    </div>
+
+    <div class="fl-card hidden" id="waiting-panel">
+      <div class="fl-room-head">
+        <div>
+          <span class="fl-kicker">Sala de Cartas Sin Filtro</span>
+          <h2 class="fl-code" id="lobby-code">----</h2>
+        </div>
+        <div class="fl-head-actions">
+          <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+          <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm">Salir</button>
+        </div>
+      </div>
+      <h3 class="fl-sec-title">Jugadores (<span id="seat-count">0</span>/8) · Mín. 3</h3>
+      <ul id="lobby-players" class="fl-seat-list"></ul>
+      <div id="host-controls" class="fl-host-actions hidden">
+        <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+        <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>Iniciar Partida</button>
+      </div>
+      <p id="guest-wait-msg" class="fl-wait hidden">Esperando a que el anfitrión inicie...</p>
+      <div class="fl-lobby-chat">
+        <ul id="lobby-chat-list" class="fl-chat-list"></ul>
+        <form id="lobby-chat-form" class="fl-chat-form">
+          <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="fl-game hidden">
+    <header class="fl-topbar">
+      <div class="fl-top-left">
+        <span class="fl-top-brand">Sin Filtro</span>
+        <span class="fl-pill" id="hud-code">----</span>
+        <span class="fl-pill fl-round-pill" id="hud-round">Ronda 1</span>
+        <span class="fl-pill" id="hud-goal">Meta: 5</span>
+      </div>
+      <div class="fl-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <!-- Players Strip -->
+    <section id="players-strip" class="fl-players-strip" aria-label="Puntuación"></section>
+
+    <!-- Center Stage -->
+    <main class="fl-stage">
+      <div class="fl-prompt-wrap">
+        <article class="fl-black-card">
+          <span class="fl-card-kicker" id="czar-label">Juez: —</span>
+          <p id="prompt-text" class="fl-prompt-text">...</p>
+        </article>
+      </div>
+
+      <p id="phase-msg" class="fl-phase-msg"></p>
+
+      <!-- Submissions / Judging Grid -->
+      <section id="submissions-grid" class="fl-submissions hidden" aria-label="Respuestas"></section>
+
+      <div id="round-end-actions" class="fl-round-end hidden">
+        <button id="btn-next-round" type="button" class="btn btn-primary btn-lg">Siguiente ronda ➔</button>
+      </div>
+    </main>
+
+    <!-- Player Hand -->
+    <footer class="fl-dock">
+      <div class="fl-dock-label" id="hand-label">Tu mano de respuestas</div>
+      <div id="player-hand" class="fl-hand" aria-label="Tus cartas blancas"></div>
+    </footer>
+  </div>
+
+  <!-- Slide-over Chat & Log Drawer -->
+  <div id="drawer-backdrop" class="fl-backdrop hidden"></div>
+  <aside id="right-drawer" class="fl-drawer">
+    <div class="fl-tabs">
+      <button id="tab-log" type="button" class="fl-tab active">Rondas</button>
+      <button id="tab-chat" type="button" class="fl-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn-x">✕</button>
+    </div>
+    <ul id="game-log" class="fl-chat-list"></ul>
+    <div id="panel-chat" class="fl-chat-wrap hidden">
+      <ul id="game-chat" class="fl-chat-list"></ul>
+      <form id="chat-form" class="fl-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Victory Dialog -->
+  <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-title">
+    <div class="dlg-head">
+      <h2 id="victory-title">¡Fin de la partida!</h2>
+      <button type="button" class="btn-x" data-close="victory-dialog">✕</button>
+    </div>
+    <p id="victory-winner" class="dlg-winner"></p>
+    <div id="victory-list" class="fl-seat-list"></div>
+    <div class="dlg-foot">
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir</button>
+      <button id="btn-restart" type="button" class="btn btn-primary hidden">Revancha rápida</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="fl-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/filtro.js"></script>
+</body>
+</html>

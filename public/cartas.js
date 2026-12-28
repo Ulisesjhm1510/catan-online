@@ -23,16 +23,47 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  let reconnectTimer = null;
+  let pingTimer = null;
+
+  function scheduleReconnect() {
+    if (reconnectTimer) return;
+    const savedRoom = sessionStorage.getItem('uc_room');
+    const savedToken = sessionStorage.getItem('uc_token');
+    if (!savedRoom || !savedToken) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connectWS(() => {
+        send({ type: 'join_room', code: savedRoom, token: savedToken });
+      });
+    }, 1500);
+  }
+
   function connectWS(onOpen) {
     if (ws && ws.readyState === WebSocket.OPEN) {
       if (onOpen) onOpen();
       return;
     }
+    if (ws && ws.readyState === WebSocket.CONNECTING) {
+      if (onOpen) ws.addEventListener('open', onOpen, { once: true });
+      return;
+    }
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${location.host}/ws-cartas`);
-    ws.addEventListener('open', () => { if (onOpen) onOpen(); });
-    ws.addEventListener('message', (ev) => {
+    const socket = new WebSocket(`${proto}//${location.host}/ws-cartas`);
+    ws = socket;
+    socket.addEventListener('open', () => {
+      if (ws !== socket) return;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (pingTimer) clearInterval(pingTimer);
+      pingTimer = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+      }, 25000);
+      if (onOpen) onOpen();
+    });
+    socket.addEventListener('message', (ev) => {
+      if (ws !== socket) return;
       const msg = JSON.parse(ev.data);
+      if (msg.type === 'pong') return;
       if (msg.type === 'error') {
         if (!state.room) {
           $('lobby-error').textContent = msg.message;
@@ -58,10 +89,33 @@
         renderAll();
       }
     });
+    socket.addEventListener('close', () => {
+      if (ws !== socket) return;
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      scheduleReconnect();
+    });
+    socket.addEventListener('error', () => {
+      if (ws !== socket) return;
+      try { socket.close(); } catch (_e) {}
+    });
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const savedRoom = sessionStorage.getItem('uc_room');
+      const savedToken = sessionStorage.getItem('uc_token');
+      if (savedRoom && savedToken && (!ws || ws.readyState !== WebSocket.OPEN)) {
+        connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+      }
+    }
+  });
+
   function send(payload) {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    } else {
+      scheduleReconnect();
+    }
   }
 
   document.querySelectorAll('[data-close]').forEach((b) => {

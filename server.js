@@ -23,6 +23,16 @@ const {
   AVATAR_COLORS: CARTAS_COLORS
 } = require('./uno-engine');
 
+const {
+  FiltroGame,
+  AVATAR_COLORS: FILTRO_COLORS
+} = require('./filtro-engine');
+
+const {
+  BroteGame,
+  AVATAR_COLORS: BROTE_COLORS
+} = require('./brote-engine');
+
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
@@ -30,32 +40,59 @@ const wss = new WebSocketServer({ server });
 app.get('/', (req, res) => {
   if (req.query && req.query.room) {
     const code = encodeURIComponent(String(req.query.room).toUpperCase());
-    return res.redirect(302, `/catan?room=${code}`);
+    return res.redirect(302, `/islas?room=${code}`);
   }
   return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.get(['/catan', '/catan/'], (_req, res) => {
+app.get(['/islas', '/islas/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'catan.html'));
 });
 
-app.get(['/scrabble', '/scrabble/'], (_req, res) => {
+app.get(['/catan', '/catan/'], (req, res) => {
+  const qs = req.query && req.query.room ? `?room=${encodeURIComponent(String(req.query.room).toUpperCase())}` : '';
+  return res.redirect(302, `/islas${qs}`);
+});
+
+app.get(['/letras', '/letras/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'scrabble.html'));
+});
+
+app.get(['/scrabble', '/scrabble/'], (req, res) => {
+  const qs = req.query && req.query.room ? `?room=${encodeURIComponent(String(req.query.room).toUpperCase())}` : '';
+  return res.redirect(302, `/letras${qs}`);
 });
 
 app.get(['/cartas', '/cartas/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'cartas.html'));
 });
 
+app.get(['/filtro', '/filtro/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'filtro.html'));
+});
+
+app.get(['/brote', '/brote/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'brote.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', rooms: rooms.size, scrabbleRooms: scrabbleRooms.size, cartasRooms: cartasRooms.size });
+  res.json({
+    status: 'ok',
+    rooms: rooms.size,
+    scrabbleRooms: scrabbleRooms.size,
+    cartasRooms: cartasRooms.size,
+    filtroRooms: filtroRooms.size,
+    broteRooms: broteRooms.size
+  });
 });
 
 const rooms = new Map();
 const scrabbleRooms = new Map();
 const cartasRooms = new Map();
+const filtroRooms = new Map();
+const broteRooms = new Map();
 
 function defaultSettings() {
   return {
@@ -133,7 +170,7 @@ function syncRoomTimers(room) {
   }
 }
 
-function broadcastRoom(room) {
+function broadcastRoom(room, skipBot = false) {
   syncRoomTimers(room);
 
   const lobbyPlayers = room.players.map((p, idx) => ({
@@ -176,7 +213,7 @@ function broadcastRoom(room) {
     });
   }
 
-  scheduleBotTurn(room);
+  if (!skipBot) scheduleBotTurn(room);
 }
 
 // --- Auto-Resolution Helpers for Turn / Dice Timeouts ---
@@ -668,6 +705,14 @@ wss.on('connection', (ws, req) => {
   }
   if (req && req.url && req.url.startsWith('/ws-cartas')) {
     attachCartasSocket(ws);
+    return;
+  }
+  if (req && req.url && req.url.startsWith('/ws-filtro')) {
+    attachFiltroSocket(ws);
+    return;
+  }
+  if (req && req.url && req.url.startsWith('/ws-brote')) {
+    attachBroteSocket(ws);
     return;
   }
   let currentRoom = null;
@@ -1163,7 +1208,7 @@ function generateScrabbleCode() {
   return crypto.randomBytes(2).toString('hex').toUpperCase();
 }
 
-function broadcastScrabbleRoom(room) {
+function broadcastScrabbleRoom(room, skipBot = false) {
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -1189,7 +1234,7 @@ function broadcastScrabbleRoom(room) {
     });
   }
 
-  scheduleScrabbleBot(room);
+  if (!skipBot) scheduleScrabbleBot(room);
 }
 
 function scheduleScrabbleBot(room) {
@@ -1336,7 +1381,7 @@ function attachScrabbleSocket(ws) {
             text
           });
           if (currentRoom.chat.length > 50) currentRoom.chat.shift();
-          broadcastScrabbleRoom(currentRoom);
+          broadcastScrabbleRoom(currentRoom, true);
           break;
         }
         case 'leave_room': {
@@ -1405,7 +1450,7 @@ function generateCartasCode() {
   return crypto.randomBytes(2).toString('hex').toUpperCase();
 }
 
-function broadcastCartasRoom(room) {
+function broadcastCartasRoom(room, skipBot = false) {
   const lobbyPlayers = room.players.map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -1431,7 +1476,7 @@ function broadcastCartasRoom(room) {
     });
   }
 
-  scheduleCartasBot(room);
+  if (!skipBot) scheduleCartasBot(room);
 }
 
 function scheduleCartasBot(room) {
@@ -1578,7 +1623,7 @@ function attachCartasSocket(ws) {
             text
           });
           if (currentRoom.chat.length > 50) currentRoom.chat.shift();
-          broadcastCartasRoom(currentRoom);
+          broadcastCartasRoom(currentRoom, true);
           break;
         }
         case 'leave_room': {
@@ -1634,9 +1679,471 @@ setInterval(() => {
   }
 }, 15 * 60 * 1000);
 
+// =====================================================
+// CARTAS SIN FILTRO ROOM MANAGER & WEBSOCKET HANDLER
+// =====================================================
+function generateFiltroCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    if (!filtroRooms.has(code)) return code;
+  }
+  return crypto.randomBytes(2).toString('hex').toUpperCase();
+}
+
+function broadcastFiltroRoom(room, skipBot = false) {
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: FILTRO_COLORS[idx % FILTRO_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      youId: p.id,
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-40)
+      },
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  if (!skipBot) scheduleFiltroBot(room);
+}
+
+function scheduleFiltroBot(room) {
+  if (room.botTimer) {
+    clearTimeout(room.botTimer);
+    room.botTimer = null;
+  }
+  const g = room.game;
+  if (!g || g.phase === 'finished') return;
+
+  if (g.phase === 'submitting') {
+    const pendingBots = g.players.some((p) => p.isBot && p.id !== g.currentCzar.id && !g.submissions.some((s) => s.playerId === p.id));
+    if (pendingBots) {
+      room.botTimer = setTimeout(() => {
+        try {
+          if (g.takeBotSubmissions()) broadcastFiltroRoom(room);
+        } catch (_e) { /* ignore */ }
+      }, 1100);
+    }
+  } else if (g.phase === 'judging' && g.currentCzar.isBot) {
+    room.botTimer = setTimeout(() => {
+      try {
+        if (g.takeBotJudge()) broadcastFiltroRoom(room);
+      } catch (_e) { /* ignore */ }
+    }, 1800);
+  }
+}
+
+function attachFiltroSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+
+    try {
+      switch (msg.type) {
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateFiltroCode();
+          const player = { id: generateId('fp'), token: generateId('ft'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          filtroRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastFiltroRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = filtroRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+
+          if (token) {
+            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastFiltroRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La partida ya comenzó.');
+          if (room.players.length >= 8) throw new Error('Sala llena (máximo 8 jugadores).');
+          const player = { id: generateId('fp'), token: generateId('ft'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastFiltroRoom(room);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          if (currentRoom.players.length >= 8) throw new Error('Máximo 8 jugadores.');
+          const botNames = ['Bot Sarcasmo', 'Bot Chiste', 'Bot Caos', 'Bot Meme', 'Bot Troll', 'Bot Drama', 'Bot Ironía'];
+          const used = new Set(currentRoom.players.map((p) => p.name));
+          const botName = botNames.find((n) => !used.has(n)) || `Bot ${currentRoom.players.length + 1}`;
+          currentRoom.players.push({ id: generateId('fb'), token: null, name: botName, isBot: true, ws: null });
+          broadcastFiltroRoom(currentRoom);
+          break;
+        }
+        case 'remove_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede quitar bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          const idx = currentRoom.players.findIndex((p) => p.id === msg.botId && p.isBot);
+          if (idx !== -1) {
+            currentRoom.players.splice(idx, 1);
+            broadcastFiltroRoom(currentRoom);
+          }
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 3) throw new Error('Se necesitan al menos 3 jugadores.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: p.isBot, color: FILTRO_COLORS[i % FILTRO_COLORS.length]
+          }));
+          currentRoom.game = new FiltroGame(payload, Number(msg.targetPoints) || 5);
+          broadcastFiltroRoom(currentRoom);
+          break;
+        }
+        case 'submit_card': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.submitCard(currentPlayer.id, msg.cardId);
+          broadcastFiltroRoom(currentRoom);
+          break;
+        }
+        case 'pick_winner': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.pickWinner(currentPlayer.id, msg.cardId);
+          broadcastFiltroRoom(currentRoom);
+          break;
+        }
+        case 'next_round': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.nextRound();
+          broadcastFiltroRoom(currentRoom);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const text = String(msg.text || '').trim().slice(0, 200);
+          if (!text) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          currentRoom.chat.push({
+            sender: currentPlayer.name,
+            color: FILTRO_COLORS[(idx >= 0 ? idx : 0) % FILTRO_COLORS.length],
+            text
+          });
+          if (currentRoom.chat.length > 50) currentRoom.chat.shift();
+          broadcastFiltroRoom(currentRoom, true);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          if (!room.game) {
+            room.players = room.players.filter((p) => p.id !== leaving.id);
+          } else {
+            leaving.isBot = true;
+            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            const gp = room.game.players.find((p) => p.id === leaving.id);
+            if (gp) { gp.isBot = true; gp.name = leaving.name; }
+          }
+          const nextHuman = room.players.find((p) => !p.isBot);
+          if (!nextHuman) {
+            if (room.botTimer) clearTimeout(room.botTimer);
+            filtroRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+            broadcastFiltroRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default:
+          break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Cartas Sin Filtro.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastFiltroRoom(currentRoom);
+    }
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of filtroRooms.entries()) {
+    const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
+    if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {
+      if (room.botTimer) clearTimeout(room.botTimer);
+      filtroRooms.delete(code);
+    }
+  }
+}, 15 * 60 * 1000);
+
+// =====================================================
+// BROTE LAB ROOM MANAGER & WEBSOCKET HANDLER
+// =====================================================
+function generateBroteCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let code = '';
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    if (!broteRooms.has(code)) return code;
+  }
+  return crypto.randomBytes(2).toString('hex').toUpperCase();
+}
+
+function broadcastBroteRoom(room, skipBot = false) {
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    isBot: p.isBot,
+    connected: p.isBot ? true : Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: BROTE_COLORS[idx % BROTE_COLORS.length]
+  }));
+
+  for (const p of room.players) {
+    if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      youId: p.id,
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        started: Boolean(room.game),
+        players: lobbyPlayers,
+        chat: room.chat.slice(-40)
+      },
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  if (!skipBot) scheduleBroteBot(room);
+}
+
+function scheduleBroteBot(room) {
+  if (room.botTimer) {
+    clearTimeout(room.botTimer);
+    room.botTimer = null;
+  }
+  const g = room.game;
+  if (!g || g.phase !== 'playing') return;
+  const cur = g.currentPlayer;
+  if (!cur || !cur.isBot) return;
+
+  room.botTimer = setTimeout(() => {
+    try {
+      g.takeBotTurn(cur.id);
+      broadcastBroteRoom(room);
+    } catch (_e) { /* ignore */ }
+  }, 1350);
+}
+
+function attachBroteSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+
+    try {
+      switch (msg.type) {
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateBroteCode();
+          const player = { id: generateId('bp'), token: generateId('bt'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          broteRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastBroteRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = broteRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+
+          if (token) {
+            const existing = room.players.find((p) => p.token === token && !p.isBot);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastBroteRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La partida ya comenzó.');
+          if (room.players.length >= 6) throw new Error('Sala llena (máximo 6 jugadores).');
+          const player = { id: generateId('bp'), token: generateId('bt'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastBroteRoom(room);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          if (currentRoom.players.length >= 6) throw new Error('Máximo 6 jugadores.');
+          const botNames = ['Dra. Beta', 'Dr. Gamma', 'Bot Cepa', 'Bot Vacuna', 'Bot Lab'];
+          const used = new Set(currentRoom.players.map((p) => p.name));
+          const botName = botNames.find((n) => !used.has(n)) || `Bot ${currentRoom.players.length + 1}`;
+          currentRoom.players.push({ id: generateId('bb'), token: null, name: botName, isBot: true, ws: null });
+          broadcastBroteRoom(currentRoom);
+          break;
+        }
+        case 'remove_bot': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede quitar bots.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          const idx = currentRoom.players.findIndex((p) => p.id === msg.botId && p.isBot);
+          if (idx !== -1) {
+            currentRoom.players.splice(idx, 1);
+            broadcastBroteRoom(currentRoom);
+          }
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan al menos 2 jugadores.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, isBot: p.isBot, color: BROTE_COLORS[i % BROTE_COLORS.length]
+          }));
+          currentRoom.game = new BroteGame(payload);
+          broadcastBroteRoom(currentRoom);
+          break;
+        }
+        case 'play_card': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.playCard(currentPlayer.id, msg.cardId, msg.payload || {});
+          broadcastBroteRoom(currentRoom);
+          break;
+        }
+        case 'discard_cards': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          currentRoom.game.discardCards(currentPlayer.id, msg.cardIds || []);
+          broadcastBroteRoom(currentRoom);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) return;
+          const text = String(msg.text || '').trim().slice(0, 200);
+          if (!text) return;
+          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          currentRoom.chat.push({
+            sender: currentPlayer.name,
+            color: BROTE_COLORS[(idx >= 0 ? idx : 0) % BROTE_COLORS.length],
+            text
+          });
+          if (currentRoom.chat.length > 50) currentRoom.chat.shift();
+          broadcastBroteRoom(currentRoom, true);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          if (!room.game) {
+            room.players = room.players.filter((p) => p.id !== leaving.id);
+          } else {
+            leaving.isBot = true;
+            if (!leaving.name.includes('(Bot)')) leaving.name = `${leaving.name} (Bot)`;
+            const gp = room.game.players.find((p) => p.id === leaving.id);
+            if (gp) { gp.isBot = true; gp.name = leaving.name; }
+          }
+          const nextHuman = room.players.find((p) => !p.isBot);
+          if (!nextHuman) {
+            if (room.botTimer) clearTimeout(room.botTimer);
+            broteRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = nextHuman.id;
+            broadcastBroteRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default:
+          break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Brote Lab.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastBroteRoom(currentRoom);
+    }
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of broteRooms.entries()) {
+    const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
+    if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {
+      if (room.botTimer) clearTimeout(room.botTimer);
+      broteRooms.delete(code);
+    }
+  }
+}, 15 * 60 * 1000);
+
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 server.listen(PORT, HOST, () => {
-  console.log(`DigiGames (Islas + Letras + Última Carta) escuchando en http://localhost:${PORT}`);
+  console.log(`DigiGames (Islas + Letras + Última Carta + Sin Filtro + Brote Lab) escuchando en http://localhost:${PORT}`);
 });

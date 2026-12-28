@@ -26,16 +26,49 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  let reconnectTimer = null;
+  let pingTimer = null;
+  let manualClose = false;
+
+  function scheduleReconnect() {
+    if (manualClose || reconnectTimer) return;
+    const savedRoom = sessionStorage.getItem('scr_room');
+    const savedToken = sessionStorage.getItem('scr_token');
+    if (!savedRoom || !savedToken) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connectWS(() => {
+        send({ type: 'join_room', code: savedRoom, token: savedToken });
+      });
+    }, 1500);
+  }
+
   function connectWS(onOpen) {
+    manualClose = false;
     if (ws && ws.readyState === WebSocket.OPEN) {
       if (onOpen) onOpen();
       return;
     }
+    if (ws && ws.readyState === WebSocket.CONNECTING) {
+      if (onOpen) ws.addEventListener('open', onOpen, { once: true });
+      return;
+    }
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${location.host}/ws-scrabble`);
-    ws.addEventListener('open', () => { if (onOpen) onOpen(); });
-    ws.addEventListener('message', (ev) => {
+    const socket = new WebSocket(`${proto}//${location.host}/ws-scrabble`);
+    ws = socket;
+    socket.addEventListener('open', () => {
+      if (ws !== socket) return;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      if (pingTimer) clearInterval(pingTimer);
+      pingTimer = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping' }));
+      }, 25000);
+      if (onOpen) onOpen();
+    });
+    socket.addEventListener('message', (ev) => {
+      if (ws !== socket) return;
       const msg = JSON.parse(ev.data);
+      if (msg.type === 'pong') return;
       if (msg.type === 'error') {
         if (!state.room) {
           $('lobby-error').textContent = msg.message;
@@ -66,10 +99,33 @@
         renderAll();
       }
     });
+    socket.addEventListener('close', () => {
+      if (ws !== socket) return;
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      scheduleReconnect();
+    });
+    socket.addEventListener('error', () => {
+      if (ws !== socket) return;
+      try { socket.close(); } catch (_e) {}
+    });
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const savedRoom = sessionStorage.getItem('scr_room');
+      const savedToken = sessionStorage.getItem('scr_token');
+      if (savedRoom && savedToken && (!ws || ws.readyState !== WebSocket.OPEN)) {
+        connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+      }
+    }
+  });
+
   function send(payload) {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    } else {
+      scheduleReconnect();
+    }
   }
 
   // Close dialog buttons
@@ -105,7 +161,7 @@
 
   function copyLink() {
     if (!state.room) return;
-    const url = `${location.origin}/scrabble?room=${state.room.code}`;
+    const url = `${location.origin}/letras?room=${state.room.code}`;
     navigator.clipboard.writeText(url).then(
       () => showToast(`Enlace copiado: sala ${state.room.code}`),
       () => showToast(`Código: ${state.room.code}`)
@@ -352,6 +408,8 @@
         const draft = draftMap.get(`${r},${c}`);
         const cell = document.createElement('button');
         cell.type = 'button';
+        cell.dataset.row = String(r);
+        cell.dataset.col = String(c);
         cell.className = `scr-cell ${bonus ? `bonus-${bonus}` : ''} ${fixed || draft ? 'occupied' : ''}`;
         if (!fixed && !draft && bonus) cell.textContent = BONUS_LABELS[bonus] || '';
 
@@ -509,7 +567,36 @@
 
         if (dragging && !cancelled) {
           dragging = false;
-          // Find insertion index based on horizontal drop coordinate
+          // Check if dropped onto an empty board cell
+          const prevDisplay = btn.style.visibility;
+          btn.style.visibility = 'hidden';
+          const under = document.elementFromPoint(e.clientX, e.clientY);
+          btn.style.visibility = prevDisplay;
+          const dropCell = under && under.closest ? under.closest('.scr-cell') : null;
+          if (dropCell && dropCell.dataset.row !== undefined && dropCell.dataset.col !== undefined) {
+            const g = state.game;
+            const isMyTurn = g && g.currentPlayerId === state.youId && g.phase === 'playing';
+            const r = Number(dropCell.dataset.row);
+            const c = Number(dropCell.dataset.col);
+            const occupied = (g && g.board[r] && g.board[r][c]) || draftPlacements.some((d) => d.row === r && d.col === c);
+            if (!isMyTurn) {
+              showToast('Espera tu turno.');
+              return;
+            }
+            if (!occupied) {
+              if (t.blank) {
+                pendingBlankPlacement = { row: r, col: c, tileId: t.id, points: 0, blank: true };
+                $('blank-dialog').showModal();
+              } else {
+                draftPlacements.push({ row: r, col: c, tileId: t.id, letter: t.letter, points: t.points, blank: false });
+                selectedTileId = null;
+                renderGame();
+              }
+              return;
+            }
+          }
+
+          // Otherwise reorder within the rack
           let targetIdx = rackOrder.length - 1;
           for (let i = 0; i < tiles.length; i++) {
             const rect = tiles[i].getBoundingClientRect();

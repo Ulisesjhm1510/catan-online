@@ -1124,7 +1124,7 @@
 
   function copyInviteLink() {
     if (!state.room) return;
-    const url = `${location.origin}/catan?room=${state.room.code}`;
+    const url = `${location.origin}/islas?room=${state.room.code}`;
     navigator.clipboard.writeText(url).then(
       () => showToast(`Enlace copiado: sala ${state.room.code}`),
       () => showToast(`Código de sala: ${state.room.code}`)
@@ -2385,20 +2385,39 @@
     renderTradeBanner(g, me);
 
     const logList = $('game-log-list');
-    logList.innerHTML = g.logs
-      .map((l) => `<li class="log-item log-${l.type}">${escapeHtml(l.text)}</li>`)
-      .join('');
-    logList.scrollTop = logList.scrollHeight;
+    if (logList) {
+      const logHtml = g.logs.map((l) => `<li class="log-item log-${l.type}">${escapeHtml(l.text)}</li>`).join('');
+      const prevLogCount = Number(logList.dataset.count || 0);
+      const logNearBottom = logList.scrollHeight - logList.scrollTop - logList.clientHeight < 48;
+      if (logList.dataset.lastHtml !== logHtml) {
+        logList.innerHTML = logHtml;
+        logList.dataset.lastHtml = logHtml;
+        logList.dataset.count = String(g.logs.length);
+        if (prevLogCount === 0 || logNearBottom) logList.scrollTop = logList.scrollHeight;
+      }
+    }
 
     const chatList = $('chat-list');
-    chatList.innerHTML = state.room.chat
-      .map((m) => {
-        const senderPlayer = g.players.find((p) => p.id === m.senderId);
-        const col = m.senderColor || (senderPlayer && senderPlayer.color && senderPlayer.color.hex) || '#fbbf24';
-        return `<li class="chat-item"><span class="chat-sender" style="color:${col}"><span class="chat-sender-dot" style="background:${col}"></span>${escapeHtml(m.sender)}:</span>${escapeHtml(m.text)}</li>`;
-      })
-      .join('');
-    chatList.scrollTop = chatList.scrollHeight;
+    if (chatList) {
+      const messages = (state.room && state.room.chat) || [];
+      const prevCount = Number(chatList.dataset.count || 0);
+      const nearBottom = chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 48;
+      const chatHtml = messages
+        .map((m) => {
+          const senderPlayer = g.players.find((p) => p.id === m.senderId);
+          const col = m.senderColor || (senderPlayer && senderPlayer.color && senderPlayer.color.hex) || '#fbbf24';
+          return `<li class="chat-item"><span class="chat-sender" style="color:${col}"><span class="chat-sender-dot" style="background:${col}"></span>${escapeHtml(m.sender)}:</span>${escapeHtml(m.text)}</li>`;
+        })
+        .join('');
+      if (chatList.dataset.lastHtml !== chatHtml) {
+        chatList.innerHTML = chatHtml;
+        chatList.dataset.lastHtml = chatHtml;
+        chatList.dataset.count = String(messages.length);
+        if (messages.length > prevCount && (prevCount === 0 || nearBottom)) {
+          chatList.scrollTop = chatList.scrollHeight;
+        }
+      }
+    }
 
     renderBoardSVG(g, isMyTurn);
     handleForcedModals(g, me, isMyTurn);

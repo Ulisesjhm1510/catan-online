@@ -440,3 +440,108 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Symmetric 2x2 Grid for 4 Live DigiGames Titles */
+.hub-shell {
+  width: min(980px, 100%);
+}
+.hub-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.card-filtro {
+  border-color: rgba(192, 132, 252, 0.45);
+}
+.card-filtro:hover {
+  transform: translateY(-4px);
+  border-color: #d8b4fe;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.54), 0 0 32px rgba(168, 85, 247, 0.26);
+}
+.card-filtro .game-body h2 {
+  color: #f3e8ff;
+}
+.art-filtro {
+  background: linear-gradient(145deg, #18181b 0%, #2e1065 65%, #09090b 100%);
+  padding: 18px;
+}
+.filtro-pair {
+  position: relative;
+  width: 245px;
+  height: 112px;
+}
+.fp-card {
+  position: absolute;
+  width: 136px;
+  height: 98px;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+}
+.fp-black {
+  background: #09090b;
+  color: #fff;
+  border: 1.5px solid #52525b;
+  left: 0;
+  top: 4px;
+  transform: rotate(-7deg);
+}
+.fp-white {
+  background: #fafafa;
+  color: #09090b;
+  border: 1.5px solid #d4d4d8;
+  right: 0;
+  top: 12px;
+  transform: rotate(6deg);
+  z-index: 2;
+}
+.cta-purple {
+  background: linear-gradient(135deg, #c084fc, #7e22ce);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(126, 34, 206, 0.34);
+}
+@media (max-width: 700px) {
+  .hub-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Brote Lab Card in DigiGames Hub */
+.card-brote {
+  grid-column: 1 / -1;
+  border-color: rgba(45, 212, 191, 0.45);
+}
+.card-brote:hover {
+  transform: translateY(-4px);
+  border-color: #5eead4;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.54), 0 0 32px rgba(20, 184, 166, 0.25);
+}
+.card-brote .game-body h2 {
+  color: #ccfbf1;
+}
+.art-brote {
+  background: linear-gradient(145deg, #042f2e 0%, #0f3a3d 60%, #082f49 100%);
+}
+.brote-icons {
+  display: flex;
+  gap: 12px;
+  font-size: 2.3rem;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+}
+.brote-icons span {
+  display: inline-grid;
+  place-items: center;
+  width: 58px;
+  height: 68px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(94, 234, 212, 0.35);
+}
+.cta-teal {
+  background: linear-gradient(135deg, #2dd4bf, #0d9488);
+  color: #042f2e;
+  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.34);
+}

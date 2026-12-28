@@ -1,5 +1,36 @@
 'use strict';
 
+// Load official Spanish word dictionary (normalized uppercase, accents stripped, Ñ preserved)
+function normalizeWord(w) {
+  return String(w || '')
+    .trim()
+    .toUpperCase()
+    .replace(/Á/g, 'A')
+    .replace(/É/g, 'E')
+    .replace(/Í/g, 'I')
+    .replace(/Ó/g, 'O')
+    .replace(/Ú/g, 'U')
+    .replace(/Ü/g, 'U');
+}
+
+const SPANISH_DICT = new Set();
+try {
+  const rawWords = require('an-array-of-spanish-words');
+  for (let i = 0; i < rawWords.length; i++) {
+    const w = normalizeWord(rawWords[i]);
+    if (w.length >= 2 && w.length <= 15 && /^[A-ZÑ]+$/.test(w)) {
+      SPANISH_DICT.add(w);
+    }
+  }
+} catch (_e) {
+  // Fallback handled gracefully if package missing
+}
+
+function isValidSpanishWord(word) {
+  if (SPANISH_DICT.size === 0) return true;
+  return SPANISH_DICT.has(normalizeWord(word));
+}
+
 // Official 15x15 Letras Cruzadas Board Bonus Layout
 // TW = Triple Word, DW = Double Word, TL = Triple Letter, DL = Double Letter
 const BOARD_SIZE = 15;
@@ -354,6 +385,12 @@ class ScrabbleGame {
 
     if (words.length === 0) {
       throw new Error('Debes formar al menos una palabra de 2 o más letras.');
+    }
+
+    for (const w of words) {
+      if (!isValidSpanishWord(w.word)) {
+        throw new Error(`La palabra "${w.word}" no está en el diccionario español.`);
+      }
     }
 
     let totalScore = words.reduce((s, w) => s + w.score, 0);

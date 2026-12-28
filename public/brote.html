@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071321">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Brote Lab — DigiGames</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/brote.css">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="br-lobby">
+    <div class="br-card" id="entry-panel">
+      <a href="/" class="back-hub-pill">← DigiGames</a>
+      <div class="br-brand-row">
+        <div class="br-logo" aria-hidden="true">🧬</div>
+        <div>
+          <h1 class="br-title">Brote Lab</h1>
+          <p class="br-sub">2 a 6 jugadores · Órganos, vacunas y contagios</p>
+        </div>
+      </div>
+
+      <label class="br-field">
+        <span>Tu nombre</span>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Elena" autocomplete="off">
+      </label>
+
+      <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Laboratorio</button>
+      <div class="br-divider"><span>o únete con un código</span></div>
+      <div class="br-join-row">
+        <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Código de sala">
+        <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+      </div>
+      <p id="lobby-error" class="br-error hidden" role="alert"></p>
+    </div>
+
+    <div class="br-card hidden" id="waiting-panel">
+      <div class="br-room-head">
+        <div>
+          <span class="br-kicker">Sala de Brote Lab</span>
+          <h2 class="br-code" id="lobby-code">----</h2>
+        </div>
+        <div class="br-head-actions">
+          <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+          <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm">Salir</button>
+        </div>
+      </div>
+      <h3 class="br-sec-title">Científicos (<span id="seat-count">0</span>/6) · Mín. 2</h3>
+      <ul id="lobby-players" class="br-seat-list"></ul>
+      <div id="host-controls" class="br-host-actions hidden">
+        <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+        <button id="btn-start-game" type="button" class="btn btn-primary btn-lg" disabled>Iniciar Partida</button>
+      </div>
+      <p id="guest-wait-msg" class="br-wait hidden">Esperando a que el anfitrión inicie...</p>
+      <div class="br-lobby-chat">
+        <ul id="lobby-chat-list" class="br-chat-list"></ul>
+        <form id="lobby-chat-form" class="br-chat-form">
+          <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda al lab..." autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="br-game hidden">
+    <header class="br-topbar">
+      <div class="br-top-left">
+        <span class="br-top-brand">Brote Lab</span>
+        <span class="br-pill" id="hud-code">----</span>
+        <span class="br-pill br-turn-pill" id="hud-turn">Turno</span>
+        <span class="br-pill" id="hud-deck">Mazo: 0</span>
+      </div>
+      <div class="br-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <!-- All Players' Bodies Grid -->
+    <main class="br-board">
+      <p id="phase-msg" class="br-phase-msg"></p>
+      <div id="players-bodies" class="br-bodies-grid"></div>
+    </main>
+
+    <!-- Player Hand & Actions -->
+    <footer class="br-dock">
+      <div class="br-dock-actions">
+        <span id="selection-hint" class="br-hint">Toca una carta para jugarla</span>
+        <div class="br-btn-row">
+          <button id="btn-cancel-mode" type="button" class="btn btn-ghost btn-sm hidden">Cancelar</button>
+          <button id="btn-discard-mode" type="button" class="btn btn-secondary btn-sm">Descartar</button>
+          <button id="btn-confirm-discard" type="button" class="btn btn-primary btn-sm hidden">Confirmar descarte</button>
+        </div>
+      </div>
+      <div id="player-hand" class="br-hand" aria-label="Tus cartas"></div>
+    </footer>
+  </div>
+
+  <!-- Slide-over Drawer -->
+  <div id="drawer-backdrop" class="br-backdrop hidden"></div>
+  <aside id="right-drawer" class="br-drawer">
+    <div class="br-tabs">
+      <button id="tab-log" type="button" class="br-tab active">Bitácora</button>
+      <button id="tab-chat" type="button" class="br-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn-x">✕</button>
+    </div>
+    <ul id="game-log" class="br-chat-list"></ul>
+    <div id="panel-chat" class="br-chat-wrap hidden">
+      <ul id="game-chat" class="br-chat-list"></ul>
+      <form id="chat-form" class="br-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje..." autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Victory Dialog -->
+  <dialog id="victory-dialog" closedby="any" aria-labelledby="victory-title">
+    <div class="dlg-head">
+      <h2 id="victory-title">¡Laboratorio salvado!</h2>
+      <button type="button" class="btn-x" data-close="victory-dialog">✕</button>
+    </div>
+    <p id="victory-winner" class="dlg-winner"></p>
+    <div id="victory-list" class="br-seat-list"></div>
+    <div class="dlg-foot">
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir</button>
+      <button id="btn-restart" type="button" class="btn btn-primary hidden">Revancha rápida</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="br-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/brote.js"></script>
+</body>
+</html>
