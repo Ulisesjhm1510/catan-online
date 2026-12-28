@@ -253,13 +253,22 @@ dialog::backdrop {
   border-bottom: 2px solid #f59e0b !important;
 }
 
-/* Dock right chat/log panel on desktop just like Islas & Letras */
+/* Hide right-drawer completely outside active match (lobby / creation) */
+#game-view.hidden ~ .uc-drawer,
+#game-view.hidden ~ .fl-drawer,
+#game-view.hidden ~ .br-drawer {
+  display: none !important;
+}
+
+/* Dock right chat/log panel on desktop ONLY inside active match, just like Islas & Letras */
 @media (min-width: 1024px) {
   .uc-game, .fl-game, .br-game {
     padding-right: 304px !important;
   }
 
-  .uc-drawer, .fl-drawer, .br-drawer {
+  #game-view:not(.hidden) ~ .uc-drawer,
+  #game-view:not(.hidden) ~ .fl-drawer,
+  #game-view:not(.hidden) ~ .br-drawer {
     position: fixed !important;
     top: 56px !important;
     right: 0 !important;

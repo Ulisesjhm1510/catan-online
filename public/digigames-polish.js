@@ -109,7 +109,7 @@
 
   function findZoomTarget() {
     return document.querySelector(
-      '[data-dg-zoom], #scrabble-board, .scr-board, .uc-table, .fl-arena, .br-table, .br-players-grid'
+      '[data-dg-zoom], .scr-board-wrap, .uc-table, .fl-arena, .br-table, .br-players-grid'
     );
   }
 
@@ -192,7 +192,8 @@
       applyZoom(zoomScale + delta);
     }, { passive: false });
 
-    // Drag to pan when zoomed in (ignores buttons/tiles/inputs)
+    // Drag to pan when zoomed in (ignores UI buttons/rack tiles/inputs, allows board cells with 5px drag threshold)
+    let panCandidate = false;
     let isPanning = false;
     let startX = 0;
     let startY = 0;
@@ -202,27 +203,43 @@
     host.addEventListener('pointerdown', (e) => {
       if (!isGameVisible()) return;
       if (e.button !== 0 && e.button !== 1) return;
-      if (e.target.closest('.dg-zoom-bar, button, input, select, textarea, .scr-tile, .uc-card-btn, .fl-answer-card, .br-card-btn')) return;
+      if (e.target.closest('.dg-zoom-bar, input, select, textarea, .scr-tile, .uc-card-btn, .fl-answer-card, .br-card-btn')) return;
+      const btn = e.target.closest('button');
+      if (btn && !btn.classList.contains('scr-cell')) return;
       if (zoomScale <= 1.01 && e.button !== 1) return;
-      isPanning = true;
+      panCandidate = true;
+      isPanning = false;
       startX = e.clientX;
       startY = e.clientY;
       origX = panX;
       origY = panY;
-      host.style.cursor = 'grabbing';
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!isPanning) return;
-      panX = origX + (e.clientX - startX);
-      panY = origY + (e.clientY - startY);
+      if (!panCandidate) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!isPanning) {
+        if (Math.hypot(dx, dy) < 5) return;
+        isPanning = true;
+        host.style.cursor = 'grabbing';
+      }
+      panX = origX + dx;
+      panY = origY + dy;
       applyZoom(zoomScale);
     });
 
     window.addEventListener('pointerup', () => {
-      if (!isPanning) return;
-      isPanning = false;
-      host.style.cursor = '';
+      if (!panCandidate) return;
+      panCandidate = false;
+      if (isPanning) {
+        isPanning = false;
+        host.style.cursor = '';
+        // Suppress accidental click on a cell right after panning
+        const suppressClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        host.addEventListener('click', suppressClick, { capture: true, once: true });
+        setTimeout(() => host.removeEventListener('click', suppressClick, { capture: true }), 50);
+      }
     });
 
     const gv = document.getElementById('game-view');
