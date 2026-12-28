@@ -96,12 +96,14 @@
 
   function mountMuteBtn() {
     if (document.querySelector('.dg-mute-btn')) return;
+    const anchor = document.getElementById('btn-copy-game-link');
+    if (!anchor || !anchor.parentNode) return;
     muteBtn = document.createElement('button');
     muteBtn.type = 'button';
-    muteBtn.className = 'dg-mute-btn';
+    muteBtn.className = 'btn btn-ghost btn-sm dg-mute-btn';
     muteBtn.setAttribute('aria-label', 'Sonido');
     muteBtn.addEventListener('click', () => window.DGSfx.toggleMute());
-    document.body.appendChild(muteBtn);
+    anchor.parentNode.insertBefore(muteBtn, anchor);
     updateMuteBtn();
   }
 
@@ -121,6 +123,18 @@
     }
     const label = document.getElementById('dg-zoom-level');
     if (label) label.textContent = `${Math.round(zoomScale * 100)}%`;
+  }
+
+  function isGameVisible() {
+    const gv = document.getElementById('game-view');
+    return Boolean(gv && !gv.classList.contains('hidden'));
+  }
+
+  function syncZoomBarVisibility(bar) {
+    if (!bar) return;
+    const show = isGameVisible();
+    bar.style.display = show ? 'inline-flex' : 'none';
+    if (!show && zoomScale !== 1) applyZoom(1);
   }
 
   function mountZoomBar() {
@@ -154,7 +168,19 @@
     btnReset.addEventListener('click', () => applyZoom(1));
 
     bar.append(btnOut, label, btnIn, btnReset);
-    document.body.appendChild(bar);
+    const target = findZoomTarget();
+    if (target && target.parentNode) {
+      target.parentNode.insertBefore(bar, target);
+    } else {
+      document.body.appendChild(bar);
+    }
+    syncZoomBarVisibility(bar);
+
+    const gv = document.getElementById('game-view');
+    if (gv && window.MutationObserver) {
+      const obs = new MutationObserver(() => syncZoomBarVisibility(bar));
+      obs.observe(gv, { attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   function mountPolish() {
