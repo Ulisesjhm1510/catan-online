@@ -448,20 +448,45 @@
     }
   });
 
-  // --- Versus Mode (/ws-sudoku) ---
+  // --- Lobby & Versus Mode (/ws-sudoku) ---
   let vsWs = null;
   let vsState = { room: null, youId: null, game: null };
   let vsActive = false;
   let vsStartedRef = null;
 
+  const lobbyView = document.getElementById('lobby-view');
+  const gameView = document.getElementById('game-view');
   const vsBar = document.getElementById('sd-vs-bar');
-  const vsModal = document.getElementById('sd-vs-modal');
-  const vsEntry = document.getElementById('sd-vs-entry');
+  const vsEntry = document.getElementById('sd-entry-panel');
   const vsLobby = document.getElementById('sd-vs-lobby');
   const vsCodeDisp = document.getElementById('sd-vs-code-display');
   const vsPlayersEl = document.getElementById('sd-vs-players');
   const vsErr = document.getElementById('sd-vs-err');
   const vsStartBtn = document.getElementById('btn-vs-start');
+
+  function openGameView() {
+    lobbyView.classList.add('hidden');
+    gameView.classList.remove('hidden');
+  }
+  function backToLobby() {
+    if (vsActive || vsState.room) vsSend({ type: 'leave_room' });
+    vsActive = false;
+    clearInterval(timerId);
+    modal.classList.add('hidden');
+    gameView.classList.add('hidden');
+    lobbyView.classList.remove('hidden');
+  }
+
+  document.getElementById('btn-play-solo').addEventListener('click', () => {
+    vsActive = false;
+    vsBar.classList.add('hidden');
+    btnHint.disabled = false;
+    openGameView();
+    newGame();
+  });
+  document.getElementById('btn-back-lobby').addEventListener('click', backToLobby);
+  const btnModalLobby = document.getElementById('btn-modal-lobby');
+  if (btnModalLobby) btnModalLobby.addEventListener('click', backToLobby);
 
   function vsSend(payload) {
     if (vsWs && vsWs.readyState === WebSocket.OPEN) vsWs.send(JSON.stringify(payload));
@@ -476,10 +501,7 @@
     sock.addEventListener('message', (ev) => {
       if (vsWs !== sock) return;
       const msg = JSON.parse(ev.data);
-      if (msg.type === 'error') {
-        vsErr.textContent = msg.message || 'Error en sala Versus.';
-        return;
-      }
+      if (msg.type === 'error') { vsErr.textContent = msg.message || 'Error en sala Versus.'; return; }
       if (msg.type === 'joined') {
         vsErr.textContent = '';
         const url = new URL(location.href);
@@ -516,12 +538,7 @@
 
   function reportVersusProgress(completed = false) {
     if (!vsActive || !vsState.game || vsState.game.phase !== 'playing') return;
-    vsSend({
-      type: 'progress',
-      filledCount: countMyCorrectFilled(),
-      mistakes,
-      completed
-    });
+    vsSend({ type: 'progress', filledCount: countMyCorrectFilled(), mistakes, completed });
   }
 
   function startVersusBoard(g) {
@@ -538,7 +555,7 @@
     finished = false;
     lastAnimatedIdx = -1;
     modal.classList.add('hidden');
-    vsModal.classList.add('hidden');
+    openGameView();
     mistakesEl.textContent = 'Errores: 0/3';
     hintsLeftEl.textContent = '0';
     btnHint.disabled = true;
@@ -598,7 +615,6 @@
     }
   }
 
-  // Hook progress reporting into enterNumber & checkWin
   const origEnter = enterNumber;
   enterNumber = function wrappedEnter(num) {
     origEnter(num);
@@ -611,11 +627,6 @@
     }
   };
 
-  document.getElementById('btn-versus').addEventListener('click', () => {
-    vsErr.textContent = '';
-    vsModal.classList.remove('hidden');
-  });
-  document.getElementById('btn-vs-close').addEventListener('click', () => vsModal.classList.add('hidden'));
   document.getElementById('btn-vs-create').addEventListener('click', () => {
     const name = ((sdNameInput ? sdNameInput.value : '') || getSavedName() || 'Jugador 1').trim().slice(0, 18);
     if (sdNameInput && !sdNameInput.value.trim()) sdNameInput.value = name;
@@ -641,12 +652,8 @@
   vsStartBtn.addEventListener('click', () => vsSend({ type: 'start_game' }));
   document.getElementById('btn-vs-leave').addEventListener('click', () => vsSend({ type: 'leave_room' }));
 
-  // Auto-open Versus modal if ?room=CODE is present
   const urlRoom = new URLSearchParams(location.search).get('room');
   if (urlRoom) {
     document.getElementById('sd-vs-code-input').value = urlRoom.toUpperCase();
-    vsModal.classList.remove('hidden');
   }
-
-  newGame();
 })();

@@ -115,6 +115,9 @@ function shuffle(arr) {
   return copy;
 }
 
+const MAX_STROKES = 8;
+const HOLE_TIME_MS = 45000;
+
 class GolfGame {
   constructor(playersInput) {
     const ordered = shuffle([...playersInput]);
@@ -123,7 +126,10 @@ class GolfGame {
     this.phase = 'playing'; // 'playing' | 'finished'
     this.winnerId = null;
     this.logs = [];
+    this.maxStrokes = MAX_STROKES;
+    this.holeEndsAt = Date.now() + HOLE_TIME_MS;
 
+    const firstHole = HOLES[0];
     this.players = ordered.map((p, idx) => ({
       id: p.id,
       name: p.name,
@@ -131,13 +137,12 @@ class GolfGame {
       color: p.color || AVATAR_COLORS[idx % AVATAR_COLORS.length],
       scores: Array(HOLES.length).fill(null),
       totalStrokes: 0,
-      finishedHole: false
+      strokesThisHole: 0,
+      finishedHole: false,
+      ball: { x: firstHole.tee.x, y: firstHole.tee.y + (idx - 1) * 4, vx: 0, vy: 0, sunk: false }
     }));
 
-    this.addLog('⛳ ¡Comienza Golfito Pro! 9 hoyos — gana quien termine con menos golpes.', 'turn');
-    if (this.players.length > 1) {
-      this.addLog(`🎲 Orden de salida: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
-    }
+    this.addLog('⛳ ¡Comienza Golfito Pro! Todos juegan a la vez (máx. 8 golpes · 45s por hoyo).', 'turn');
   }
 
   addLog(text, type = 'info') {
@@ -145,15 +150,66 @@ class GolfGame {
     if (this.logs.length > 60) this.logs.shift();
   }
 
+  updateBall(playerId, { x, y, vx, vy, strokes }) {
+    if (this.phase !== 'playing') return;
+    const p = this.players.find((pl) => pl.id === playerId);
+    if (!p || p.finishedHole) return;
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      p.ball.x = Math.max(20, Math.min(780, Number(x)));
+      p.ball.y = Math.max(20, Math.min(440, Number(y)));
+    }
+    if (Number.isFinite(vx)) p.ball.vx = Number(vx);
+    if (Number.isFinite(vy)) p.ball.vy = Number(vy);
+    if (Number.isFinite(strokes)) p.strokesThisHole = Math.max(0, Math.min(MAX_STROKES, Math.floor(Number(strokes))));
+  }
+
+  _advanceHoleOrFinish() {
+    if (this.holeIndex + 1 >= this.holes.length) {
+      this.phase = 'finished';
+      const sorted = [...this.players].sort((a, b) => a.totalStrokes - b.totalStrokes);
+      this.winnerId = sorted[0] ? sorted[0].id : null;
+      this.addLog(`🏆 ¡Torneo finalizado! Ganador: ${sorted[0].name} (${sorted[0].totalStrokes} golpes).`, 'bonus');
+    } else {
+      this.holeIndex += 1;
+      const nextHole = this.holes[this.holeIndex];
+      this.holeEndsAt = Date.now() + HOLE_TIME_MS;
+      this.players.forEach((pl, idx) => {
+        pl.finishedHole = false;
+        pl.strokesThisHole = 0;
+        pl.ball = { x: nextHole.tee.x, y: nextHole.tee.y + (idx - 1) * 4, vx: 0, vy: 0, sunk: false };
+      });
+      this.addLog(`➡️ Hoyo ${nextHole.num}: ${nextHole.name} (Par ${nextHole.par}).`, 'turn');
+    }
+  }
+
+  forceHoleTimeout() {
+    if (this.phase !== 'playing') return false;
+    const hole = this.holes[this.holeIndex];
+    for (const p of this.players) {
+      if (!p.finishedHole) {
+        const s = MAX_STROKES;
+        p.scores[this.holeIndex] = s;
+        p.totalStrokes = p.scores.reduce((acc, v) => acc + (v || 0), 0);
+        p.finishedHole = true;
+        p.ball.sunk = true;
+        this.addLog(`⏱️ Tiempo agotado para ${p.name} en Hoyo ${hole.num} (+${s}).`, 'info');
+      }
+    }
+    this._advanceHoleOrFinish();
+    return true;
+  }
+
   submitHoleScore(playerId, strokes) {
     if (this.phase !== 'playing') return;
     const p = this.players.find((x) => x.id === playerId);
     if (!p || p.finishedHole) return;
-    const s = Math.max(1, Math.min(12, Math.floor(Number(strokes) || 1)));
+    const s = Math.max(1, Math.min(MAX_STROKES, Math.floor(Number(strokes) || 1)));
     const hole = this.holes[this.holeIndex];
     p.scores[this.holeIndex] = s;
+    p.strokesThisHole = s;
     p.totalStrokes = p.scores.reduce((acc, v) => acc + (v || 0), 0);
     p.finishedHole = true;
+    p.ball.sunk = true;
 
     const diff = s - hole.par;
     const tag = s === 1 ? '¡HOYO EN UNO! 🏌️‍♂️' : (diff <= -2 ? 'Eagle' : (diff === -1 ? 'Birdie' : (diff === 0 ? 'Par' : `+${diff}`)));
@@ -165,31 +221,38 @@ class GolfGame {
         const hazardMod = (hole.water.length > 0 ? 0.15 : 0) + (hole.sand.length > 1 ? 0.1 : 0);
         const roll = Math.random() + hazardMod;
         let delta = 0;
-        if (roll < 0.22 && hole.par >= 2) delta = -1; // Birdie
-        else if (roll < 0.72) delta = 0;              // Par
-        else if (roll < 0.94) delta = 1;              // Bogey
-        else delta = 2;                               // Double bogey
-        const botS = Math.max(1, hole.par + delta);
+        if (roll < 0.22 && hole.par >= 2) delta = -1;
+        else if (roll < 0.72) delta = 0;
+        else if (roll < 0.94) delta = 1;
+        else delta = 2;
+        const botS = Math.max(1, Math.min(MAX_STROKES, hole.par + delta));
         bot.scores[this.holeIndex] = botS;
+        bot.strokesThisHole = botS;
         bot.totalStrokes = bot.scores.reduce((acc, v) => acc + (v || 0), 0);
         bot.finishedHole = true;
+        bot.ball.sunk = true;
         this.addLog(`🤖 ${bot.name} terminó Hoyo ${hole.num} en ${botS} golpe${botS === 1 ? '' : 's'}.`, 'info');
       }
     }
 
     if (this.players.every((pl) => pl.finishedHole)) {
-      if (this.holeIndex + 1 >= this.holes.length) {
-        this.phase = 'finished';
-        const sorted = [...this.players].sort((a, b) => a.totalStrokes - b.totalStrokes);
-        this.winnerId = sorted[0] ? sorted[0].id : null;
-        this.addLog(`🏆 ¡Torneo finalizado! Ganador: ${sorted[0].name} (${sorted[0].totalStrokes} golpes).`, 'bonus');
-      } else {
-        this.holeIndex += 1;
-        for (const pl of this.players) pl.finishedHole = false;
-        const nextHole = this.holes[this.holeIndex];
-        this.addLog(`➡️ Hoyo ${nextHole.num}: ${nextHole.name} (Par ${nextHole.par}).`, 'turn');
-      }
+      this._advanceHoleOrFinish();
     }
+  }
+
+  getBallsSnapshot() {
+    return this.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      color: p.color.hex || p.color,
+      strokesThisHole: p.strokesThisHole,
+      finishedHole: p.finishedHole,
+      x: p.ball.x,
+      y: p.ball.y,
+      vx: p.ball.vx,
+      vy: p.ball.vy,
+      sunk: p.ball.sunk
+    }));
   }
 
   getStateFor(viewerId) {
@@ -199,6 +262,9 @@ class GolfGame {
       totalHoles: this.holes.length,
       hole: this.holes[this.holeIndex],
       totalPar: this.holes.reduce((s, h) => s + h.par, 0),
+      maxStrokes: this.maxStrokes,
+      holeEndsAt: this.holeEndsAt,
+      now: Date.now(),
       winnerId: this.winnerId,
       players: this.players.map((p) => ({
         id: p.id,
@@ -207,7 +273,9 @@ class GolfGame {
         color: p.color,
         scores: p.scores,
         totalStrokes: p.totalStrokes,
+        strokesThisHole: p.strokesThisHole,
         finishedHole: p.finishedHole,
+        ball: p.ball,
         isMe: p.id === viewerId
       })),
       logs: this.logs.slice(-40)
@@ -218,5 +286,7 @@ class GolfGame {
 module.exports = {
   GolfGame,
   HOLES,
-  AVATAR_COLORS
+  AVATAR_COLORS,
+  MAX_STROKES,
+  HOLE_TIME_MS
 };

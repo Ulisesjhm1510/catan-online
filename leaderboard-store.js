@@ -21,6 +21,7 @@ const GAME_META = {
   dibuja: { label: 'Dibuja y Adivina', icon: '🎨' },
   sudoku_vs: { label: 'Sudoku Versus', icon: '🔢' },
   vibora_vs: { label: 'Víbora Versus', icon: '🐍' },
+  palabra: { label: 'Palabra Oculta', icon: '🟩' },
 };
 
 function getISOWeekInfo(date = new Date()) {

@@ -127,10 +127,15 @@ input[type="text"] {
 .flota-badge.danger { background: rgba(251, 113, 133, 0.2); color: #fecdd3; }
 
 .flota-grid {
-  display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px;
-  aspect-ratio: 1 / 1; width: 100%;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  gap: 3px;
+  aspect-ratio: 1 / 1;
+  width: 100%;
 }
 .flota-cell {
+  aspect-ratio: 1 / 1;
   border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.34);
   background: linear-gradient(180deg, #0c3b66 0%, #082a4a 100%);
   cursor: pointer; padding: 0; display: grid; place-items: center;
@@ -142,6 +147,31 @@ input[type="text"] {
   border-color: #cbd5e1;
   box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -2px 4px rgba(15, 23, 42, 0.6);
 }
+.flota-cell.ship-selected {
+  outline: 2px solid #fde047;
+  background: linear-gradient(145deg, #fde047 0%, #eab308 100%);
+}
+.flota-cell.drop-ok { outline: 2px dashed #4ade80; }
+.flota-place-bar {
+  width: min(100%, 760px);
+  background: rgba(10, 26, 46, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.flota-place-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  font-size: 0.8rem; font-weight: 700; color: #bae6fd;
+}
+.flota-place-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.flota-ship-dock { display: flex; flex-wrap: wrap; gap: 6px; }
+.flota-ship-chip {
+  padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.9); color: #f8fafc; font-size: 0.76rem; font-weight: 800;
+  cursor: grab; user-select: none;
+}
+.flota-ship-chip.selected { border-color: #fde047; background: rgba(250, 204, 21, 0.2); color: #fef08a; }
 .flota-cell.miss {
   background: linear-gradient(180deg, #0b3358 0%, #07233f 100%);
   color: transparent;

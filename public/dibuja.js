@@ -275,6 +275,17 @@
     const inp = $('chat-input');
     if (inp.value.trim()) { send({ type: 'chat', text: inp.value.trim() }); inp.value = ''; }
   });
+  const inlineGuessForm = $('dib-inline-guess-form');
+  if (inlineGuessForm) {
+    inlineGuessForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('dib-inline-guess-input');
+      if (inp && inp.value.trim()) {
+        send({ type: 'chat', text: inp.value.trim() });
+        inp.value = '';
+      }
+    });
+  }
 
   function renderChatList(el, items) {
     el.innerHTML = (items || []).map((m) =>
@@ -315,9 +326,29 @@
 
     const g = state.game;
     const isDrawer = g.drawerId === state.youId && g.phase === 'drawing';
+    const me = g.players.find((p) => p.id === state.youId);
+    const alreadyGuessed = Boolean(me && me.guessed);
     $('hud-round').textContent = `Ronda ${g.roundNumber}/${g.totalRounds}`;
     $('hud-word').textContent = g.wordDisplay;
     $('dib-tools').classList.toggle('hidden', !isDrawer);
+
+    const guessBar = $('dib-guess-bar');
+    if (guessBar) {
+      guessBar.classList.toggle('hidden', isDrawer || g.phase !== 'drawing');
+      const inlineInp = $('dib-inline-guess-input');
+      if (inlineInp) {
+        inlineInp.disabled = alreadyGuessed;
+        inlineInp.placeholder = alreadyGuessed ? '✅ ¡Ya adivinaste esta palabra!' : 'Escribe tu respuesta aquí para adivinar...';
+      }
+      const recentEl = $('dib-recent-guesses');
+      if (recentEl) {
+        const last3 = (state.room.chat || []).slice(-3);
+        recentEl.innerHTML = last3.map((m) =>
+          `<span class="dib-guess-pill"><strong style="color:${m.color || '#f472b6'}">${escapeHtml(m.sender)}:</strong> ${escapeHtml(m.text)}</span>`
+        ).join('');
+      }
+    }
+
     $('chat-input').placeholder = isDrawer ? 'Estás dibujando...' : 'Escribe tu respuesta aquí...';
     $('chat-input').disabled = isDrawer;
 

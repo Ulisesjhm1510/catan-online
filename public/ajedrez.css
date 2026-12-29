@@ -151,7 +151,16 @@ input[type="text"] {
 .aj-sq.light { background: #eeeed2; color: #1c1917; }
 .aj-sq.dark  { background: #769656; color: #1c1917; }
 .aj-sq .aj-piece {
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.38));
+  width: 86%;
+  height: 86%;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.42));
+}
+.aj-promo-btn .aj-piece {
+  width: 44px;
+  height: 44px;
+  display: block;
 }
 .aj-sq.last-move { box-shadow: inset 0 0 0 999px rgba(246, 246, 105, 0.52); }
 .aj-sq.selected  { box-shadow: inset 0 0 0 999px rgba(16, 185, 129, 0.45); }

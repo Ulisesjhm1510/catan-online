@@ -215,9 +215,43 @@
     if (inp.value.trim()) { send({ type: 'chat', text: inp.value.trim() }); inp.value = ''; }
   });
 
+  function flyCard(fromEl, toEl, colorClass, innerHtml) {
+    if (!fromEl || !toEl) return;
+    const r1 = fromEl.getBoundingClientRect();
+    const r2 = toEl.getBoundingClientRect();
+    const clone = document.createElement('div');
+    clone.className = `play-card ${colorClass} uc-flying-card`;
+    clone.innerHTML = innerHtml;
+    clone.style.left = `${r1.left}px`;
+    clone.style.top = `${r1.top}px`;
+    clone.style.width = `${r1.width}px`;
+    clone.style.height = `${r1.height}px`;
+    document.body.appendChild(clone);
+    const dx = (r2.left + r2.width / 2) - (r1.left + r1.width / 2);
+    const dy = (r2.top + r2.height / 2) - (r1.top + r1.height / 2);
+    requestAnimationFrame(() => {
+      clone.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.95) rotate(${dx > 0 ? 8 : -8}deg)`;
+      clone.style.opacity = '0.9';
+    });
+    setTimeout(() => { if (clone.parentNode) clone.remove(); }, 360);
+  }
+
+  let selectedMode = 'classic';
+  document.querySelectorAll('[data-uc-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedMode = btn.dataset.ucMode;
+      document.querySelectorAll('[data-uc-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+      send({ type: 'set_mode', mode: selectedMode });
+    });
+  });
+
   // Actions
-  $('btn-draw-pile').addEventListener('click', () => send({ type: 'draw_card' }));
-  $('btn-draw-btn').addEventListener('click', () => send({ type: 'draw_card' }));
+  const triggerDraw = () => {
+    flyCard($('btn-draw-pile'), $('player-hand'), 'card-back', '<span class="card-oval">🃏</span>');
+    send({ type: 'draw_card' });
+  };
+  $('btn-draw-pile').addEventListener('click', triggerDraw);
+  $('btn-draw-btn').addEventListener('click', triggerDraw);
   $('btn-pass-btn').addEventListener('click', () => send({ type: 'pass_after_draw' }));
   $('btn-call-last').addEventListener('click', () => send({ type: 'call_last' }));
 
@@ -242,6 +276,10 @@
 
   function canPlay(card, g) {
     if (!card || !g) return false;
+    if (g.pendingDraw > 0) {
+      if (g.topCard && g.topCard.value === 'draw4') return card.value === 'draw4';
+      return card.value === 'draw2' || card.value === 'draw4';
+    }
     if (g.drawnCardId && g.drawnCardId !== card.id) return false;
     if (card.color === 'wild') return true;
     return card.color === g.currentColor || card.value === g.topCard.value;
@@ -341,9 +379,12 @@
       oppRow.appendChild(box);
     }
 
-    // Center discard card
+    // Center discard card with landing animation when changed
     const slot = $('discard-card-slot');
-    slot.innerHTML = `<div class="play-card card-${g.topCard.color}">${cardHTML(g.topCard)}</div>`;
+    const topKey = `${g.topCard.id}:${g.currentColor}`;
+    const landed = topKey !== renderGame._lastTopKey;
+    renderGame._lastTopKey = topKey;
+    slot.innerHTML = `<div class="play-card card-${g.topCard.color}${landed ? ' uc-card-land' : ''}">${cardHTML(g.topCard)}</div>`;
     const cp = $('active-color-pill');
     cp.className = `uc-color-pill col-${g.currentColor}`;
     cp.textContent = COLOR_ES[g.currentColor] || g.currentColor;
@@ -351,12 +392,15 @@
     // Phase prompt & buttons
     $('btn-draw-pile').disabled = !(isMyTurn && !g.drawnCardId);
     $('btn-draw-btn').disabled = !(isMyTurn && !g.drawnCardId);
+    $('btn-draw-btn').textContent = g.pendingDraw > 0 ? `Robar +${g.pendingDraw}` : 'Robar';
     $('btn-pass-btn').classList.toggle('hidden', !(isMyTurn && g.drawnCardId));
     $('btn-call-last').disabled = !(me && me.cardCount <= 2 && !me.saidLast);
 
     if (g.phase === 'finished') {
       const w = g.players.find((p) => p.id === g.winnerId);
       $('phase-msg').textContent = `¡${w ? w.name : ''} ganó la partida!`;
+    } else if (isMyTurn && g.pendingDraw > 0) {
+      $('phase-msg').textContent = `🔥 ¡Castigo de +${g.pendingDraw}! Apila un +2/+4 o pulsa Robar +${g.pendingDraw}.`;
     } else if (isMyTurn && g.drawnCardId) {
       $('phase-msg').textContent = 'Robaste una carta jugable: tírala o pulsa Pasar.';
     } else if (isMyTurn) {
@@ -381,6 +425,7 @@
             pendingWildCardId = card.id;
             $('color-dialog').showModal();
           } else {
+            flyCard(btn, $('discard-card-slot'), `card-${card.color}`, cardHTML(card));
             send({ type: 'play_card', cardId: card.id });
           }
         });

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Palabra Oculta — DigiGames</title>
+  <link rel="stylesheet" href="digigames-polish.css" />
+  <link rel="stylesheet" href="palabra.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="pl-lobby">
+    <section class="pl-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="pl-brand-row">
+        <div class="pl-logo" aria-hidden="true">🟩</div>
+        <div>
+          <h1 class="pl-title">Palabra Oculta</h1>
+          <p class="pl-sub">Adivina la palabra en 6 intentos · Modo Normal o Modo Apuestas & Casino</p>
+        </div>
+      </div>
+
+      <div class="pl-panel">
+        <label class="pl-label" for="pl-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="pl-player-name" class="pl-input" placeholder="Ej. Ulises" maxlength="22" />
+
+        <div class="pl-mode-grid" role="group" aria-label="Modo de juego">
+          <button type="button" class="pl-mode-card active" data-pl-mode="normal">
+            <span class="pl-m-ico">📖</span>
+            <strong>Modo Normal</strong>
+            <small>Palabras clásicas en español de 5 letras</small>
+          </button>
+          <button type="button" class="pl-mode-card" data-pl-mode="gambling">
+            <span class="pl-m-ico">🎰</span>
+            <strong>Modo Apuestas</strong>
+            <small>Póker, casino, cuotas, parlay, blackjack y más</small>
+          </button>
+        </div>
+
+        <button type="button" class="pl-btn-lg pl-btn-primary" id="btn-play">▶ Jugar</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="pl-game hidden">
+    <header class="pl-topbar">
+      <div class="pl-top-left">
+        <span class="pl-badge" id="pl-mode-badge">📖 Normal</span>
+        <span class="pl-badge pl-streak" id="pl-streak-badge">🔥 Racha: 0</span>
+      </div>
+      <div class="pl-top-right">
+        <button type="button" class="pl-btn-sm" id="btn-hint" title="Ver pista">💡 Pista</button>
+        <button type="button" class="pl-btn-sm pl-btn-primary" id="btn-new" title="Nueva palabra">↻</button>
+        <button type="button" class="pl-btn-sm pl-btn-danger" id="btn-back-lobby">Salir</button>
+      </div>
+    </header>
+
+    <main class="pl-stage">
+      <div class="pl-hint-pill hidden" id="pl-hint-pill"></div>
+      <div class="pl-board-wrap" data-dg-zoom>
+        <div class="pl-board" id="pl-board" role="grid" aria-label="Tablero de Palabra Oculta"></div>
+      </div>
+      <div class="pl-toast hidden" id="pl-toast" role="status" aria-live="polite"></div>
+      <div class="pl-keyboard" id="pl-keyboard" aria-label="Teclado en pantalla"></div>
+    </main>
+  </div>
+
+  <!-- END MODAL -->
+  <div class="pl-modal hidden" id="pl-modal">
+    <div class="pl-modal-card">
+      <div class="pl-modal-icon" id="pl-m-icon">🏆</div>
+      <h2 id="pl-m-title">¡Adivinaste!</h2>
+      <p id="pl-m-word" class="pl-m-word"></p>
+      <p id="pl-m-sub" class="pl-m-sub"></p>
+      <div class="pl-modal-actions">
+        <button type="button" class="pl-btn-sm pl-btn-primary pl-modal-btn" id="btn-modal-next">▶ Siguiente palabra</button>
+        <button type="button" class="pl-btn-sm pl-modal-btn" id="btn-modal-lobby">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="palabra.js"></script>
+</body>
+</html>

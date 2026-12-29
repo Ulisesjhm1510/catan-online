@@ -338,15 +338,82 @@ dialog::backdrop {
   animation: dgPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Global mobile touch ergonomics */
+/* Unified dark glass style for mute button across all games */
+.dg-mute-btn {
+  background: rgba(30, 41, 59, 0.92) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  border-radius: 9px !important;
+  min-width: 34px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px !important;
+  flex-shrink: 0;
+}
+
+/* Hide floating zoom buttons on phones/touch devices (users pinch-zoom naturally; desktop keeps zoom buttons) */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .dg-zoom-bar {
+    display: none !important;
+  }
+}
+
+/* Global mobile topbar & touch ergonomics — eliminate overlaps on phones */
 @media (max-width: 720px) {
   button, a.btn, .vb-pad-btn, .sd-num {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
-  .dg-zoom-bar {
-    bottom: max(8px, env(safe-area-inset-bottom));
-    right: 6px;
+
+  .uc-topbar, .fl-topbar, .br-topbar, .flota-topbar, .cuatro-topbar,
+  .aj-topbar, .go-topbar, .db-topbar, .gf-topbar {
+    height: auto !important;
+    min-height: 46px !important;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+  .uc-topbar::-webkit-scrollbar, .fl-topbar::-webkit-scrollbar, .br-topbar::-webkit-scrollbar,
+  .flota-topbar::-webkit-scrollbar, .cuatro-topbar::-webkit-scrollbar, .aj-topbar::-webkit-scrollbar,
+  .go-topbar::-webkit-scrollbar, .db-topbar::-webkit-scrollbar, .gf-topbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .uc-top-brand, .fl-top-brand, .br-top-brand, .flota-top-brand, .cuatro-top-brand,
+  .aj-top-brand, .go-top-brand, .db-top-brand, .gf-top-brand {
+    display: none !important;
+  }
+
+  .uc-top-left, .uc-top-right, .fl-top-left, .fl-top-right, .br-top-left, .br-top-right,
+  .flota-top-left, .flota-top-right, .cuatro-top-left, .cuatro-top-right,
+  .aj-top-left, .aj-top-right, .go-top-left, .go-top-right, .db-top-left, .db-top-right,
+  .gf-top-left, .gf-top-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .uc-topbar .btn-sm, .fl-topbar .btn-sm, .br-topbar .btn-sm, .flota-topbar .btn-sm,
+  .cuatro-topbar .btn-sm, .aj-topbar .btn-sm, .go-topbar .btn-sm, .db-topbar .btn-sm,
+  .gf-topbar .btn-sm {
+    padding: 5px 8px !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .uc-pill, .fl-pill, .br-pill, .flota-pill, .cuatro-pill, .aj-pill, .go-pill, .db-pill, .gf-pill {
+    padding: 3px 7px !important;
+    font-size: 0.7rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
   }
 }
+
 

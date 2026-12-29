@@ -1,7 +1,7 @@
 {
-  "name": "catan-online",
+  "name": "digigames",
   "version": "1.0.0",
-  "description": "Juego de Catan multijugador online para 3-4 personas",
+  "description": "DigiGames — Plataforma de juegos de mesa y arcade multijugador online",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

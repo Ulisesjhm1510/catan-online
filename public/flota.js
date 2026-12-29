@@ -225,13 +225,69 @@
     }
 
     const g = state.game;
+    const isPlacement = g.phase === 'placement';
     const isMyTurn = g.currentPlayerId === state.youId && g.phase === 'playing';
     const cur = g.players.find((p) => p.id === g.currentPlayerId);
-    $('hud-code').textContent = state.room.code;
-    $('hud-turn').textContent = g.phase === 'finished' ? 'Finalizada' : (isMyTurn ? 'Tu turno' : `Turno: ${cur ? cur.name : ''}`);
-    $('btn-shuffle-fleet').classList.toggle('hidden', g.turnNumber > 2 || g.phase !== 'playing');
-
     const me = g.players.find((p) => p.id === state.youId);
+    const myReady = Boolean(me && me.ready);
+
+    $('hud-code').textContent = state.room.code;
+    $('hud-turn').textContent = isPlacement
+      ? (myReady ? 'Esperando rival…' : 'Coloca tu flota')
+      : (g.phase === 'finished' ? 'Finalizada' : (isMyTurn ? 'Tu turno' : `Turno: ${cur ? cur.name : ''}`));
+    $('btn-shuffle-fleet').classList.toggle('hidden', !isPlacement || myReady);
+
+    const placeBar = $('flota-place-bar');
+    if (placeBar) placeBar.classList.toggle('hidden', !isPlacement);
+    const enemyCard = $('enemy-board-card');
+    if (enemyCard) enemyCard.classList.toggle('hidden', isPlacement);
+
+    if (!renderAll._placeInit) {
+      renderAll._placeInit = true;
+      renderAll._selectedShipId = null;
+      renderAll._horiz = true;
+      const btnRot = $('btn-rotate-ship');
+      const btnRand = $('btn-place-random');
+      const btnConf = $('btn-confirm-fleet');
+      if (btnRot) {
+        btnRot.addEventListener('click', () => {
+          renderAll._horiz = !renderAll._horiz;
+          btnRot.textContent = renderAll._horiz ? '↻ Horizontal' : '↻ Vertical';
+        });
+      }
+      if (btnRand) btnRand.addEventListener('click', () => send({ type: 'randomize_fleet' }));
+      if (btnConf) btnConf.addEventListener('click', () => send({ type: 'confirm_placement' }));
+    }
+
+    if (isPlacement && !renderAll._selectedShipId && g.myBoard.ships.length) {
+      renderAll._selectedShipId = g.myBoard.ships[0].id;
+    }
+
+    if (isPlacement) {
+      const dock = $('flota-ship-dock');
+      const btnConf = $('btn-confirm-fleet');
+      if (btnConf) btnConf.disabled = myReady;
+      if (dock) {
+        dock.innerHTML = '';
+        for (const ship of g.myBoard.ships) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `flota-ship-chip${renderAll._selectedShipId === ship.id ? ' selected' : ''}`;
+          chip.draggable = !myReady;
+          chip.textContent = `🚢 ${ship.name} (${ship.size})`;
+          chip.addEventListener('click', () => {
+            renderAll._selectedShipId = ship.id;
+            renderAll();
+          });
+          chip.addEventListener('dragstart', (ev) => {
+            renderAll._selectedShipId = ship.id;
+            ev.dataTransfer.setData('text/plain', ship.id);
+          });
+          dock.appendChild(chip);
+        }
+      }
+    }
+
     $('my-ships-left').textContent = `${me ? me.shipsRemaining : 0}/${me ? me.totalShips : 5}`;
     $('enemy-ships-left').textContent = `${g.enemyBoard.shipsRemaining}/${g.enemyBoard.shipsTotal}`;
 
@@ -243,12 +299,40 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'flota-cell';
-        const hasShip = Boolean(g.myBoard.grid[r][c]);
+        const shipId = g.myBoard.grid[r][c];
+        const hasShip = Boolean(shipId);
         const shot = g.myBoard.enemyShots[r][c];
         if (hasShip) btn.classList.add('ship');
+        if (isPlacement && shipId && shipId === renderAll._selectedShipId) btn.classList.add('ship-selected');
         if (shot === 'miss') { btn.classList.add('miss'); btn.textContent = '•'; }
         else if (shot === 'hit') { btn.classList.add('hit'); btn.textContent = '✕'; }
         else if (shot === 'sunk') { btn.classList.add('sunk'); btn.textContent = '☠'; }
+
+        if (isPlacement && !myReady) {
+          if (hasShip) {
+            btn.draggable = true;
+            btn.addEventListener('dragstart', (ev) => {
+              renderAll._selectedShipId = shipId;
+              ev.dataTransfer.setData('text/plain', shipId);
+            });
+          }
+          btn.addEventListener('dragover', (ev) => { ev.preventDefault(); btn.classList.add('drop-ok'); });
+          btn.addEventListener('dragleave', () => btn.classList.remove('drop-ok'));
+          btn.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            btn.classList.remove('drop-ok');
+            const sid = ev.dataTransfer.getData('text/plain') || renderAll._selectedShipId;
+            if (sid) send({ type: 'place_ship', shipId: sid, row: r, col: c, horiz: renderAll._horiz });
+          });
+          btn.addEventListener('click', () => {
+            if (shipId && shipId !== renderAll._selectedShipId) {
+              renderAll._selectedShipId = shipId;
+              renderAll();
+            } else if (renderAll._selectedShipId) {
+              send({ type: 'place_ship', shipId: renderAll._selectedShipId, row: r, col: c, horiz: renderAll._horiz });
+            }
+          });
+        }
         myEl.appendChild(btn);
       }
     }

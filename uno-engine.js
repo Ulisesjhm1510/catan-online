@@ -42,7 +42,9 @@ function createDeck() {
 const AVATAR_COLORS = ['#38bdf8', '#fb7185', '#34d399', '#fbbf24', '#c084fc', '#fb923c'];
 
 class CartasGame {
-  constructor(playersInput) {
+  constructor(playersInput, opts = {}) {
+    this.mode = ['classic', 'stacking', 'chaos'].includes(opts.mode) ? opts.mode : 'classic';
+    this.pendingDraw = 0;
     this.deck = createDeck();
     this.discard = [];
     this.direction = 1; // 1 = clockwise, -1 = counter-clockwise
@@ -80,7 +82,8 @@ class CartasGame {
     this.discard.push(starter);
     this.currentColor = starter.color;
 
-    this.addLog(`🃏 ¡Comienza Última Carta! Carta inicial: ${this.formatCard(starter)}.`, 'turn');
+    const modeName = this.mode === 'stacking' ? 'Sin Piedad (+2/+4 acumulables)' : (this.mode === 'chaos' ? 'Caos 7-0 + Acumulable' : 'Clásico');
+    this.addLog(`🃏 ¡Comienza Última Carta (${modeName})! Carta inicial: ${this.formatCard(starter)}.`, 'turn');
     this.addLog(`🎲 Orden aleatorio de turnos: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
   }
 
@@ -129,6 +132,11 @@ class CartasGame {
 
   canPlayCard(card) {
     if (!card) return false;
+    if (this.pendingDraw > 0) {
+      const top = this.topCard;
+      if (top && top.value === 'draw4') return card.value === 'draw4';
+      return card.value === 'draw2' || card.value === 'draw4';
+    }
     if (card.color === 'wild') return true;
     const top = this.topCard;
     return card.color === this.currentColor || card.value === top.value;
@@ -145,7 +153,9 @@ class CartasGame {
     const idx = p.hand.findIndex((c) => c.id === cardId);
     if (idx === -1) throw new Error('Esa carta no está en tu mano.');
     const card = p.hand[idx];
-    if (!this.canPlayCard(card)) throw new Error('Esa carta no coincide en color ni símbolo.');
+    if (!this.canPlayCard(card)) {
+      throw new Error(this.pendingDraw > 0 ? `Debes apilar +2/+4 o robar ${this.pendingDraw} cartas.` : 'Esa carta no coincide en color ni símbolo.');
+    }
     if (this.drawnCardId && this.drawnCardId !== card.id) {
       throw new Error('Después de robar, solo puedes jugar la carta recién robada o pasar.');
     }
@@ -173,6 +183,7 @@ class CartasGame {
       return;
     }
 
+    const canStack = this.mode === 'stacking' || this.mode === 'chaos';
     let step = 1;
     if (card.value === 'reverse') {
       this.direction *= -1;
@@ -183,17 +194,46 @@ class CartasGame {
       step = 2;
       this.addLog(`⊘ ${skipped.name} pierde su turno.`, 'action');
     } else if (card.value === 'draw2') {
-      const target = this.players[this.nextIndex(1)];
-      target.hand.push(this.drawRaw(), this.drawRaw());
-      target.saidLast = false;
-      step = 2;
-      this.addLog(`+2 ¡${target.name} roba 2 cartas y pierde turno!`, 'action');
+      if (canStack) {
+        this.pendingDraw += 2;
+        this.addLog(`🔥 ¡Castigo acumulado: +${this.pendingDraw} cartas!`, 'action');
+      } else {
+        const target = this.players[this.nextIndex(1)];
+        target.hand.push(this.drawRaw(), this.drawRaw());
+        target.saidLast = false;
+        step = 2;
+        this.addLog(`+2 ¡${target.name} roba 2 cartas y pierde turno!`, 'action');
+      }
     } else if (card.value === 'draw4') {
-      const target = this.players[this.nextIndex(1)];
-      for (let i = 0; i < 4; i++) target.hand.push(this.drawRaw());
-      target.saidLast = false;
-      step = 2;
-      this.addLog(`+4 ¡${target.name} roba 4 cartas y pierde turno!`, 'action');
+      if (canStack) {
+        this.pendingDraw += 4;
+        this.addLog(`🔥 ¡Castigo acumulado: +${this.pendingDraw} cartas!`, 'action');
+      } else {
+        const target = this.players[this.nextIndex(1)];
+        for (let i = 0; i < 4; i++) target.hand.push(this.drawRaw());
+        target.saidLast = false;
+        step = 2;
+        this.addLog(`+4 ¡${target.name} roba 4 cartas y pierde turno!`, 'action');
+      }
+    } else if (this.mode === 'chaos' && card.value === '7') {
+      const rivals = this.players.filter((x) => x.id !== p.id).sort((a, b) => a.hand.length - b.hand.length);
+      if (rivals[0]) {
+        const tmp = p.hand;
+        p.hand = rivals[0].hand;
+        rivals[0].hand = tmp;
+        p.saidLast = p.hand.length === 1;
+        rivals[0].saidLast = rivals[0].hand.length === 1;
+        this.addLog(`🔀 ¡Efecto 7! ${p.name} intercambió mano con ${rivals[0].name}.`, 'action');
+      }
+    } else if (this.mode === 'chaos' && card.value === '0') {
+      const hands = this.players.map((x) => x.hand);
+      const n = this.players.length;
+      for (let i = 0; i < n; i++) {
+        const srcIdx = ((i - this.direction) % n + n) % n;
+        this.players[i].hand = hands[srcIdx];
+        this.players[i].saidLast = this.players[i].hand.length === 1;
+      }
+      this.addLog('🌀 ¡Efecto 0! Todas las manos rotaron.', 'action');
     }
 
     this.turnNumber++;
@@ -204,6 +244,18 @@ class CartasGame {
     this.assertTurn(playerId);
     if (this.drawnCardId) throw new Error('Ya robaste una carta este turno.');
     const p = this.currentPlayer;
+
+    if (this.pendingDraw > 0) {
+      const count = this.pendingDraw;
+      this.pendingDraw = 0;
+      for (let i = 0; i < count; i++) p.hand.push(this.drawRaw());
+      p.saidLast = false;
+      this.addLog(`💥 ${p.name} se comió el castigo y robó ${count} cartas.`, 'action');
+      this.turnNumber++;
+      this.currentPlayerIndex = this.nextIndex(1);
+      return { card: null, playable: false, penaltyCount: count };
+    }
+
     const card = this.drawRaw();
     p.hand.push(card);
     p.saidLast = false;
@@ -318,6 +370,8 @@ class CartasGame {
   getStateFor(viewerId) {
     const isFinished = this.phase === 'finished';
     return {
+      mode: this.mode,
+      pendingDraw: this.pendingDraw,
       phase: this.phase,
       turnNumber: this.turnNumber,
       direction: this.direction,

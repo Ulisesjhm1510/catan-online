@@ -8,25 +8,68 @@
   <link rel="stylesheet" href="sudoku.css" />
 </head>
 <body>
-  <div id="game-view" class="sd-game">
+  <!-- LOBBY -->
+  <main id="lobby-view" class="sd-lobby">
+    <section class="sd-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="sd-brand-row">
+        <div class="sd-logo" aria-hidden="true">🔢</div>
+        <div>
+          <h1 class="sd-title">Sudoku Maestro</h1>
+          <p class="sd-sub">Tableros 9×9 de solución única · Solo (récord semanal) o Carrera Versus</p>
+        </div>
+      </div>
+
+      <div id="sd-entry-panel" class="sd-panel">
+        <label class="sd-label" for="sd-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="sd-player-name" class="sd-input" placeholder="Ej. Ulises" maxlength="22" />
+
+        <div class="sd-opt-block">
+          <span class="sd-label">Dificultad</span>
+          <div class="sd-seg" role="group" aria-label="Dificultad">
+            <button type="button" class="sd-seg-btn active" data-diff="easy">Fácil</button>
+            <button type="button" class="sd-seg-btn" data-diff="medium">Medio</button>
+            <button type="button" class="sd-seg-btn" data-diff="hard">Difícil</button>
+          </div>
+        </div>
+
+        <button type="button" class="sd-btn-lg sd-btn-primary" id="btn-play-solo">▶ Jugar Solo</button>
+
+        <div class="sd-divider"><span>o compite en Carrera Versus (2–4)</span></div>
+
+        <button type="button" class="sd-btn-lg sd-btn-vs" id="btn-vs-create">⚔️ Crear Sala Versus</button>
+        <div class="sd-vs-join">
+          <input type="text" id="sd-vs-code-input" maxlength="4" placeholder="CÓDIGO" />
+          <button type="button" class="sd-btn-sm" id="btn-vs-join">Unirse</button>
+        </div>
+      </div>
+
+      <div id="sd-vs-lobby" class="sd-panel hidden">
+        <div class="sd-vs-code-box">
+          <span>Sala Versus: <strong id="sd-vs-code-display">----</strong></span>
+          <button type="button" class="sd-btn-sm" id="btn-vs-copy">📋 Invitar</button>
+        </div>
+        <ul class="sd-vs-players" id="sd-vs-players"></ul>
+        <div class="sd-vs-actions">
+          <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-vs-start">▶ Iniciar Carrera</button>
+          <button type="button" class="sd-btn-sm" id="btn-vs-leave">Salir de sala</button>
+        </div>
+      </div>
+
+      <p class="sd-vs-err" id="sd-vs-err"></p>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME (SINGLE-LINE CLEAN TOPBAR) -->
+  <div id="game-view" class="sd-game hidden">
     <header class="sd-topbar">
       <div class="sd-top-left">
-        <a href="/" class="sd-brand">🔢 Sudoku Maestro</a>
-        <input type="text" id="sd-player-name" class="sd-name-input" placeholder="Tu nombre (récord)" maxlength="22" aria-label="Tu nombre para récord semanal" />
         <span class="sd-badge" id="sd-timer">⏱ 00:00</span>
         <span class="sd-badge sd-err" id="sd-mistakes">Errores: 0/3</span>
       </div>
-      <div class="sd-top-center">
-        <div class="sd-seg" role="group" aria-label="Dificultad">
-          <button type="button" class="sd-seg-btn active" data-diff="easy">Fácil</button>
-          <button type="button" class="sd-seg-btn" data-diff="medium">Medio</button>
-          <button type="button" class="sd-seg-btn" data-diff="hard">Difícil</button>
-        </div>
-      </div>
       <div class="sd-top-right">
-        <button type="button" class="sd-btn-sm sd-btn-vs" id="btn-versus">⚔️ Versus</button>
-        <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-new">✨ Nuevo</button>
-        <a href="/" class="sd-btn-sm">← Juegos</a>
+        <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-new" title="Nuevo tablero">↻</button>
+        <button type="button" class="sd-btn-sm sd-btn-danger" id="btn-back-lobby">Salir</button>
       </div>
     </header>
 
@@ -38,10 +81,10 @@
 
       <section class="sd-controls" aria-label="Teclado de Sudoku">
         <div class="sd-tools">
-          <button type="button" class="sd-tool-btn" id="btn-notes">✏️ Notas: OFF</button>
+          <button type="button" class="sd-tool-btn" id="btn-notes">✏️ Notas</button>
           <button type="button" class="sd-tool-btn" id="btn-erase">⌫ Borrar</button>
-          <button type="button" class="sd-tool-btn" id="btn-hint">💡 Pista (<span id="sd-hints-left">3</span>)</button>
-          <button type="button" class="sd-tool-btn" id="btn-check">✔ Verificar</button>
+          <button type="button" class="sd-tool-btn" id="btn-hint">💡 (<span id="sd-hints-left">3</span>)</button>
+          <button type="button" class="sd-tool-btn" id="btn-check">✔ Revisar</button>
         </div>
         <div class="sd-numpad" id="sd-numpad">
           <button type="button" class="sd-num" data-num="1">1</button>
@@ -54,41 +97,9 @@
           <button type="button" class="sd-num" data-num="8">8</button>
           <button type="button" class="sd-num" data-num="9">9</button>
         </div>
-        <div class="sd-status-line" id="sd-status">Selecciona una casilla y elige un número (o usa teclas 1–9).</div>
+        <div class="sd-status-line" id="sd-status">Selecciona una casilla y toca un número.</div>
       </section>
     </main>
-  </div>
-
-  <!-- Versus Lobby Modal -->
-  <div class="sd-modal hidden" id="sd-vs-modal">
-    <div class="sd-modal-card sd-vs-card">
-      <div class="sd-vs-head">
-        <h2>⚔️ Sudoku Versus</h2>
-        <button type="button" class="sd-btn-sm" id="btn-vs-close">✕</button>
-      </div>
-      <p class="sd-vs-sub">Compite con amigos en el mismo tablero 9×9. ¡Gana quien lo complete primero!</p>
-
-      <div id="sd-vs-entry">
-        <button type="button" class="sd-btn-sm sd-btn-primary sd-vs-full" id="btn-vs-create">Crear Sala Versus</button>
-        <div class="sd-vs-join">
-          <input type="text" id="sd-vs-code-input" maxlength="4" placeholder="CÓDIGO" />
-          <button type="button" class="sd-btn-sm" id="btn-vs-join">Unirse</button>
-        </div>
-      </div>
-
-      <div id="sd-vs-lobby" class="hidden">
-        <div class="sd-vs-code-box">
-          <span>Sala: <strong id="sd-vs-code-display">----</strong></span>
-          <button type="button" class="sd-btn-sm" id="btn-vs-copy">📋 Invitar</button>
-        </div>
-        <ul class="sd-vs-players" id="sd-vs-players"></ul>
-        <div class="sd-vs-actions">
-          <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-vs-start">▶ Iniciar Carrera</button>
-          <button type="button" class="sd-btn-sm" id="btn-vs-leave">Salir de sala</button>
-        </div>
-      </div>
-      <p class="sd-vs-err" id="sd-vs-err"></p>
-    </div>
   </div>
 
   <div class="sd-modal hidden" id="sd-modal">
@@ -96,7 +107,10 @@
       <div class="sd-modal-icon" id="sd-m-icon">🏆</div>
       <h2 id="sd-m-title">¡Sudoku Completado!</h2>
       <p id="sd-m-sub">Tiempo: 00:00</p>
-      <button type="button" class="sd-btn-sm sd-btn-primary sd-modal-btn" id="btn-modal-new">✨ Nueva partida</button>
+      <div class="sd-modal-actions">
+        <button type="button" class="sd-btn-sm sd-btn-primary sd-modal-btn" id="btn-modal-new">✨ Nueva partida</button>
+        <button type="button" class="sd-btn-sm sd-modal-btn" id="btn-modal-lobby">Lobby</button>
+      </div>
     </div>
   </div>
 

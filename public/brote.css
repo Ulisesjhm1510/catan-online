@@ -107,30 +107,30 @@ input[type="text"] {
 .br-phase-msg { margin: 0; text-align: center; font-size: 0.88rem; font-weight: 700; color: #99f6e4; }
 .br-bodies-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+  gap: 8px;
   width: min(1080px, 100%);
   margin: 0 auto;
 }
 .br-body-card {
-  padding: 12px; border-radius: 16px;
-  background: rgba(11, 28, 32, 0.86);
+  padding: 8px 10px; border-radius: 13px;
+  background: rgba(11, 28, 32, 0.88);
   border: 1.5px solid var(--border);
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 6px;
 }
-.br-body-card.active { border-color: #5eead4; box-shadow: 0 0 18px rgba(45, 212, 191, 0.22); }
-.br-body-card.is-me { background: rgba(13, 42, 46, 0.92); }
-.br-body-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem; font-weight: 800; }
-.br-healthy-badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
+.br-body-card.active { border-color: #5eead4; box-shadow: 0 0 16px rgba(45, 212, 191, 0.28); }
+.br-body-card.is-me { background: rgba(13, 46, 52, 0.95); border-color: rgba(94, 234, 212, 0.45); }
+.br-body-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8rem; font-weight: 800; }
+.br-healthy-badge { font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); white-space: nowrap; }
 
-.br-organs-row { display: flex; flex-wrap: wrap; gap: 8px; min-height: 68px; align-items: center; }
-.br-empty-organs { font-size: 0.76rem; color: var(--muted); }
+.br-organs-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 46px; align-items: center; }
+.br-empty-organs { font-size: 0.72rem; color: var(--muted); }
 .br-organ-slot {
   position: relative;
-  min-width: 72px; padding: 8px 8px 6px;
-  border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.2);
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  color: #fff; font-weight: 800; font-size: 0.72rem;
+  min-width: 56px; padding: 5px 6px 4px;
+  border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.22);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #fff; font-weight: 800; font-size: 0.66rem;
   background: rgba(255, 255, 255, 0.08);
   cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease;
 }
@@ -139,11 +139,11 @@ input[type="text"] {
 .br-organ-slot.col-lung { background: linear-gradient(155deg, #15803d, #14532d); }
 .br-organ-slot.col-bone { background: linear-gradient(155deg, #b45309, #78350f); }
 .br-organ-slot.col-wild { background: conic-gradient(from 45deg, #e11d48, #eab308, #16a34a, #2563eb, #e11d48); }
-.br-organ-slot .o-ico { font-size: 1.4rem; }
-.br-organ-slot .o-state { font-size: 0.62rem; padding: 1px 5px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); }
-.br-organ-slot.state-infected { border-color: #fb7185; box-shadow: 0 0 12px rgba(244, 63, 94, 0.45); }
+.br-organ-slot .o-ico { font-size: 1.15rem; }
+.br-organ-slot .o-state { font-size: 0.58rem; padding: 1px 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); }
+.br-organ-slot.state-infected { border-color: #fb7185; box-shadow: 0 0 10px rgba(244, 63, 94, 0.45); }
 .br-organ-slot.state-vaccinated { border-color: #7dd3fc; }
-.br-organ-slot.state-immunized { border-color: #fde047; box-shadow: 0 0 12px rgba(253, 224, 71, 0.48); }
+.br-organ-slot.state-immunized { border-color: #fde047; box-shadow: 0 0 10px rgba(253, 224, 71, 0.48); }
 .br-organ-slot.is-target { outline: 2.5px dashed #fde047; outline-offset: 2px; transform: scale(1.04); }
 
 /* Dock & Hand */

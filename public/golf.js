@@ -24,6 +24,10 @@
   let aiming = false;
   let dragPt = null;
   let submittedThisHole = false;
+  const rivalBalls = new Map();
+  let clockOffset = 0;
+  let lastSyncMs = 0;
+  let lastBumpMs = 0;
 
   function showToast(msg) {
     const el = $('toast');
@@ -37,13 +41,17 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  function maxStrokes() {
+    return (state.game && state.game.maxStrokes) || 8;
+  }
+
   function resetBallForHole(hole) {
     ball = { x: hole.tee.x, y: hole.tee.y, vx: 0, vy: 0, safeX: hole.tee.x, safeY: hole.tee.y, sunk: false };
     strokes = 0;
     aiming = false;
     dragPt = null;
     submittedThisHole = false;
-    $('hud-strokes').textContent = 'Golpes: 0';
+    $('hud-strokes').textContent = `Golpes: 0/${maxStrokes()}`;
   }
 
   function scheduleReconnect() {
@@ -97,13 +105,41 @@
         $('lobby-error').classList.add('hidden');
         return;
       }
+      if (msg.type === 'balls' && Array.isArray(msg.balls)) {
+        for (const b of msg.balls) {
+          if (b.id !== state.youId) rivalBalls.set(b.id, b);
+        }
+        return;
+      }
+      if (msg.type === 'bumped' && !ball.sunk && !submittedThisHole) {
+        ball.vx += (Number(msg.vx) || 0) * 0.85;
+        ball.vy += (Number(msg.vy) || 0) * 0.85;
+        if (window.DGSfx) window.DGSfx.play();
+        showToast(`💥 ¡${msg.byName || 'Un rival'} te chocó!`);
+        return;
+      }
       if (msg.type === 'state') {
         const prevPhase = state.game ? state.game.phase : null;
         state.room = msg.room;
         state.youId = msg.youId;
         state.game = msg.game;
+        if (state.game && state.game.now) {
+          clockOffset = state.game.now - Date.now();
+        }
+        if (state.game && state.game.players) {
+          for (const p of state.game.players) {
+            if (p.id !== state.youId && p.ball) {
+              rivalBalls.set(p.id, {
+                id: p.id, name: p.name, color: p.color.hex || p.color,
+                strokesThisHole: p.strokesThisHole || 0, finishedHole: p.finishedHole,
+                ...p.ball
+              });
+            }
+          }
+        }
         if (state.game && state.game.phase === 'playing' && state.game.holeIndex !== activeHoleIndex) {
           activeHoleIndex = state.game.holeIndex;
+          rivalBalls.clear();
           resetBallForHole(state.game.hole);
           if (window.DGBanner) window.DGBanner(`HOYO ${state.game.hole.num} · PAR ${state.game.hole.par}`);
         }
@@ -257,6 +293,31 @@
     ball.vy *= friction;
     if (Math.hypot(ball.vx, ball.vy) < 0.07) { ball.vx = 0; ball.vy = 0; }
 
+    // Ball-vs-ball elastic collision with rival balls (bump rivals!)
+    const nowMs = Date.now();
+    for (const rb of rivalBalls.values()) {
+      if (rb.sunk || rb.finishedHole) continue;
+      const dx = ball.x - rb.x;
+      const dy = ball.y - rb.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.1 && dist < BALL_R * 2) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = BALL_R * 2 - dist;
+        ball.x += nx * overlap * 0.6;
+        ball.y += ny * overlap * 0.6;
+        const impactVx = ball.vx;
+        const impactVy = ball.vy;
+        ball.vx = nx * Math.hypot(impactVx, impactVy) * 0.55;
+        ball.vy = ny * Math.hypot(impactVx, impactVy) * 0.55;
+        if (nowMs - lastBumpMs > 220) {
+          lastBumpMs = nowMs;
+          send({ type: 'ball_bump', targetId: rb.id, vx: -nx * Math.max(3, Math.hypot(impactVx, impactVy) * 0.9), vy: -ny * Math.max(3, Math.hypot(impactVx, impactVy) * 0.9) });
+          if (window.DGSfx) window.DGSfx.play();
+        }
+      }
+    }
+
     // Water hazard
     for (const wt of hole.water) {
       if (ball.x > wt.x && ball.x < wt.x + wt.w && ball.y > wt.y && ball.y < wt.y + wt.h) {
@@ -264,9 +325,10 @@
         ball.y = ball.safeY;
         ball.vx = 0;
         ball.vy = 0;
-        strokes += 1;
-        $('hud-strokes').textContent = `Golpes: ${strokes}`;
+        strokes = Math.min(maxStrokes(), strokes + 1);
+        $('hud-strokes').textContent = `Golpes: ${strokes}/${maxStrokes()}`;
         showToast('💧 ¡Agua! +1 golpe de penalización.');
+        send({ type: 'ball_sync', x: ball.x, y: ball.y, vx: 0, vy: 0, strokes });
         return;
       }
     }
@@ -291,6 +353,22 @@
         if (window.DGSfx) window.DGSfx.turn();
         send({ type: 'hole_done', strokes });
       }
+      return;
+    }
+
+    // Max strokes limit check once ball stops
+    if (curSpeed === 0 && strokes >= maxStrokes() && !submittedThisHole) {
+      submittedThisHole = true;
+      ball.sunk = true;
+      showToast(`⛳ Límite de ${maxStrokes()} golpes alcanzado en este hoyo.`);
+      send({ type: 'hole_done', strokes: maxStrokes() });
+      return;
+    }
+
+    // Sync ball position to rivals (~14Hz while moving or on stop)
+    if (curSpeed === 0 || nowMs - lastSyncMs > 70) {
+      lastSyncMs = nowMs;
+      send({ type: 'ball_sync', x: Math.round(ball.x), y: Math.round(ball.y), vx: ball.vx, vy: ball.vy, strokes });
     }
   }
 
@@ -473,6 +551,33 @@
         ctx.fillText('Cancelar tiro', ball.x, ball.y - 23);
         ctx.restore();
       }
+    }
+
+    // Live hole countdown timer
+    const timerEl = $('hud-timer');
+    if (timerEl && state.game && state.game.holeEndsAt) {
+      const rem = Math.max(0, Math.ceil((state.game.holeEndsAt - (Date.now() + clockOffset)) / 1000));
+      timerEl.textContent = `⏱ ${rem}s`;
+    }
+
+    // Rival players' balls (simultaneous play!)
+    for (const rb of rivalBalls.values()) {
+      if (rb.sunk || rb.finishedHole) continue;
+      ctx.beginPath();
+      ctx.arc(rb.x + 2, rb.y + 3, BALL_R, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(rb.x, rb.y, BALL_R, 0, Math.PI * 2);
+      ctx.fillStyle = rb.color || '#38bdf8';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(rb.name || 'Rival', rb.x, rb.y - 14);
     }
 
     // Ball

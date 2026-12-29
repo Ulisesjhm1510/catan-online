@@ -83,6 +83,17 @@
     </header>
 
     <main class="flota-stage">
+      <section id="flota-place-bar" class="flota-place-bar hidden">
+        <div class="flota-place-head">
+          <span>⚓ Arrastra o toca un barco y luego una casilla en "Tu flota"</span>
+          <div class="flota-place-actions">
+            <button id="btn-rotate-ship" type="button" class="btn btn-secondary btn-sm">↻ Horizontal</button>
+            <button id="btn-place-random" type="button" class="btn btn-secondary btn-sm">🔀 Aleatorio</button>
+            <button id="btn-confirm-fleet" type="button" class="btn btn-primary btn-sm">✅ ¡Listo!</button>
+          </div>
+        </div>
+        <div id="flota-ship-dock" class="flota-ship-dock"></div>
+      </section>
       <div class="flota-zoom-area" data-dg-zoom>
         <div class="flota-boards">
           <section class="flota-board-card">
@@ -93,7 +104,7 @@
             <div id="my-board" class="flota-grid"></div>
           </section>
 
-          <section class="flota-board-card enemy">
+          <section id="enemy-board-card" class="flota-board-card enemy">
             <div class="flota-board-head">
               <h2>Flota rival</h2>
               <span id="enemy-ships-left" class="flota-badge danger">5/5</span>

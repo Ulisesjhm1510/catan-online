@@ -464,7 +464,7 @@
     });
   });
 
-  // --- Versus Survival Mode (/ws-vibora) ---
+  // --- Lobby & Versus Survival Mode (/ws-vibora) ---
   let vsWs = null;
   let vsState = { room: null, youId: null, game: null };
   let vsActive = false;
@@ -473,14 +473,37 @@
   let vsCountdownTimer = null;
   let vsHeartbeat = null;
 
+  const lobbyView = document.getElementById('lobby-view');
+  const gameView = document.getElementById('game-view');
   const vsBar = document.getElementById('vb-vs-bar');
-  const vsModal = document.getElementById('vb-vs-modal');
-  const vsEntry = document.getElementById('vb-vs-entry');
+  const vsEntry = document.getElementById('vb-entry-panel');
   const vsLobby = document.getElementById('vb-vs-lobby');
   const vsCodeDisp = document.getElementById('vb-vs-code-display');
   const vsPlayersEl = document.getElementById('vb-vs-players');
   const vsErr = document.getElementById('vb-vs-err');
   const vsStartBtn = document.getElementById('btn-vs-start');
+
+  function openGameView() {
+    lobbyView.classList.add('hidden');
+    gameView.classList.remove('hidden');
+  }
+  function backToLobby() {
+    if (vsActive || vsState.room) vsSend({ type: 'leave_room' });
+    vsActive = false;
+    state = 'ready';
+    clearInterval(vsHeartbeat);
+    clearInterval(vsCountdownTimer);
+    gameView.classList.add('hidden');
+    lobbyView.classList.remove('hidden');
+  }
+
+  document.getElementById('btn-play-solo').addEventListener('click', () => {
+    vsActive = false;
+    vsBar.classList.add('hidden');
+    openGameView();
+    resetGame(true);
+  });
+  document.getElementById('btn-back-lobby').addEventListener('click', backToLobby);
 
   function vsSend(payload) {
     if (vsWs && vsWs.readyState === WebSocket.OPEN) vsWs.send(JSON.stringify(payload));
@@ -529,7 +552,7 @@
     wallMode = g.wallMode || 'classic';
     document.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b.dataset.speed === speedKey));
     document.querySelectorAll('[data-walls]').forEach((b) => b.classList.toggle('active', b.dataset.walls === wallMode));
-    vsModal.classList.add('hidden');
+    openGameView();
     resetGame(false);
     clearInterval(vsCountdownTimer);
     clearInterval(vsHeartbeat);
@@ -599,7 +622,6 @@
     }
   }
 
-  // Report death in Versus mode
   const origFinishWithScore = finishWithScore;
   finishWithScore = function wrappedFinish(icon, title, baseMsg, btnLabel) {
     origFinishWithScore(icon, title, baseMsg, btnLabel);
@@ -616,11 +638,6 @@
     }
   }, true);
 
-  document.getElementById('btn-versus').addEventListener('click', () => {
-    vsErr.textContent = '';
-    vsModal.classList.remove('hidden');
-  });
-  document.getElementById('btn-vs-close').addEventListener('click', () => vsModal.classList.add('hidden'));
   document.getElementById('btn-vs-create').addEventListener('click', () => {
     const name = (getPlayerName() || 'Jugador 1').slice(0, 18);
     if (nameInputEl && !nameInputEl.value.trim()) nameInputEl.value = name;
@@ -649,7 +666,6 @@
   const vbUrlRoom = new URLSearchParams(location.search).get('room');
   if (vbUrlRoom) {
     document.getElementById('vb-vs-code-input').value = vbUrlRoom.toUpperCase();
-    vsModal.classList.remove('hidden');
   }
 
   applyTheme();

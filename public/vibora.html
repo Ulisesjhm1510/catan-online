@@ -8,31 +8,82 @@
   <link rel="stylesheet" href="vibora.css" />
 </head>
 <body>
-  <div id="game-view" class="vb-game">
+  <!-- LOBBY -->
+  <main id="lobby-view" class="vb-lobby">
+    <section class="vb-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="vb-brand-row">
+        <div class="vb-logo" aria-hidden="true">🐍</div>
+        <div>
+          <h1 class="vb-title">Víbora Retro</h1>
+          <p class="vb-sub">Clásico estilo 3310 o Neón · Solo (récord semanal) o Versus Supervivencia</p>
+        </div>
+      </div>
+
+      <div id="vb-entry-panel" class="vb-panel">
+        <label class="vb-label" for="vb-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="vb-player-name" class="vb-input" placeholder="Ej. Ulises" maxlength="22" />
+
+        <div class="vb-opts-grid">
+          <div class="vb-opt-block">
+            <span class="vb-label">Velocidad</span>
+            <div class="vb-seg" role="group" aria-label="Velocidad">
+              <button type="button" class="vb-seg-btn" data-speed="slow">Lento</button>
+              <button type="button" class="vb-seg-btn active" data-speed="normal">Normal</button>
+              <button type="button" class="vb-seg-btn" data-speed="turbo">Turbo</button>
+            </div>
+          </div>
+          <div class="vb-opt-block">
+            <span class="vb-label">Paredes</span>
+            <div class="vb-seg" role="group" aria-label="Paredes">
+              <button type="button" class="vb-seg-btn active" data-walls="classic">Paredes</button>
+              <button type="button" class="vb-seg-btn" data-walls="wrap">Sin borde</button>
+            </div>
+          </div>
+          <div class="vb-opt-block">
+            <span class="vb-label">Estilo visual</span>
+            <button type="button" class="vb-btn-sm vb-theme-btn" id="btn-theme">📟 Clásico 3310</button>
+          </div>
+        </div>
+
+        <button type="button" class="vb-btn-lg vb-btn-primary" id="btn-play-solo">▶ Jugar Solo</button>
+
+        <div class="vb-divider"><span>o compite en Versus Supervivencia (2–6)</span></div>
+
+        <button type="button" class="vb-btn-lg vb-btn-vs" id="btn-vs-create">⚔️ Crear Sala Versus</button>
+        <div class="vb-vs-join">
+          <input type="text" id="vb-vs-code-input" maxlength="4" placeholder="CÓDIGO" />
+          <button type="button" class="vb-btn-sm" id="btn-vs-join">Unirse</button>
+        </div>
+      </div>
+
+      <div id="vb-vs-lobby" class="vb-panel hidden">
+        <div class="vb-vs-code-box">
+          <span>Sala Versus: <strong id="vb-vs-code-display">----</strong></span>
+          <button type="button" class="vb-btn-sm" id="btn-vs-copy">📋 Invitar</button>
+        </div>
+        <ul class="vb-vs-players" id="vb-vs-players"></ul>
+        <div class="vb-vs-actions">
+          <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-vs-start">▶ Iniciar Supervivencia</button>
+          <button type="button" class="vb-btn-sm" id="btn-vs-leave">Salir de sala</button>
+        </div>
+      </div>
+
+      <p class="vb-vs-err" id="vb-vs-err"></p>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME (SINGLE-LINE CLEAN TOPBAR) -->
+  <div id="game-view" class="vb-game hidden">
     <header class="vb-topbar">
       <div class="vb-top-left">
-        <a href="/" class="vb-brand">🐍 Víbora Retro</a>
-        <input type="text" id="vb-player-name" class="vb-name-input" placeholder="Tu nombre (récord)" maxlength="22" aria-label="Tu nombre para récord semanal" />
-        <span class="vb-badge" id="vb-score-badge">Puntos: 0</span>
+        <span class="vb-badge" id="vb-score-badge">Pts: 0</span>
         <span class="vb-badge vb-best" id="vb-best-badge">Récord: 0</span>
       </div>
-      <div class="vb-top-center">
-        <div class="vb-seg" role="group" aria-label="Velocidad">
-          <button type="button" class="vb-seg-btn" data-speed="slow">Lento</button>
-          <button type="button" class="vb-seg-btn active" data-speed="normal">Normal</button>
-          <button type="button" class="vb-seg-btn" data-speed="turbo">Turbo</button>
-        </div>
-        <div class="vb-seg" role="group" aria-label="Paredes">
-          <button type="button" class="vb-seg-btn active" data-walls="classic">Paredes</button>
-          <button type="button" class="vb-seg-btn" data-walls="wrap">Sin borde</button>
-        </div>
-        <button type="button" class="vb-btn-sm" id="btn-theme" title="Cambiar estilo">📟 LCD</button>
-      </div>
       <div class="vb-top-right">
-        <button type="button" class="vb-btn-sm vb-btn-vs" id="btn-versus">⚔️ Versus</button>
-        <button type="button" class="vb-btn-sm" id="btn-pause">⏸ Pausa</button>
-        <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-restart">↻ Reiniciar</button>
-        <a href="/" class="vb-btn-sm">← Juegos</a>
+        <button type="button" class="vb-btn-sm" id="btn-pause" title="Pausa">⏸</button>
+        <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-restart" title="Reiniciar">↻</button>
+        <button type="button" class="vb-btn-sm vb-btn-danger" id="btn-back-lobby">Salir</button>
       </div>
     </header>
 
@@ -53,7 +104,7 @@
               <div class="vb-overlay-card">
                 <div class="vb-overlay-icon" id="vb-ov-icon">🐍</div>
                 <h2 id="vb-ov-title">Víbora Retro</h2>
-                <p id="vb-ov-sub">Usa flechas, WASD, desliza en pantalla o el pad táctil.</p>
+                <p id="vb-ov-sub">Desliza en pantalla o usa las flechas / D-pad.</p>
                 <button type="button" class="vb-play-btn" id="btn-start">▶ Jugar</button>
               </div>
             </div>
@@ -71,36 +122,6 @@
         </div>
       </div>
     </main>
-  </div>
-
-  <!-- Versus Survival Modal -->
-  <div class="vb-modal hidden" id="vb-vs-modal">
-    <div class="vb-modal-card">
-      <div class="vb-vs-head">
-        <h2>⚔️ Víbora Versus</h2>
-        <button type="button" class="vb-btn-sm" id="btn-vs-close">✕</button>
-      </div>
-      <p class="vb-vs-sub">Supervivencia en vivo: todos arrancan a la vez. ¡Gana quien sobreviva más tiempo!</p>
-      <div id="vb-vs-entry">
-        <button type="button" class="vb-btn-sm vb-btn-primary vb-vs-full" id="btn-vs-create">Crear Sala Versus</button>
-        <div class="vb-vs-join">
-          <input type="text" id="vb-vs-code-input" maxlength="4" placeholder="CÓDIGO" />
-          <button type="button" class="vb-btn-sm" id="btn-vs-join">Unirse</button>
-        </div>
-      </div>
-      <div id="vb-vs-lobby" class="hidden">
-        <div class="vb-vs-code-box">
-          <span>Sala: <strong id="vb-vs-code-display">----</strong></span>
-          <button type="button" class="vb-btn-sm" id="btn-vs-copy">📋 Invitar</button>
-        </div>
-        <ul class="vb-vs-players" id="vb-vs-players"></ul>
-        <div class="vb-vs-actions">
-          <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-vs-start">▶ Iniciar Supervivencia</button>
-          <button type="button" class="vb-btn-sm" id="btn-vs-leave">Salir de sala</button>
-        </div>
-      </div>
-      <p class="vb-vs-err" id="vb-vs-err"></p>
-    </div>
   </div>
 
   <script src="digigames-polish.js"></script>

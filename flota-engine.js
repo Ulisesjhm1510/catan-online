@@ -66,7 +66,6 @@ class FlotaGame {
   constructor(playersInput) {
     const ordered = shuffle([...playersInput]);
     this.boardSize = BOARD_SIZE;
-    this.phase = 'playing'; // 'playing' | 'finished'
     this.currentPlayerIndex = 0;
     this.turnNumber = 1;
     this.winnerId = null;
@@ -79,6 +78,7 @@ class FlotaGame {
         id: p.id,
         name: p.name,
         isBot: Boolean(p.isBot),
+        ready: Boolean(p.isBot),
         color: p.color || AVATAR_COLORS[idx % AVATAR_COLORS.length],
         grid: layout.grid,
         ships: layout.ships,
@@ -87,7 +87,12 @@ class FlotaGame {
       };
     });
 
-    this.addLog('⚓ ¡Comienza Flota en Llamas! Todos los barcos fueron posicionados al azar.', 'turn');
+    this.phase = this.players.every((p) => p.ready) ? 'playing' : 'placement'; // 'placement' | 'playing' | 'finished'
+    if (this.phase === 'placement') {
+      this.addLog('⚓ Coloca o arrastra tus barcos en tu tablero y presiona ¡Listo para combatir!', 'turn');
+    } else {
+      this.addLog('⚓ ¡Comienza Flota Estelar!', 'turn');
+    }
     this.addLog(`🎲 Orden aleatorio de turnos: ${this.players.map((p) => p.name).join(' → ')}.`, 'turn');
   }
 
@@ -101,6 +106,7 @@ class FlotaGame {
   }
 
   assertTurn(playerId) {
+    if (this.phase === 'placement') throw new Error('Primero confirma la posición de tu flota.');
     if (this.phase !== 'playing') throw new Error('La partida ya terminó.');
     if (this.currentPlayer.id !== playerId) throw new Error('No es tu turno.');
   }
@@ -108,14 +114,60 @@ class FlotaGame {
   randomizeFleet(playerId) {
     const p = this.players.find((x) => x.id === playerId);
     if (!p) throw new Error('Jugador no encontrado.');
-    if (this.phase !== 'playing' || this.turnNumber > 2) {
-      throw new Error('Solo puedes reacomodar tu flota antes de empezar a recibir fuego.');
+    if (this.phase !== 'placement' || p.ready) {
+      throw new Error('Solo puedes reacomodar tu flota durante la preparación.');
     }
     const layout = placeShipsRandomly();
     p.grid = layout.grid;
     p.ships = layout.ships;
     p.shipsRemaining = layout.ships.length;
-    this.addLog(`🔄 ${p.name} reacomodó su flota.`, 'info');
+    this.addLog(`🔄 ${p.name} reacomodó su flota al azar.`, 'info');
+  }
+
+  placeShip(playerId, shipId, row, col, horiz) {
+    const p = this.players.find((x) => x.id === playerId);
+    if (!p) throw new Error('Jugador no encontrado.');
+    if (this.phase !== 'placement' || p.ready) throw new Error('Ya confirmaste tu flota.');
+    const ship = p.ships.find((s) => s.id === shipId);
+    if (!ship) throw new Error('Barco no encontrado.');
+
+    const r0 = Number(row);
+    const c0 = Number(col);
+    const isH = Boolean(horiz);
+    if (!Number.isInteger(r0) || !Number.isInteger(c0)) throw new Error('Posición inválida.');
+
+    const nextCells = [];
+    for (let i = 0; i < ship.size; i++) {
+      const r = isH ? r0 : r0 + i;
+      const c = isH ? c0 + i : c0;
+      if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) {
+        throw new Error('El barco se sale del tablero.');
+      }
+      if (p.grid[r][c] && p.grid[r][c] !== ship.id) {
+        throw new Error('Esa posición choca con otro barco.');
+      }
+      nextCells.push([r, c]);
+    }
+
+    for (const [oldR, oldC] of ship.cells) {
+      if (p.grid[oldR][oldC] === ship.id) p.grid[oldR][oldC] = null;
+    }
+    ship.cells = nextCells;
+    for (const [nr, nc] of nextCells) {
+      p.grid[nr][nc] = ship.id;
+    }
+  }
+
+  confirmPlacement(playerId) {
+    const p = this.players.find((x) => x.id === playerId);
+    if (!p || this.phase !== 'placement') return;
+    if (p.ready) return;
+    p.ready = true;
+    this.addLog(`✅ ${p.name} confirmó su formación naval.`, 'info');
+    if (this.players.every((x) => x.ready)) {
+      this.phase = 'playing';
+      this.addLog('🔥 ¡Todas las flotas listas! ¡Comienza el combate!', 'turn');
+    }
   }
 
   fire(playerId, row, col) {
@@ -294,13 +346,14 @@ class FlotaGame {
         id: p.id,
         name: p.name,
         isBot: p.isBot,
+        ready: Boolean(p.ready),
         color: p.color,
         shipsRemaining: p.shipsRemaining,
         totalShips: p.ships.length
       })),
       myBoard: {
         grid: me.grid,
-        ships: me.ships.map((s) => ({ id: s.id, name: s.name, size: s.size, hits: s.hits, sunk: s.sunk })),
+        ships: me.ships.map((s) => ({ id: s.id, name: s.name, size: s.size, hits: s.hits, sunk: s.sunk, cells: s.cells })),
         enemyShots: opp ? opp.shotsFired : createEmptyGrid()
       },
       enemyBoard: {
