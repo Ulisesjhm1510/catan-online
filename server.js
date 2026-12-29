@@ -3,6 +3,7 @@
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const { leaderboard } = require('./leaderboard-store');
@@ -75,11 +76,56 @@ const {
 } = require('./vibora-versus-engine');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+// Lightweight streaming gzip compression for static assets & JSON (cuts Cloud Run egress ~75%, zero extra deps)
+app.use((req, res, next) => {
+  const ae = String(req.headers['accept-encoding'] || '');
+  if (!ae.includes('gzip') || req.method === 'HEAD') return next();
+  const origWrite = res.write.bind(res);
+  const origEnd = res.end.bind(res);
+  let gz = null;
+  let decided = false;
+
+  function maybeStartGzip() {
+    if (decided) return;
+    decided = true;
+    if (res.getHeader('Content-Encoding') || res.statusCode === 204 || res.statusCode === 304) return;
+    const ct = String(res.getHeader('Content-Type') || '');
+    if (!/text|json|javascript|svg/i.test(ct)) return;
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.removeHeader('Content-Length');
+    gz = zlib.createGzip({ level: 5 });
+    gz.on('data', (chunk) => origWrite(chunk));
+    gz.on('end', () => origEnd());
+  }
+
+  res.write = (chunk, enc, cb) => {
+    maybeStartGzip();
+    if (gz) return gz.write(chunk, enc, cb);
+    return origWrite(chunk, enc, cb);
+  };
+  res.end = (chunk, enc, cb) => {
+    maybeStartGzip();
+    if (gz) {
+      if (chunk !== undefined && chunk !== null) gz.end(chunk, enc, cb);
+      else gz.end(cb);
+      return res;
+    }
+    return origEnd(chunk, enc, cb);
+  };
+  next();
+});
+
 const server = http.createServer(app);
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
 server.on('connection', (socket) => {
   socket.setNoDelay(true);
 });
-const wss = new WebSocketServer({ server, perMessageDeflate: false });
+const wss = new WebSocketServer({ server, perMessageDeflate: false, maxPayload: 64 * 1024 });
 
 app.get('/', (req, res) => {
   if (req.query && req.query.room) {
@@ -155,15 +201,49 @@ app.get(['/palabra', '/palabra/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'palabra.html'));
 });
 
+app.get(['/mahjong', '/mahjong/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'mahjong.html'));
+});
+
 app.use(express.json({ limit: '16kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  etag: true,
+  lastModified: true,
+  maxAge: '5m',
+  setHeaders: (res, filePath) => {
+    if (/\.(css|js|svg|png|webp|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+    } else if (/\.html$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    }
+  }
+}));
+
+// Simple in-memory per-IP rate limiter for score submissions (max 15/min)
+const scoreRateMap = new Map();
+function allowScorePost(ip) {
+  const now = Date.now();
+  const key = String(ip || 'unknown');
+  const rec = scoreRateMap.get(key);
+  if (!rec || now - rec.start > 60000) {
+    if (scoreRateMap.size > 500) scoreRateMap.clear();
+    scoreRateMap.set(key, { start: now, count: 1 });
+    return true;
+  }
+  rec.count += 1;
+  return rec.count <= 15;
+}
 
 app.get('/api/leaderboard', async (_req, res) => {
   await leaderboard.ensureLoaded();
+  res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
   res.json(leaderboard.getSummary());
 });
 
 app.post('/api/leaderboard/score', async (req, res) => {
+  if (!allowScorePost(req.ip)) {
+    return res.status(429).json({ ok: false, error: 'Demasiados envíos seguidos. Intenta en un minuto.' });
+  }
   await leaderboard.ensureLoaded();
   const { game, name, score, seconds, diff } = req.body || {};
   let ok = false;
@@ -173,10 +253,11 @@ app.post('/api/leaderboard/score', async (req, res) => {
     ok = leaderboard.recordSudokuSolve(name, seconds, diff);
   } else if (game === 'palabra') {
     ok = leaderboard.recordWin('palabra', name, false);
+  } else if (game === 'mahjong') {
+    ok = leaderboard.recordWin('mahjong', name, false);
   } else {
     return res.status(400).json({ ok: false, error: 'Juego no soportado.' });
   }
-  await leaderboard._saveChain;
   res.json({ ok, summary: leaderboard.getSummary() });
 });
 
@@ -512,7 +593,10 @@ function handleTimeoutTick() {
   }
 }
 
-setInterval(handleTimeoutTick, 1000);
+const timeoutTickInterval = setInterval(() => {
+  if (rooms.size > 0) handleTimeoutTick();
+}, 1000);
+timeoutTickInterval.unref();
 
 // --- Smart, Naturally-Paced Bot AI (with Player-to-Player Trade Offers) ---
 
@@ -948,22 +1032,53 @@ function executeBotStep(room, botId) {
 }
 
 // --- WebSocket Connection Handling & Keepalive Heartbeat ---
+const IDLE_LOBBY_WS_MS = 90 * 1000;      // Close pre-warmed lobby WS if unused for 90s (allows Cloud Run scale-to-zero)
+const IDLE_ROOM_WS_MS = 25 * 60 * 1000;  // Close silent room WS after 25m with zero user actions
+const MAX_WS_CLIENTS = 150;
+
 const wsHeartbeat = setInterval(() => {
+  const now = Date.now();
   for (const client of wss.clients) {
     if (client.isAlive === false) {
       try { client.terminate(); } catch (_e) {}
       continue;
     }
+    const idleMs = now - (client._lastActivityAt || now);
+    if (!client._inRoom && idleMs >= IDLE_LOBBY_WS_MS) {
+      try { client.close(1000, 'idle_lobby'); } catch (_e) {}
+      continue;
+    }
+    if (client._inRoom && idleMs >= IDLE_ROOM_WS_MS) {
+      try { client.close(1000, 'idle_room'); } catch (_e) {}
+      continue;
+    }
     client.isAlive = false;
     try { client.ping(); } catch (_e) {}
   }
-}, 25000);
+}, 45000);
 wsHeartbeat.unref();
 
 wss.on('connection', (ws, req) => {
+  if (wss.clients.size > MAX_WS_CLIENTS) {
+    try { ws.close(1013, 'server_busy'); } catch (_e) {}
+    return;
+  }
   ws.isAlive = true;
+  ws._inRoom = false;
+  ws._lastActivityAt = Date.now();
   ws.on('pong', () => { ws.isAlive = true; });
-  ws.on('message', () => { ws.isAlive = true; });
+  ws.on('message', (raw) => {
+    ws.isAlive = true;
+    try {
+      const s = raw.toString();
+      if (s.includes('"ping"')) return; // pings keep alive, don't reset user idle timer
+      ws._lastActivityAt = Date.now();
+      if (s.includes('"create_room"') || s.includes('"join_room"')) ws._inRoom = true;
+      else if (s.includes('"leave_room"')) ws._inRoom = false;
+    } catch (_e) {
+      ws._lastActivityAt = Date.now();
+    }
+  });
   const wsPath = req && req.url ? req.url.split('?')[0].replace(/\/+$/, '') : '';
   if (wsPath === '/ws-scrabble') { attachScrabbleSocket(ws); return; }
   if (wsPath === '/ws-cartas') { attachCartasSocket(ws); return; }
@@ -3991,5 +4106,29 @@ const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 server.listen(PORT, HOST, () => {
-  console.log(`DigiGames (11 juegos en vivo) escuchando en http://localhost:${PORT}`);
+  console.log(`DigiGames escuchando en http://localhost:${PORT}`);
 });
+
+let shuttingDown = false;
+async function gracefulShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  try {
+    await Promise.race([
+      leaderboard.flushNow(),
+      new Promise((resolve) => setTimeout(resolve, 4000))
+    ]);
+  } catch (_e) {}
+  try {
+    for (const client of wss.clients) {
+      try { client.close(1001, 'server_shutdown'); } catch (_e) {}
+    }
+    server.close(() => process.exit(0));
+  } catch (_e) {
+    process.exit(0);
+  }
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

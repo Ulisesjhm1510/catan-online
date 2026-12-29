@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/hub.css">
 </head>
 <body>
@@ -25,7 +25,7 @@
     <header class="hub-header">
       <a href="/" class="hub-brand">
         <span class="hub-logo" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="30" height="30">
+          <svg viewBox="0 0 40 40" width="28" height="28">
             <defs>
               <linearGradient id="dg-grad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#38bdf8"/>
@@ -42,380 +42,201 @@
         <span class="hub-brand-text">Digi<strong>Games</strong></span>
       </a>
 
-      <span class="hub-live-pill">
-        <span class="live-dot"></span>
-        <span id="hub-live-text">5 juegos en vivo</span>
-      </span>
+      <div class="hub-header-right">
+        <a href="#ranking" class="hub-rank-jump">🏆 Ranking</a>
+        <span class="hub-live-pill">
+          <span class="live-dot"></span>
+          <span id="hub-live-text">15 juegos en vivo</span>
+        </span>
+      </div>
     </header>
 
-    <!-- Hero -->
-    <section class="hub-hero">
-      <h1 class="hub-title">Elige tu juego y entra a la mesa</h1>
-      <p class="hub-subtitle">
-        Salas privadas en tiempo real con amigos o Bots IA. Funciona directo en PC y teléfono.
-      </p>
+    <!-- Category Filters + Quick Search -->
+    <section class="hub-controls" aria-label="Filtrar juegos">
+      <div class="hub-filters" role="tablist">
+        <button type="button" class="hub-filter-btn active" data-cat="all">🎮 Todos (15)</button>
+        <button type="button" class="hub-filter-btn" data-cat="party">👥 Mesa & Cartas</button>
+        <button type="button" class="hub-filter-btn" data-cat="strategy">♟️ Estrategia</button>
+        <button type="button" class="hub-filter-btn" data-cat="quick">⚡ Rápidos & Solo</button>
+      </div>
+      <input type="search" id="hub-search" class="hub-search" placeholder="🔍 Buscar juego..." aria-label="Buscar juego">
     </section>
 
-    <!-- Symmetric 2-Card Games Grid -->
-    <main class="hub-grid" aria-label="Juegos disponibles">
-      <!-- Card 1: Islas de Comercio -->
-      <a href="/islas" class="game-card card-catan">
-        <div class="game-art art-catan" aria-hidden="true">
-          <svg viewBox="0 0 360 190" class="art-svg" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="catan-sea" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0c4a6e"/>
-                <stop offset="100%" stop-color="#082f49"/>
-              </linearGradient>
-            </defs>
-            <rect width="360" height="190" fill="url(#catan-sea)"/>
-            <g transform="translate(180,98)">
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#eab308" stroke="#fef3c7" stroke-width="2.5"/>
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#16a34a" stroke="#fef3c7" stroke-width="2.3" transform="translate(-62,-18)"/>
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#b45309" stroke="#fef3c7" stroke-width="2.3" transform="translate(62,-18)"/>
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#64748b" stroke="#fef3c7" stroke-width="2.3" transform="translate(-31,36)"/>
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#84cc16" stroke="#fef3c7" stroke-width="2.3" transform="translate(31,36)"/>
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#15803d" stroke="#fef3c7" stroke-width="2.3" transform="translate(-31,-54)"/>
-              <polygon points="0,-36 31,-18 31,18 0,36 -31,18 -31,-18" fill="#d97706" stroke="#fef3c7" stroke-width="2.3" transform="translate(31,-54)"/>
-              <g>
-                <circle r="15" fill="#fef3c7" stroke="#78350f" stroke-width="2.2"/>
-                <text text-anchor="middle" dominant-baseline="central" fill="#dc2626" font-size="14" font-weight="900" font-family="Plus Jakarta Sans, sans-serif">8</text>
-              </g>
-              <g transform="translate(31,-18)">
-                <polygon points="0,-10 9,-2 6.5,-2 6.5,7 -6.5,7 -6.5,-2 -9,-2" fill="#e11d48" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
-              </g>
-            </g>
-          </svg>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">3–4 jugadores</span>
+    <!-- Compact Multi-Column Games Grid (15 Games) -->
+    <main class="hub-grid" id="hub-grid" aria-label="Juegos disponibles">
+      <a href="/islas" class="game-tile" data-cat="party strategy" data-name="islas de comercio catan navegantes caballeros">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#0c4a6e,#b45309);">
+          🏝️
+          <span class="tile-players">3–4</span>
         </div>
-
-        <div class="game-body">
+        <div class="tile-info">
           <h2>Islas de Comercio</h2>
-          <p class="game-desc">
-            Edición Deluxe con 7 modos completos: Clásico, Navegantes, Caballeros, Blind, Explorers, Traders y Gran Archipiélago.
-          </p>
-          <div class="game-tags">
-            <span>7 Modos</span>
-            <span>Comercio</span>
-            <span>Bots IA</span>
-          </div>
-          <span class="cta-btn cta-gold">Jugar Islas ➔</span>
+          <p>7 modos Deluxe, comercio, barcos y Bots IA</p>
         </div>
       </a>
 
-      <!-- Card 2: Letras Cruzadas -->
-      <a href="/letras" class="game-card card-scrabble">
-        <div class="game-art art-scrabble" aria-hidden="true">
-          <div class="scrabble-word">
-            <div class="tile">P<span>3</span></div>
-            <div class="tile">A<span>1</span></div>
-            <div class="tile">L<span>1</span></div>
-            <div class="tile">A<span>1</span></div>
-            <div class="tile">B<span>3</span></div>
-            <div class="tile">R<span>1</span></div>
-            <div class="tile">A<span>1</span></div>
-            <div class="tile">S<span>1</span></div>
-          </div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2–4 jugadores</span>
+      <a href="/letras" class="game-tile" data-cat="party strategy" data-name="letras cruzadas scrabble palabras">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#064e3b,#0d9488);">
+          🔤
+          <span class="tile-players">2–4</span>
         </div>
-
-        <div class="game-body">
+        <div class="tile-info">
           <h2>Letras Cruzadas</h2>
-          <p class="game-desc">
-            Tablero oficial 15×15 con 100 fichas en español (incluye Ñ y 2 comodines), casillas dobles/triples y Bots IA.
-          </p>
-          <div class="game-tags">
-            <span>Español</span>
-            <span>15×15</span>
-            <span>Bots IA</span>
-          </div>
-          <span class="cta-btn cta-emerald">Jugar Letras ➔</span>
+          <p>Tablero 15×15 en español con Ñ y diccionario</p>
         </div>
       </a>
 
-      <!-- Card 3: Última Carta -->
-      <a href="/cartas" class="game-card card-cartas">
-        <div class="game-art art-cartas" aria-hidden="true">
-          <div class="cartas-fan">
-            <span class="uc-demo c-red">7</span>
-            <span class="uc-demo c-yellow">+2</span>
-            <span class="uc-demo c-blue">⇄</span>
-            <span class="uc-demo c-green">⊘</span>
-          </div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2–6 jugadores</span>
+      <a href="/cartas" class="game-tile" data-cat="party" data-name="ultima carta uno colores">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#9f1239,#ea580c);">
+          🃏
+          <span class="tile-players">2–6</span>
         </div>
-
-        <div class="game-body">
+        <div class="tile-info">
           <h2>Última Carta</h2>
-          <p class="game-desc">
-            Cartas rápidas de colores con Saltos, Reversas, +2, +4, Comodines y botón de ¡Última! contra amigos o Bots IA.
-          </p>
-          <div class="game-tags">
-            <span>Rápido</span>
-            <span>+2 / +4</span>
-            <span>Bots IA</span>
-          </div>
-          <span class="cta-btn cta-rose">Jugar Cartas ➔</span>
+          <p>Clásico o Sin Piedad: +2, +4, reversas y bots</p>
         </div>
       </a>
 
-      <!-- Card 4: Cartas Sin Filtro -->
-      <a href="/filtro" class="game-card card-filtro">
-        <div class="game-art art-filtro" aria-hidden="true">
-          <div class="filtro-pair">
-            <span class="fp-card fp-black">Lo que arruinó la cena fue <u>___</u>.</span>
-            <span class="fp-card fp-white">Un tupper sin tapa.</span>
-          </div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">3–8 jugadores</span>
+      <a href="/filtro" class="game-tile" data-cat="party" data-name="cartas sin filtro humor juez">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#3b0764,#6d28d9);">
+          🎭
+          <span class="tile-players">3–8</span>
         </div>
-
-        <div class="game-body">
+        <div class="tile-info">
           <h2>Cartas Sin Filtro</h2>
-          <p class="game-desc">
-            Respuestas anónimas absurdas para completar frases con humor. Un Juez rotativo elige la carta más graciosa de cada ronda.
-          </p>
-          <div class="game-tags">
-            <span>Humor</span>
-            <span>Juez</span>
-            <span>Bots IA</span>
-          </div>
-          <span class="cta-btn cta-purple">Jugar Sin Filtro ➔</span>
+          <p>Respuestas absurdas con Juez rotativo</p>
         </div>
       </a>
 
-      <!-- Card 5: Brote Lab -->
-      <a href="/brote" class="game-card card-brote">
-        <div class="game-art art-brote" aria-hidden="true">
-          <div class="brote-icons">
-            <span>🫀</span><span>🧠</span><span>🦠</span><span>💊</span>
-          </div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2–6 jugadores</span>
+      <a href="/brote" class="game-tile" data-cat="party" data-name="brote lab virus organos vacunas">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#134e4a,#0284c7);">
+          🦠
+          <span class="tile-players">2–6</span>
         </div>
-
-        <div class="game-body">
+        <div class="tile-info">
           <h2>Brote Lab</h2>
-          <p class="game-desc">
-            Junta 4 órganos sanos de distinto tipo, vacúnalos para hacerlos inmunes e infecta o roba los de tus rivales.
-          </p>
-          <div class="game-tags">
-            <span>Rápido</span>
-            <span>Estrategia</span>
-            <span>Bots IA</span>
-          </div>
-          <span class="cta-btn cta-teal">Jugar Brote Lab ➔</span>
+          <p>Junta 4 órganos sanos, vacuna e infecta rivales</p>
         </div>
       </a>
 
-      <!-- Card 6: Flota en Llamas -->
-      <a href="/flota" class="game-card card-flota">
-        <div class="game-art" style="background:linear-gradient(135deg,#0c4a6e,#075985,#0f172a);" aria-hidden="true">
-          <div style="font-size:3rem;letter-spacing:0.15em;">⚓🔥🚢</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2 jugadores</span>
+      <a href="/mahjong" class="game-tile" data-cat="quick strategy" data-name="mahjong solitario fichas 3d parejas">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#065f46,#047857);">
+          🀄
+          <span class="tile-new">NUEVO</span>
+          <span class="tile-players">Solo</span>
         </div>
-
-        <div class="game-body">
-          <h2>Flota en Llamas</h2>
-          <p class="game-desc">
-            Duelo naval 10×10 por turnos. Reacomoda tu flota, dispara con estrategia y hunde los 5 barcos rivales antes que te encuentren.
-          </p>
-          <div class="game-tags">
-            <span>10×10</span>
-            <span>Duelo</span>
-            <span>Bot IA</span>
-          </div>
-          <span class="cta-btn" style="background:linear-gradient(135deg,#38bdf8,#0284c7);color:#04192a;">Jugar Flota ➔</span>
+        <div class="tile-info">
+          <h2>Mahjong Solitario</h2>
+          <p>3 diseños 3D solucionables: Templo, Tortuga y Dragón</p>
         </div>
       </a>
 
-      <!-- Card 7: Cuatro Seguidas -->
-      <a href="/cuatro" class="game-card card-cuatro">
-        <div class="game-art" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8,#0f172a);" aria-hidden="true">
-          <div style="font-size:2.6rem;letter-spacing:0.18em;">🔴🟡🔴🟡</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2 jugadores</span>
+      <a href="/palabra" class="game-tile" data-cat="quick" data-name="palabra oculta wordle apuestas gambling ingles espanol">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#14532d,#3d6e39);">
+          🟩
+          <span class="tile-players">Solo</span>
         </div>
-
-        <div class="game-body">
-          <h2>Cuatro Seguidas</h2>
-          <p class="game-desc">
-            Conecta 4 fichas en línea horizontal, vertical o diagonal antes que tu rival. Partidas rápidas con revancha inmediata.
-          </p>
-          <div class="game-tags">
-            <span>Rápido</span>
-            <span>Clásico</span>
-            <span>Bot IA</span>
-          </div>
-          <span class="cta-btn cta-gold">Jugar Cuatro ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 8: Ajedrez & Ajedrez 960 -->
-      <a href="/ajedrez" class="game-card card-ajedrez">
-        <div class="game-art" style="background:linear-gradient(135deg,#272e3f,#1e1b4b,#09090b);" aria-hidden="true">
-          <div style="font-size:3rem;letter-spacing:0.12em;">♔♕♞♜</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2 jugadores</span>
-        </div>
-
-        <div class="game-body">
-          <h2>Ajedrez / 960</h2>
-          <p class="game-desc">
-            Ajedrez clásico y Fischer Random 960 en un solo lugar: enroque oficial, captura al paso, coronación y Bot IA avanzado.
-          </p>
-          <div class="game-tags">
-            <span>Clásico</span>
-            <span>960</span>
-            <span>Bot IA</span>
-          </div>
-          <span class="cta-btn cta-gold">Jugar Ajedrez ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 10: Go -->
-      <a href="/go" class="game-card card-go">
-        <div class="game-art" style="background:linear-gradient(135deg,#a16207,#713f12,#1c1917);" aria-hidden="true">
-          <div style="font-size:2.8rem;letter-spacing:0.2em;">⚫⚪⚫⚪</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2 jugadores</span>
-        </div>
-
-        <div class="game-body">
-          <h2>Go</h2>
-          <p class="game-desc">
-            Tablero clásico en 9×9, 13×13 o 19×19 con capturas, regla de Ko, suicidio, pase doble y conteo de territorio (+komi 6.5).
-          </p>
-          <div class="game-tags">
-            <span>9×9 / 19×19</span>
-            <span>Estrategia</span>
-            <span>Bot IA</span>
-          </div>
-          <span class="cta-btn cta-gold">Jugar Go ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 11: Golfito Pro -->
-      <a href="/golf" class="game-card card-golf">
-        <div class="game-art" style="background:linear-gradient(135deg,#15803d,#166534,#052e16);" aria-hidden="true">
-          <div style="font-size:2.9rem;letter-spacing:0.12em;">⛳🏌️‍♂️⚪</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">1–4 jugadores</span>
-        </div>
-
-        <div class="game-body">
-          <h2>Golfito Pro</h2>
-          <p class="game-desc">
-            Minigolf de 9 hoyos con físicas, rebotes, trampas de arena y agua. Apunta arrastrando y compite con amigos o bots.
-          </p>
-          <div class="game-tags">
-            <span>9 Hoyos</span>
-            <span>Físicas</span>
-            <span>Multijugador</span>
-          </div>
-          <span class="cta-btn cta-emerald">Jugar Golfito ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 12: Dibuja y Adivina -->
-      <a href="/dibuja" class="game-card card-dibuja">
-        <div class="game-art" style="background:linear-gradient(135deg,#be185d,#7e22ce,#1e1b4b);" aria-hidden="true">
-          <div style="font-size:2.9rem;letter-spacing:0.12em;">🎨✏️💬</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">2–8 jugadores</span>
-        </div>
-
-        <div class="game-body">
-          <h2>Dibuja y Adivina</h2>
-          <p class="game-desc">
-            Pizarra en vivo sincronizada: un jugador dibuja la palabra secreta y los demás adivinan en el chat antes de que acabe el tiempo.
-          </p>
-          <div class="game-tags">
-            <span>Pizarra</span>
-            <span>Fiesta</span>
-            <span>Tiempo real</span>
-          </div>
-          <span class="cta-btn cta-gold">Jugar Dibuja ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 13: Víbora Retro -->
-      <a href="/vibora" class="game-card card-vibora">
-        <div class="game-art" style="background:linear-gradient(135deg,#4d7c0f,#365314,#1a2e05);" aria-hidden="true">
-          <div style="font-size:2.9rem;letter-spacing:0.12em;">🐍🍎📟</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">Solo / 2–6 Versus</span>
-        </div>
-
-        <div class="game-body">
-          <h2>Víbora Retro</h2>
-          <p class="game-desc">
-            Clásico arcade estilo Nokia 3310 o Neón, modo Solo con récord semanal y modo Versus Supervivencia (¡última víbora en pie!).
-          </p>
-          <div class="game-tags">
-            <span>Arcade</span>
-            <span>Versus</span>
-            <span>3310 / Neón</span>
-          </div>
-          <span class="cta-btn cta-emerald">Jugar Víbora ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 14: Sudoku Maestro -->
-      <a href="/sudoku" class="game-card card-sudoku">
-        <div class="game-art" style="background:linear-gradient(135deg,#0369a1,#1e3a8a,#0f172a);" aria-hidden="true">
-          <div style="font-size:2.8rem;letter-spacing:0.14em;">🔢🧩✨</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">Solo / 2–4 Versus</span>
-        </div>
-
-        <div class="game-body">
-          <h2>Sudoku Maestro</h2>
-          <p class="game-desc">
-            Tableros 9×9 de solución única en 3 niveles, notas a lápiz y modo Versus en carrera: ¡compite en el mismo tablero para terminar primero!
-          </p>
-          <div class="game-tags">
-            <span>Lógica</span>
-            <span>Versus</span>
-            <span>3 Niveles</span>
-          </div>
-          <span class="cta-btn cta-gold">Jugar Sudoku ➔</span>
-        </div>
-      </a>
-
-      <!-- Card 14: Palabra Oculta -->
-      <a href="/palabra" class="game-card card-palabra">
-        <div class="game-art" style="background:linear-gradient(135deg,#3f6e3a,#1e293b,#0f1117);" aria-hidden="true">
-          <div style="font-size:2.7rem;letter-spacing:0.14em;">🟩🟨🎰</div>
-          <span class="status-pill">● En vivo</span>
-          <span class="players-pill">Normal / Apuestas</span>
-        </div>
-
-        <div class="game-body">
+        <div class="tile-info">
           <h2>Palabra Oculta</h2>
-          <p class="game-desc">
-            Adivina la palabra en 6 intentos con pistas de colores. Incluye Modo Normal en español y Modo Apuestas & Casino (póker, parlay, cuotas y más).
-          </p>
-          <div class="game-tags">
-            <span>Normal</span>
-            <span>Apuestas</span>
-            <span>Racha</span>
-          </div>
-          <span class="cta-btn cta-emerald">Jugar Palabra ➔</span>
+          <p>5, 7 o 10 letras · ES/EN · Normal y Apuestas</p>
+        </div>
+      </a>
+
+      <a href="/golf" class="game-tile" data-cat="quick party" data-name="golfito pro mini golf hoyos">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#14532d,#15803d);">
+          ⛳
+          <span class="tile-players">1–4</span>
+        </div>
+        <div class="tile-info">
+          <h2>Golfito Pro</h2>
+          <p>9 hoyos simultáneos con choques e IA 3 niveles</p>
+        </div>
+      </a>
+
+      <a href="/flota" class="game-tile" data-cat="strategy" data-name="flota en llamas batalla naval battleship barcos">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#0c4a6e,#0369a1);">
+          ⚓
+          <span class="tile-players">2</span>
+        </div>
+        <div class="tile-info">
+          <h2>Flota en Llamas</h2>
+          <p>Duelo naval 10×10, coloca tu flota e IA 3 niveles</p>
+        </div>
+      </a>
+
+      <a href="/cuatro" class="game-tile" data-cat="strategy quick" data-name="cuatro seguidas conecta 4 connect">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8);">
+          🔴
+          <span class="tile-players">2</span>
+        </div>
+        <div class="tile-info">
+          <h2>Cuatro Seguidas</h2>
+          <p>Conecta 4 fichas con física e IA 3 niveles</p>
+        </div>
+      </a>
+
+      <a href="/ajedrez" class="game-tile" data-cat="strategy" data-name="ajedrez chess 960 fischer">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#272e3f,#1e1b4b);">
+          ♞
+          <span class="tile-players">2</span>
+        </div>
+        <div class="tile-info">
+          <h2>Ajedrez & 960</h2>
+          <p>Clásico y Fischer Random con piezas Staunton</p>
+        </div>
+      </a>
+
+      <a href="/go" class="game-tile" data-cat="strategy" data-name="go weiqi baduk tablero">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#78350f,#451a03);">
+          ⚫
+          <span class="tile-players">2</span>
+        </div>
+        <div class="tile-info">
+          <h2>Go Clásico</h2>
+          <p>Tablero 9×9 o 13×13, capturas, Ko y territorio</p>
+        </div>
+      </a>
+
+      <a href="/dibuja" class="game-tile" data-cat="party" data-name="dibuja y adivina pictionary pintar">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#701a75,#db2777);">
+          🎨
+          <span class="tile-players">2–8</span>
+        </div>
+        <div class="tile-info">
+          <h2>Dibuja y Adivina</h2>
+          <p>Pizarra en tiempo real con barra de respuestas</p>
+        </div>
+      </a>
+
+      <a href="/sudoku" class="game-tile" data-cat="quick strategy" data-name="sudoku maestro versus numeros">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#1e293b,#4f46e5);">
+          🔢
+          <span class="tile-players">Solo / VS</span>
+        </div>
+        <div class="tile-info">
+          <h2>Sudoku Maestro</h2>
+          <p>Solo o carrera Versus online con ranking semanal</p>
+        </div>
+      </a>
+
+      <a href="/vibora" class="game-tile" data-cat="quick" data-name="vibora retro snake serpiente nokia versus">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#064e3b,#059669);">
+          🐍
+          <span class="tile-players">Solo / VS</span>
+        </div>
+        <div class="tile-info">
+          <h2>Víbora Retro</h2>
+          <p>Clásico arcade y Versus supervivencia online</p>
         </div>
       </a>
     </main>
 
-    <!-- Tabla de Récords Semanales -->
-    <section class="hub-leaderboard" id="hub-leaderboard" aria-label="Tabla de récords semanales">
+    <!-- Weekly Leaderboard -->
+    <section class="hub-leaderboard" id="ranking" aria-label="Récords semanales">
       <div class="lb-head">
         <div>
-          <h2 class="lb-title">🏆 Récords Semanales</h2>
-          <p class="lb-sub" id="lb-week-label">Cargando semana actual…</p>
+          <h2 class="lb-title">🏆 Récords de la Semana</h2>
+          <p class="lb-sub" id="lb-week-label">Se reinicia cada lunes automáticamente</p>
         </div>
         <div class="lb-actions">
           <div class="lb-tabs" role="tablist">
@@ -439,134 +260,58 @@
     </section>
 
     <footer class="hub-footer">
-      <span><strong>DigiGames</strong> · Mesa de juegos online</span>
-      <span id="hub-rooms-info">Listo para crear sala</span>
+      <span><strong>DigiGames</strong> · 15 juegos online</span>
+      <span id="hub-rooms-info">Listo para jugar</span>
     </footer>
   </div>
 
   <style>
     .hub-leaderboard {
-      margin-top: 28px;
+      margin-top: 12px;
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(250, 204, 21, 0.25);
-      border-radius: 20px;
-      padding: 20px 22px;
+      border-radius: 18px;
+      padding: 16px 18px;
       backdrop-filter: blur(14px);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
     }
-    .lb-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .lb-title {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: #fef08a;
-    }
-    .lb-sub {
-      margin: 3px 0 0;
-      font-size: 0.82rem;
-      color: #94a3b8;
-    }
-    .lb-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .lb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .lb-title { margin: 0; font-size: 1.12rem; font-weight: 800; color: #fef08a; }
+    .lb-sub { margin: 2px 0 0; font-size: 0.78rem; color: #94a3b8; }
+    .lb-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .lb-tabs {
-      display: inline-flex;
-      gap: 4px;
-      background: rgba(2, 6, 23, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 11px;
-      padding: 3px;
-      flex-wrap: wrap;
+      display: inline-flex; gap: 3px; background: rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 3px; flex-wrap: wrap;
     }
     .lb-tab {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 6px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
+      background: transparent; border: none; color: #cbd5e1; font-size: 0.76rem; font-weight: 700;
+      padding: 5px 10px; border-radius: 7px; cursor: pointer;
     }
-    .lb-tab.active {
-      background: linear-gradient(135deg, #facc15, #f59e0b);
-      color: #1c1917;
-    }
+    .lb-tab.active { background: linear-gradient(135deg, #facc15, #f59e0b); color: #1c1917; }
     .lb-refresh {
-      background: rgba(30, 41, 59, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #f8fafc;
-      border-radius: 9px;
-      width: 34px;
-      height: 34px;
-      cursor: pointer;
-      font-weight: 800;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f8fafc; border-radius: 9px; width: 32px; height: 32px; cursor: pointer; font-weight: 800;
     }
-    .lb-game-picker {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      font-size: 0.84rem;
-      color: #cbd5e1;
-    }
+    .lb-game-picker { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 0.82rem; color: #cbd5e1; }
     .lb-game-picker.hidden { display: none; }
     .lb-game-picker select {
-      background: rgba(15, 23, 42, 0.95);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      border-radius: 9px;
-      padding: 6px 10px;
-      font-size: 0.84rem;
-      font-weight: 700;
+      background: rgba(15, 23, 42, 0.95); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 9px; padding: 5px 10px; font-size: 0.82rem; font-weight: 700;
     }
-    .lb-table-wrap {
-      overflow-x: auto;
-    }
-    .lb-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
+    .lb-table-wrap { overflow-x: auto; }
+    .lb-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     .lb-table th {
-      text-align: left;
-      padding: 8px 10px;
-      color: #94a3b8;
-      font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      text-align: left; padding: 7px 9px; color: #94a3b8; font-size: 0.72rem;
+      text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
-    .lb-table td {
-      padding: 9px 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-      color: #f1f5f9;
-      font-weight: 600;
-    }
+    .lb-table td { padding: 8px 9px; border-bottom: 1px solid rgba(148, 163, 184, 0.1); color: #f1f5f9; font-weight: 600; }
     .lb-table tr:last-child td { border-bottom: none; }
-    .lb-rank { width: 48px; font-weight: 800; color: #fde047; }
+    .lb-rank { width: 44px; font-weight: 800; color: #fde047; }
     .lb-val { text-align: right; font-weight: 800; color: #86efac; }
-    .lb-empty {
-      margin: 8px 0 4px;
-      color: #94a3b8;
-      font-size: 0.86rem;
-      text-align: center;
-      padding: 14px;
-    }
+    .lb-empty { margin: 6px 0 2px; color: #94a3b8; font-size: 0.84rem; text-align: center; padding: 12px; }
     @media (max-width: 640px) {
-      .hub-leaderboard { padding: 14px; }
-      .lb-tab { font-size: 0.74rem; padding: 5px 8px; }
+      .hub-leaderboard { padding: 12px; }
+      .lb-tab { font-size: 0.72rem; padding: 5px 7px; }
     }
   </style>
 
@@ -575,10 +320,37 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       }
+
+      // Category Filter + Quick Search
+      let activeCat = 'all';
+      const searchInput = document.getElementById('hub-search');
+      const cards = Array.from(document.querySelectorAll('#hub-grid .game-tile'));
+
+      function applyHubFilter() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        for (const card of cards) {
+          const cats = (card.dataset.cat || '').split(' ');
+          const text = ((card.dataset.name || '') + ' ' + card.textContent).toLowerCase();
+          const matchCat = activeCat === 'all' || cats.includes(activeCat);
+          const matchQ = !q || text.includes(q);
+          card.classList.toggle('hidden', !(matchCat && matchQ));
+        }
+      }
+
+      document.querySelectorAll('.hub-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.dataset.cat || 'all';
+          document.querySelectorAll('.hub-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          applyHubFilter();
+        });
+      });
+      if (searchInput) searchInput.addEventListener('input', applyHubFilter);
+
+      // Active rooms pill
       fetch('/health')
         .then((r) => r.json())
         .then((d) => {
-          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0) + ((d && d.ajedrezRooms) || 0) + ((d && d.goRooms) || 0) + ((d && d.dibujaRooms) || 0) + ((d && d.golfRooms) || 0);
+          const total = ((d && d.rooms) || 0) + ((d && d.scrabbleRooms) || 0) + ((d && d.cartasRooms) || 0) + ((d && d.filtroRooms) || 0) + ((d && d.broteRooms) || 0) + ((d && d.flotaRooms) || 0) + ((d && d.cuatroRooms) || 0) + ((d && d.ajedrezRooms) || 0) + ((d && d.goRooms) || 0) + ((d && d.dibujaRooms) || 0) + ((d && d.golfRooms) || 0) + ((d && d.sudokuRooms) || 0) + ((d && d.viboraRooms) || 0);
           const info = document.getElementById('hub-rooms-info');
           const pill = document.getElementById('hub-live-text');
           if (total > 0) {
@@ -638,12 +410,12 @@
           const rows = (lbData.viboraTop || []).map((r, i) =>
             `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.games} part.</td><td class="lb-val">${r.bestScore} pts</td></tr>`
           );
-          renderTable(['Pos', 'Jugador', 'Partidas', 'Mejor Puntaje'], rows, 'Aún no hay puntajes de Víbora Retro esta semana. ¡Escribe tu nombre arriba al jugar!');
+          renderTable(['Pos', 'Jugador', 'Partidas', 'Mejor Puntaje'], rows, 'Aún no hay puntajes de Víbora Retro esta semana.');
         } else if (activeTab === 'sudoku') {
           const rows = (lbData.sudokuTop || []).map((r, i) =>
             `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>⏱ ${fmtSec(r.bestSeconds)}</td><td class="lb-val">${r.solved} ${r.solved === 1 ? 'resuelto' : 'resueltos'}</td></tr>`
           );
-          renderTable(['Pos', 'Jugador', 'Mejor Tiempo', 'Completados'], rows, 'Aún no hay Sudokus completados esta semana. ¡Escribe tu nombre arriba al jugar!');
+          renderTable(['Pos', 'Jugador', 'Mejor Tiempo', 'Completados'], rows, 'Aún no hay Sudokus completados esta semana.');
         } else {
           const entry = (lbData.winsByGame && lbData.winsByGame[selectedGame]) || { label: selectedGame, top: [] };
           const rows = (entry.top || []).map((r, i) =>
@@ -654,7 +426,7 @@
       }
 
       function loadLeaderboard() {
-        fetch('/api/leaderboard', { cache: 'no-store' })
+        fetch('/api/leaderboard')
           .then((r) => r.json())
           .then((d) => {
             lbData = d;
@@ -695,4 +467,3 @@
   </script>
 </body>
 </html>
-

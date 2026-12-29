@@ -22,6 +22,7 @@ const GAME_META = {
   sudoku_vs: { label: 'Sudoku Versus', icon: '🔢' },
   vibora_vs: { label: 'Víbora Versus', icon: '🐍' },
   palabra: { label: 'Palabra Oculta', icon: '🟩' },
+  mahjong: { label: 'Mahjong Solitario', icon: '🀄' },
 };
 
 function getISOWeekInfo(date = new Date()) {
@@ -84,6 +85,10 @@ class WeeklyLeaderboard {
     this._remoteAvailable = null; // null | true | false
     this._saveChain = Promise.resolve();
     this._loadPromise = null;
+    this._dirty = false;
+    this._flushTimer = null;
+    this._cachedSummary = null;
+    this._cachedSummaryAt = 0;
   }
 
   _loadLocal() {
@@ -232,9 +237,43 @@ class WeeklyLeaderboard {
     return merged;
   }
 
+  _pruneBuckets() {
+    const prune = (obj, sortFn, max = 100) => {
+      const entries = Object.entries(obj || {});
+      if (entries.length <= max) return obj;
+      entries.sort((a, b) => sortFn(a[1], b[1]));
+      return Object.fromEntries(entries.slice(0, max));
+    };
+    for (const g of Object.keys(this.data.wins || {})) {
+      this.data.wins[g] = prune(this.data.wins[g], (a, b) => b.wins - a.wins || a.lastAt - b.lastAt, 100);
+    }
+    this.data.vibora = prune(this.data.vibora, (a, b) => b.bestScore - a.bestScore || a.lastAt - b.lastAt, 100);
+    this.data.sudoku = prune(this.data.sudoku, (a, b) => b.solved - a.solved || a.bestSeconds - b.bestSeconds, 100);
+  }
+
   _persist() {
+    this._cachedSummary = null;
+    this._pruneBuckets();
     this._saveLocal();
     if (DISABLE_FIRESTORE) return Promise.resolve();
+    this._dirty = true;
+    if (!this._flushTimer) {
+      this._flushTimer = setTimeout(() => {
+        this._flushTimer = null;
+        this.flushNow();
+      }, 15000);
+      if (this._flushTimer.unref) this._flushTimer.unref();
+    }
+    return this._saveChain;
+  }
+
+  flushNow() {
+    if (this._flushTimer) {
+      clearTimeout(this._flushTimer);
+      this._flushTimer = null;
+    }
+    if (DISABLE_FIRESTORE || !this._dirty) return this._saveChain;
+    this._dirty = false;
     const snapshot = JSON.stringify(this.data);
     const weekKey = this.data.weekKey;
     this._saveChain = this._saveChain
@@ -274,6 +313,7 @@ class WeeklyLeaderboard {
     if (this.data.weekKey !== weekKey) {
       this.data = createEmptyWeek(weekKey);
       this._remoteCheckedWeek = null;
+      this._cachedSummary = null;
       this._persist();
     }
   }
@@ -335,6 +375,10 @@ class WeeklyLeaderboard {
 
   getSummary() {
     this._ensureCurrentWeek();
+    const now = Date.now();
+    if (this._cachedSummary && now - this._cachedSummaryAt < 30000) {
+      return this._cachedSummary;
+    }
     const info = getISOWeekInfo();
 
     const overallMap = new Map();
@@ -377,7 +421,7 @@ class WeeklyLeaderboard {
         diff: e.diff,
       }));
 
-    return {
+    this._cachedSummary = {
       weekKey: info.weekKey,
       weekLabel: info.weekLabel,
       resetInMs: info.resetInMs,
@@ -387,6 +431,8 @@ class WeeklyLeaderboard {
       viboraTop,
       sudokuTop,
     };
+    this._cachedSummaryAt = now;
+    return this._cachedSummary;
   }
 }
 

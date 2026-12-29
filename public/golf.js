@@ -640,7 +640,11 @@
   }
 
   function loop(now) {
-    renderFrame(now);
+    if (!document.hidden && state.game && state.game.phase === 'playing') {
+      renderFrame(now);
+    } else {
+      lastFrameMs = 0;
+    }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

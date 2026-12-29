@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mahjong Solitario — DigiGames</title>
+  <link rel="stylesheet" href="mahjong.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="mj-lobby">
+    <section class="mj-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="mj-brand-row">
+        <div class="mj-logo" aria-hidden="true">🀄</div>
+        <div>
+          <h1 class="mj-title">Mahjong Solitario</h1>
+          <p class="mj-sub">Empareja fichas libres en 3D · Tableros 100% solucionables</p>
+        </div>
+      </div>
+
+      <div class="mj-panel">
+        <label class="mj-label" for="mj-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="mj-player-name" class="mj-input" placeholder="Ej. Ulises" maxlength="22" />
+
+        <div class="mj-layout-grid" role="group" aria-label="Diseño del tablero">
+          <button type="button" class="mj-layout-card active" data-mj-layout="temple">
+            <span class="mj-l-ico">🏯</span>
+            <strong>Templo Rápido</strong>
+            <small>56 fichas · 3 capas · Ideal en tlf</small>
+          </button>
+          <button type="button" class="mj-layout-card" data-mj-layout="turtle">
+            <span class="mj-l-ico">🐢</span>
+            <strong>Tortuga Clásica</strong>
+            <small>84 fichas · 4 capas · Reto clásico</small>
+          </button>
+          <button type="button" class="mj-layout-card" data-mj-layout="dragon">
+            <span class="mj-l-ico">🐉</span>
+            <strong>Dragón Imperial</strong>
+            <small>108 fichas · 4 capas · Experto</small>
+          </button>
+        </div>
+
+        <button type="button" class="mj-btn-lg mj-btn-primary" id="btn-play">▶ Jugar Mahjong</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="mj-game hidden">
+    <header class="mj-topbar">
+      <div class="mj-top-left">
+        <span class="mj-badge" id="mj-tiles-badge">🀄 56</span>
+        <span class="mj-badge mj-pairs" id="mj-pairs-badge">✨ Par: 0</span>
+        <span class="mj-badge mj-timer" id="mj-timer-badge">⏱ 00:00</span>
+      </div>
+      <div class="mj-top-right">
+        <button type="button" class="mj-btn-sm" id="btn-hint" title="Ver pista">💡 Pista</button>
+        <button type="button" class="mj-btn-sm" id="btn-undo" title="Deshacer">↩</button>
+        <button type="button" class="mj-btn-sm" id="btn-shuffle" title="Mezclar fichas">🔀</button>
+        <button type="button" class="mj-btn-sm mj-btn-danger" id="btn-back-lobby">Salir</button>
+      </div>
+    </header>
+
+    <main class="mj-stage">
+      <div class="mj-board-viewport" id="mj-viewport">
+        <div class="mj-board" id="mj-board" role="application" aria-label="Tablero de Mahjong"></div>
+      </div>
+      <div class="mj-toast hidden" id="mj-toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <!-- END MODAL -->
+  <div class="mj-modal hidden" id="mj-modal">
+    <div class="mj-modal-card">
+      <div class="mj-modal-icon" id="mj-m-icon">🏆</div>
+      <h2 id="mj-m-title">¡Tablero completado!</h2>
+      <p id="mj-m-sub" class="mj-m-sub"></p>
+      <div class="mj-modal-actions">
+        <button type="button" class="mj-btn-sm mj-btn-primary mj-modal-btn" id="btn-modal-next">▶ Nueva partida</button>
+        <button type="button" class="mj-btn-sm mj-modal-btn" id="btn-modal-lobby">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="mahjong.js"></script>
+</body>
+</html>
