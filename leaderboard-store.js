@@ -108,19 +108,22 @@ class WeeklyLeaderboard {
 
   _loadLocal() {
     const { weekKey } = getISOWeekInfo();
-    try {
-      if (fs.existsSync(STORE_PATH)) {
-        const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
-        if (parsed && parsed.weekKey === weekKey) {
-          parsed.coins = parsed.coins || {};
-          parsed.wins = parsed.wins || {};
-          parsed.vibora = parsed.vibora || {};
-          parsed.sudoku = parsed.sudoku || {};
-          return parsed;
+    const candidates = [STORE_PATH, path.join(__dirname, 'leaderboard-seed.json')];
+    for (const filePath of candidates) {
+      try {
+        if (fs.existsSync(filePath)) {
+          const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          if (parsed && parsed.weekKey === weekKey) {
+            parsed.coins = parsed.coins || {};
+            parsed.wins = parsed.wins || {};
+            parsed.vibora = parsed.vibora || {};
+            parsed.sudoku = parsed.sudoku || {};
+            return parsed;
+          }
         }
+      } catch {
+        // ignore corrupted local cache
       }
-    } catch {
-      // ignore corrupted local cache
     }
     return createEmptyWeek(weekKey);
   }

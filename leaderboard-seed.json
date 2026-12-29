@@ -1,0 +1,111 @@
+{
+  "weekKey": "2026-W53",
+  "coins": {
+    "blake☆": {
+      "name": "Blake☆",
+      "earned": 800,
+      "bestBalance": 1800,
+      "wins": 17,
+      "losses": 8,
+      "lastAt": 1798577275990
+    },
+    "olivia": {
+      "name": "Olivia",
+      "earned": 441,
+      "bestBalance": 1441,
+      "wins": 8,
+      "losses": 6,
+      "lastAt": 1798577275990
+    },
+    "timothy": {
+      "name": "Timothy",
+      "earned": 100,
+      "bestBalance": 1050,
+      "wins": 2,
+      "losses": 3,
+      "lastAt": 1798577275990
+    }
+  },
+  "wins": {},
+  "winsByDiff": {
+    "easy": {
+      "palabra": {
+        "blake☆": {
+          "name": "Blake☆",
+          "wins": 11,
+          "lastAt": 1798577275990
+        },
+        "olivia": {
+          "name": "Olivia",
+          "wins": 3,
+          "lastAt": 1798577275990
+        }
+      }
+    },
+    "medium": {
+      "ahorcado": {
+        "timothy": {
+          "name": "Timothy",
+          "wins": 1,
+          "lastAt": 1798577275990
+        }
+      },
+      "vuelo": {
+        "olivia": {
+          "name": "Olivia",
+          "wins": 5,
+          "lastAt": 1798577275990
+        }
+      }
+    },
+    "hard": {
+      "golf": {
+        "timothy": {
+          "name": "Timothy",
+          "wins": 1,
+          "lastAt": 1798577275990
+        }
+      }
+    }
+  },
+  "vibora": {
+    "blake☆": {
+      "name": "Blake☆",
+      "bestScore": 150,
+      "games": 5,
+      "lastAt": 1798577275990
+    }
+  },
+  "sudoku": {},
+  "sudokuByDiff": {
+    "easy": {},
+    "medium": {
+      "blake☆": {
+        "name": "Blake☆",
+        "solved": 1,
+        "bestSeconds": 2049,
+        "diff": "medium",
+        "lastAt": 1798577275990
+      }
+    },
+    "hard": {}
+  },
+  "highScores": {
+    "bloques": {
+      "blake☆": {
+        "name": "Blake☆",
+        "bestScore": 7970,
+        "games": 1,
+        "lastAt": 1798577275990
+      }
+    },
+    "vuelo": {
+      "olivia": {
+        "name": "Olivia",
+        "bestScore": 1441,
+        "games": 5,
+        "lastAt": 1798577275990
+      }
+    }
+  }
+}

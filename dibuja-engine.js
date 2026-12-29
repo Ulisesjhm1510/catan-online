@@ -25,7 +25,22 @@ const WORD_BANK = [
   'futbol', 'baloncesto', 'tenis', 'natacion', 'patineta', 'trofeo', 'medalla', 'dados', 'ajedrez', 'globo',
   'fuego', 'agua', 'hielo', 'rayo', 'nieve', 'cactus', 'flor', 'rosa', 'girasol', 'hongo',
   'pirata', 'astronauta', 'bombero', 'doctor', 'cocinero', 'mago', 'payaso', 'ninja', 'rey', 'princesa',
-  'hospital', 'escuela', 'cine', 'circo', 'museo', 'estadio', 'parque', 'biblioteca', 'supermercado', 'granja'
+  'hospital', 'escuela', 'cine', 'circo', 'museo', 'estadio', 'parque', 'biblioteca', 'supermercado', 'granja',
+  // Expanded variety (+125 words)
+  'arepa', 'empanada', 'taco', 'sushi', 'dona', 'queso', 'huevo', 'pan', 'pollo', 'pescado',
+  'palomitas', 'chocolate', 'galleta', 'caramelo', 'sanduche', 'sopa', 'ensalada', 'aguacate', 'mango', 'cereza',
+  'palmera', 'cascada', 'desierto', 'cueva', 'bosque', 'rio', 'lago', 'iceberg', 'tornado', 'cometa',
+  'planeta', 'saturno', 'telescopio', 'brujula', 'mapa', 'tesoro', 'ancla', 'submarino', 'helicoptero', 'motocicleta',
+  'ambulancia', 'tractor', 'velero', 'canoa', 'globo aerostatico', 'teleferico', 'semaforo', 'carretera', 'tunel', 'molino',
+  'piramide', 'iglu', 'carpa', 'rascacielos', 'iglesia', 'fuente', 'columpio', 'tobogan', 'piscina', 'fogata',
+  'cocodrilo', 'hipopotamo', 'rinoceronte', 'canguro', 'koala', 'panda', 'zorro', 'lobo', 'oso', 'caballo',
+  'vaca', 'cerdo', 'oveja', 'gallina', 'pato', 'flamenco', 'loro', 'colibri', 'murcielago', 'ardilla',
+  'cangrejo', 'estrella de mar', 'medusa', 'caballito de mar', 'caracol', 'araña', 'escorpion', 'hormiga', 'mariquita', 'camello',
+  'violin', 'trompeta', 'flauta', 'bateria', 'audifonos', 'altavoz', 'televisor', 'control', 'teclado', 'raton',
+  'linterna', 'vela', 'bombillo', 'imán', 'tijeras', 'martillo', 'serrucho', 'escalera', 'escoba', 'cepillo',
+  'espejo', 'cama', 'silla', 'mesa', 'sofa', 'nevera', 'horno', 'sarten', 'taza', 'botella',
+  'diamante', 'anillo', 'collar', 'bandera', 'carta', 'regalo', 'piñata', 'mascara', 'vampiro', 'momia',
+  'sirena', 'unicornio', 'superheroe', 'vaquero', 'detective', 'cientifico', 'pintor', 'boxeador', 'surfista', 'arquero'
 ];
 
 function normalizeText(s) {

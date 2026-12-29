@@ -61,7 +61,47 @@
     { w: 'HUEVO', h: 'Lo ponen las aves' },
     { w: 'FRUTA', h: 'Alimento dulce natural' },
     { w: 'METAL', h: 'Material duro y conductor' },
-    { w: 'ZORRO', h: 'Animal astuto de cola larga' }
+    { w: 'ZORRO', h: 'Animal astuto de cola larga' },
+    { w: 'AREPA', h: 'Clásico venezolano de maíz' },
+    { w: 'TIGRE', h: 'Gran felino rayado' },
+    { w: 'CLAVO', h: 'Pieza metálica que se martilla' },
+    { w: 'BARRO', h: 'Mezcla húmeda de tierra y agua' },
+    { w: 'PISTA', h: 'Indicio o circuito de carreras' },
+    { w: 'SALTO', h: 'Impulso para elevarse del suelo' },
+    { w: 'BRISA', h: 'Viento suave y refrescante' },
+    { w: 'CORAL', h: 'Arrecife marino lleno de vida' },
+    { w: 'DRAMA', h: 'Historia teatral intensa' },
+    { w: 'FAROL', h: 'Lámpara callejera o engaño' },
+    { w: 'GRANO', h: 'Semilla pequeña como el café' },
+    { w: 'HIELO', h: 'Agua congelada y sólida' },
+    { w: 'JUEGO', h: 'Actividad divertida con reglas' },
+    { w: 'LUCES', h: 'Iluminan la ciudad de noche' },
+    { w: 'MAGIA', h: 'Trucos e ilusiones asombrosas' },
+    { w: 'NOBLE', h: 'Persona de gran corazón u honor' },
+    { w: 'OPERA', h: 'Teatro cantado con orquesta' },
+    { w: 'PERLA', h: 'Joya nacida dentro de una ostra' },
+    { w: 'REINA', h: 'Soberana o pieza más fuerte' },
+    { w: 'SIGNO', h: 'Símbolo o señal con significado' },
+    { w: 'TANGO', h: 'Baile apasionado del Río de la Plata' },
+    { w: 'UNION', h: 'Alianza firme entre personas' },
+    { w: 'VAPOR', h: 'Agua convertida en gas caliente' },
+    { w: 'YEGUA', h: 'Hembra del caballo' },
+    { w: 'CAÑON', h: 'Garganta profunda o arma antigua' },
+    { w: 'BOTON', h: 'Se pulsa para activar algo' },
+    { w: 'DISCO', h: 'Grabación musical o figura circular' },
+    { w: 'EXITO', h: 'Logro alcanzado tras esforzarse' },
+    { w: 'FAUNA', h: 'Conjunto de animales de una región' },
+    { w: 'GENTE', h: 'Grupo de personas reunidas' },
+    { w: 'HONOR', h: 'Respeto y orgullo ganado' },
+    { w: 'IDEAL', h: 'Perfecto o modelo a seguir' },
+    { w: 'LAPIZ', h: 'Sirve para escribir y dibujar' },
+    { w: 'MUSEO', h: 'Edificio donde se exhibe arte' },
+    { w: 'NUBES', h: 'Flotan blancas en el cielo' },
+    { w: 'OLIVA', h: 'Fruto del que sale buen aceite' },
+    { w: 'POLVO', h: 'Partículas finas sobre muebles' },
+    { w: 'ROBLE', h: 'Árbol grande de madera muy dura' },
+    { w: 'SAUNA', h: 'Baño caliente de vapor' },
+    { w: 'TRONO', h: 'Asiento oficial de un rey' }
   ];
 
   const GAMBLING_WORDS = [
@@ -104,7 +144,23 @@
     { w: 'OVER', h: '📈 Apostar a más goles o puntos' },
     { w: 'UNDER', h: '📉 Apostar a menos goles o puntos' },
     { w: 'TILT', h: '😡 Jugar molesto tras una mala racha' },
-    { w: 'RAKE', h: '💸 Comisión que cobra la casa' }
+    { w: 'RAKE', h: '💸 Comisión que cobra la casa' },
+    { w: 'BOTES', h: '🏆 Pozos acumulados en cada mano' },
+    { w: 'NAIPE', h: '🃏 Carta individual de la baraja' },
+    { w: 'CIEGA', h: '👀 Apuesta obligatoria antes del flop' },
+    { w: 'RONDA', h: '🔄 Cada vuelta de apuestas en mesa' },
+    { w: 'CHECK', h: '✋ Pasar turno sin apostar extra' },
+    { w: 'STAKE', h: '💵 Monto arriesgado en una jugada' },
+    { w: 'GIROS', h: '🎡 Vueltas gratis en tragamonedas' },
+    { w: 'PARES', h: '👯 Dos cartas del mismo valor' },
+    { w: 'MONTO', h: '💰 Cantidad exacta de tu apuesta' },
+    { w: 'JOKER', h: '🤡 Comodín salvador de la baraja' },
+    { w: 'AZAR', h: '🎲 Factor impredecible del juego' },
+    { w: 'GOLPE', h: '💥 Racha inesperada de suerte' },
+    { w: 'PAUSA', h: '⏸️ Descanso entre manos de torneo' },
+    { w: 'TABLA', h: '📊 Clasificación de premios y puntos' },
+    { w: 'PISTA', h: '🐎 Circuito del hipódromo' },
+    { w: 'CAJAS', h: '💼 Compras de fichas en la mesa' }
   ];
 
   const NORMAL_WORDS_EN = [
@@ -152,7 +208,32 @@
     { w: 'VOICE', h: 'Sound made when speaking' },
     { w: 'WATER', h: 'Essential clear liquid of life' },
     { w: 'WHALE', h: 'Largest mammal in the sea' },
-    { w: 'ZEBRA', h: 'African horse with black stripes' }
+    { w: 'ZEBRA', h: 'African horse with black stripes' },
+    { w: 'BRAVE', h: 'Fearless in the face of danger' },
+    { w: 'CORAL', h: 'Colorful underwater reef structure' },
+    { w: 'DANCE', h: 'Moving rhythmically to music' },
+    { w: 'EAGLE', h: 'Majestic soaring bird of prey' },
+    { w: 'FROST', h: 'Thin layer of icy crystals' },
+    { w: 'GIANT', h: 'Enormous mythical figure' },
+    { w: 'HONEY', h: 'Golden nectar made by bees' },
+    { w: 'IVORY', h: 'Creamy white piano key color' },
+    { w: 'JOKER', h: 'Wild card with a jesters hat' },
+    { w: 'KNIFE', h: 'Sharp kitchen cutting tool' },
+    { w: 'LASER', h: 'Focused beam of bright light' },
+    { w: 'MANGO', h: 'Juicy sweet tropical fruit' },
+    { w: 'NOBLE', h: 'Honorable and high-minded' },
+    { w: 'OLIVE', h: 'Mediterranean fruit for oil' },
+    { w: 'PEARL', h: 'Lustrous gem from an oyster' },
+    { w: 'QUART', h: 'Liquid measurement unit' },
+    { w: 'RADAR', h: 'Detects planes using radio waves' },
+    { w: 'SOLAR', h: 'Powered by the sun' },
+    { w: 'TANGO', h: 'Passionate partner dance' },
+    { w: 'UNITY', h: 'Standing strong together as one' },
+    { w: 'VAPOR', h: 'Steam rising into the air' },
+    { w: 'WHEEL', h: 'Round invention that rolls' },
+    { w: 'YACHT', h: 'Luxury sailing boat' },
+    { w: 'ACORN', h: 'Small nut that grows an oak' },
+    { w: 'BRICK', h: 'Baked clay block for walls' }
   ];
 
   const GAMBLING_WORDS_EN = [
@@ -187,7 +268,17 @@
     { w: 'JUICE', h: '⚡ Sportsbook vig or commission' },
     { w: 'ROYAL', h: '👑 Highest possible poker hand (A-K-Q-J-10)' },
     { w: 'BONUS', h: '🎁 Promo bankroll boost or free spins' },
-    { w: 'STAKE', h: '💵 Amount risked on a single bet' }
+    { w: 'STAKE', h: '💵 Amount risked on a single bet' },
+    { w: 'DEALT', h: '🃏 Handed cards by the dealer' },
+    { w: 'LUCKY', h: '🍀 Blessed by fortune at the table' },
+    { w: 'SCORE', h: '📊 Final game tally deciding bets' },
+    { w: 'VALUE', h: '💎 Bet priced better than true odds' },
+    { w: 'LIMIT', h: '🚧 Maximum bet allowed on a table' },
+    { w: 'REBUY', h: '🔄 Reloading chips after busting out' },
+    { w: 'PAIRS', h: '👯 Two matching cards in your hand' },
+    { w: 'WHEEL', h: '🎡 Roulette spinner with 37 pockets' },
+    { w: 'GRIND', h: '⚙️ Playing steady long poker sessions' },
+    { w: 'SEVEN', h: '7️⃣ Iconic lucky number on dice & slots' }
   ];
 
   const EXTRA_BANKS = {
@@ -218,8 +309,22 @@
           { w: 'TIBURON', h: 'Depredador marino con aleta' },
           { w: 'MANZANA', h: 'Fruta roja o verde muy común' },
           { w: 'ESCUELA', h: 'Lugar donde estudian los niños' },
-          { w: 'AMISTAD', h: 'Afecto sincero entre amigos' }
-        ],
+          { w: 'AMISTAD', h: 'Afecto sincero entre amigos' },
+          { w: 'GALAXIA', h: 'Conjunto enorme de estrellas' },
+          { w: 'BRUJULA', h: 'Marca siempre el norte magnético' },
+          { w: 'CASCADA', h: 'Caída natural de agua en montaña' },
+          { w: 'PALMERA', h: 'Árbol tropical de playas y cocos' },
+          { w: 'COMEDOR', h: 'Lugar de la casa donde se come' },
+          { w: 'MUSICAL', h: 'Obra de teatro con canciones' },
+          { w: 'CAFETAL', h: 'Plantación de granos de café' },
+          { w: 'HORIZON', h: 'Línea lejana del cielo' },
+          { w: 'ALQUILA', h: 'Renta una casa o vehículo' },
+          { w: 'TESLAJE', h: 'Medida de campo magnético' },
+          { w: 'CAMINOS', h: 'Senderos que unen pueblos' },
+          { w: 'PUERTOS', h: 'Donde atracan barcos mercantes' },
+          { w: 'SOLARES', h: 'Relacionados con la energía del sol' },
+          { w: 'JARDINE', h: 'skip' }
+        ].filter((e) => e.h !== 'skip' && e.w !== 'HORIZON' && e.w !== 'ALQUILA' && e.w !== 'TESLAJE'),
         10: [
           { w: 'ASTRONAUTA', h: 'Viajero profesional del espacio' },
           { w: 'TELEVISION', h: 'Pantalla para ver canales y series' },
@@ -242,8 +347,17 @@
           { w: 'AEROPUERTO', h: 'Terminal donde despegan aviones' },
           { w: 'BIBLIOTECA', h: 'Lugar lleno de libros para leer' },
           { w: 'CALENDARIO', h: 'Muestra los días y meses del año' },
-          { w: 'CONTINENTE', h: 'Gran masa de tierra como América' }
-        ]
+          { w: 'CONTINENTE', h: 'Gran masa de tierra como América' },
+          { w: 'MARAVILLAS', h: 'Obras o paisajes sorprendentes' },
+          { w: 'HORIZONTES', h: 'Líneas lejanas entre cielo y mar' },
+          { w: 'SUBMARINOS', h: 'Naves que exploran el fondo marino' },
+          { w: 'TELESCOPIO', h: 'Instrumento para observar astros' },
+          { w: 'ELECTRICAS', h: 'Que funcionan con electricidad' },
+          { w: 'RESTAURANT', h: 'Local donde sirven comidas' },
+          { w: 'PRIMAVERAS', h: 'Estaciones llenas de flores' },
+          { w: 'ESCALADORA', h: 'Deportista que sube montañas' },
+          { w: 'UNIVERSIDA', h: 'skip' }
+        ].filter((e) => e.h !== 'skip'),
       },
       gambling: {
         7: [
@@ -503,10 +617,21 @@
     } else {
       bank = EXTRA_BANKS[lang][mode][selectedLen];
     }
-    let pick = bank[Math.floor(Math.random() * bank.length)];
-    if (targetEntry && bank.length > 1 && pick.w === targetEntry.w) {
-      pick = bank[(bank.indexOf(pick) + 1) % bank.length];
+
+    const seenKey = `dg_pl_seen_${lang}_${mode}_${selectedLen}`;
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch { seen = []; }
+    if (!Array.isArray(seen)) seen = [];
+
+    let unseen = bank.filter((item) => !seen.includes(item.w));
+    if (unseen.length === 0) {
+      seen = targetEntry ? [targetEntry.w] : [];
+      unseen = bank.filter((item) => !seen.includes(item.w));
+      if (unseen.length === 0) unseen = bank;
     }
+    const pick = unseen[Math.floor(Math.random() * unseen.length)];
+    seen.push(pick.w);
+    try { localStorage.setItem(seenKey, JSON.stringify(seen.slice(-bank.length))); } catch {}
     return pick;
   }
 
