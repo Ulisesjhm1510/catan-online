@@ -144,58 +144,99 @@
       : `🏁 Apostar 🪙 ${bet} a #${horses[pickedIdx].num} ${horses[pickedIdx].name}`;
   }
 
-  function runRace() {
+  function syncChipsDisplay(val) {
+    chips = Math.max(0, Math.floor(Number.isFinite(val) ? val : chips));
+    const txt = `🪙 ${chips.toLocaleString('es-ES')}`;
+    if (lobbyChipsEl) lobbyChipsEl.textContent = `${txt} fichas`;
+    if (chipsBadge) chipsBadge.textContent = txt;
+    if (btnRefill) btnRefill.classList.toggle('hidden', chips >= 10);
+  }
+
+  window.addEventListener('dg-wallet-change', (e) => {
+    if (!racing && e.detail && Number.isFinite(e.detail.chips)) {
+      syncChipsDisplay(e.detail.chips);
+      if (horses.length) renderBetCards();
+    }
+  });
+
+  async function runRace() {
     const bet = effectiveStake();
     if (racing || bet < 1 || bet > chips) return;
 
-    chips -= bet;
-    saveChips();
     racing = true;
+    btnStart.disabled = true;
+    btnStart.textContent = '⏳ Validando apuesta...';
     resultEl.classList.add('hidden');
+
+    const pName = ((nameInput ? nameInput.value : '') || getSavedName()).trim().slice(0, 22);
+    const res = window.DGWallet
+      ? await window.DGWallet.betCaballos({
+          stake: bet,
+          horseIdx: pickedIdx,
+          oddsList: horses.map((h) => h.odds),
+          name: pName
+        })
+      : null;
+
+    if (!res || !res.ok) {
+      racing = false;
+      resultEl.className = 'cb-result lose';
+      resultEl.textContent = `❌ ${(res && res.error) || 'Error al validar la apuesta.'}`;
+      resultEl.classList.remove('hidden');
+      if (window.DGWallet) syncChipsDisplay(window.DGWallet.chips);
+      renderBetCards();
+      return;
+    }
+
+    // Visually deduct stake while horses run; final signed balance applies at finish line
+    syncChipsDisplay(Math.max(0, chips - bet));
     horses.forEach((h) => { h.pos = 0; h.burst = 0; });
     renderTrack();
     renderBetCards();
     if (window.DGSfx) window.DGSfx.play();
 
-    let winnerIdx = -1;
-    let lastTs = performance.now();
+    const targetWinner = res.winnerIdx;
+    // Assign scripted finish targets so the server-chosen winner crosses 100 first with realistic drama
+    const finishTargets = horses.map((_, i) => (i === targetWinner ? 100 : 84 + Math.random() * 13));
+    const raceDurationSec = 4.6 + Math.random() * 1.1;
+    const startTs = performance.now();
 
     function step(now) {
-      const dt = Math.min(40, now - lastTs) / 1000;
-      lastTs = now;
-
+      const t = Math.min(1, (now - startTs) / (raceDurationSec * 1000));
       for (let i = 0; i < horses.length; i++) {
         const h = horses[i];
-        if (Math.random() < 0.08) h.burst = (Math.random() - 0.35) * 9;
-        const speed = (13.5 * h.strength) + h.burst + (Math.random() * 6.5);
-        h.pos = Math.min(100, h.pos + Math.max(3, speed) * dt);
-        if (h.pos >= 100 && winnerIdx === -1) winnerIdx = i;
+        // Smooth organic surge wave that fades to 0 at t=1 so targetWinner finishes cleanly at 100
+        const wave = Math.sin(t * Math.PI * (3 + (i % 3))) * Math.sin(t * Math.PI) * 4.5;
+        const base = finishTargets[i] * Math.pow(t, 0.94);
+        h.pos = Math.max(0, Math.min(i === targetWinner ? 100 : 97.5, base + wave));
+      }
+      if (t >= 1) {
+        horses[targetWinner].pos = 100;
       }
 
       updateRunnerPositions();
 
-      if (winnerIdx === -1) {
+      if (t < 1) {
         requestAnimationFrame(step);
       } else {
-        finishRace(winnerIdx, bet);
+        finishRace(res);
       }
     }
 
     requestAnimationFrame(step);
   }
 
-  function finishRace(winnerIdx, bet) {
+  function finishRace(res) {
     racing = false;
-    const winner = horses[winnerIdx];
-    const won = winnerIdx === pickedIdx;
+    const winner = horses[res.winnerIdx];
     document.querySelectorAll('.cb-runner').forEach((el) => el.classList.remove('gallop'));
 
-    if (won) {
-      const payout = Math.round(bet * winner.odds);
-      chips += payout;
-      saveChips();
+    // Apply exact server-signed balance
+    syncChipsDisplay(res.chips);
+
+    if (res.won) {
       resultEl.className = 'cb-result win';
-      resultEl.textContent = `🏆 ¡Ganó #${winner.num} ${winner.name} (${winner.odds.toFixed(1)}x)! Cobraste +🪙 ${payout} fichas`;
+      resultEl.textContent = `🏆 ¡Ganó #${winner.num} ${winner.name} (${winner.odds.toFixed(1)}x)! Cobraste +🪙 ${res.payout} fichas`;
       if (window.DGSfx) window.DGSfx.win();
       if (window.DGConfetti) window.DGConfetti();
 
@@ -210,7 +251,7 @@
       }
     } else {
       resultEl.className = 'cb-result lose';
-      resultEl.textContent = `🐎 Ganó #${winner.num} ${winner.name} (${winner.odds.toFixed(1)}x) · Perdiste 🪙 ${bet} fichas`;
+      resultEl.textContent = `🐎 Ganó #${winner.num} ${winner.name} (${winner.odds.toFixed(1)}x) · Perdiste 🪙 ${res.stake} fichas`;
       if (window.DGSfx) window.DGSfx.error();
     }
     resultEl.classList.remove('hidden');
@@ -233,19 +274,25 @@
   });
 
   btnStart.addEventListener('click', runRace);
-  btnRefill.addEventListener('click', () => {
-    if (chips < 10) {
-      chips += 500;
-      saveChips();
+  btnRefill.addEventListener('click', async () => {
+    if (chips >= 10 || !window.DGWallet) return;
+    const pName = ((nameInput ? nameInput.value : '') || getSavedName()).trim().slice(0, 22);
+    const res = await window.DGWallet.refill(pName);
+    if (res && res.ok) {
+      syncChipsDisplay(res.chips);
       renderBetCards();
     }
   });
 
   document.getElementById('btn-play').addEventListener('click', () => {
     const v = nameInput ? nameInput.value.trim().slice(0, 22) : '';
-    if (v) localStorage.setItem('dg_player_name', v);
+    if (v) {
+      localStorage.setItem('dg_player_name', v);
+      if (window.DGWallet) window.DGWallet.sync(v);
+    }
     lobbyView.classList.add('hidden');
     gameView.classList.remove('hidden');
+    if (window.DGWallet) syncChipsDisplay(window.DGWallet.chips);
     generateRaceLineup();
   });
 
@@ -253,6 +300,6 @@
     racing = false;
     gameView.classList.add('hidden');
     lobbyView.classList.remove('hidden');
-    saveChips();
+    if (window.DGWallet) syncChipsDisplay(window.DGWallet.chips);
   });
 })();

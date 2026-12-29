@@ -24,8 +24,11 @@
         <label class="cb-label" for="cb-player-name">Tu nombre (para el ranking semanal)</label>
         <input type="text" id="cb-player-name" class="cb-input" placeholder="Ej. Ulises" maxlength="22" />
         <div class="cb-wallet-preview">
-          <span>Saldo virtual compartido (Hipódromo + Vuelo X)</span>
-          <strong id="cb-lobby-chips">🪙 1,000 fichas</strong>
+          <span>Saldo virtual firmado (Hipódromo + Vuelo X)</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <strong id="cb-lobby-chips">🪙 1,000 fichas</strong>
+            <button type="button" class="cb-btn-sm" data-dg-wallet-open title="Copiar o cargar código de cartera">🔑 Código</button>
+          </div>
         </div>
         <button type="button" class="cb-btn-lg cb-btn-primary" id="btn-play">🏁 Entrar al Hipódromo</button>
       </div>
@@ -40,6 +43,7 @@
         <span class="cb-badge" id="cb-race-badge">Carrera #1</span>
       </div>
       <div class="cb-top-right">
+        <button type="button" class="cb-btn-sm" data-dg-wallet-open title="Código de cartera">🔑</button>
         <button type="button" class="cb-btn-sm hidden" id="btn-refill">+500 🪙</button>
         <button type="button" class="cb-btn-sm cb-btn-danger" id="btn-back-lobby">Salir</button>
       </div>
@@ -71,6 +75,7 @@
   </div>
 
   <script src="digigames-polish.js"></script>
+  <script src="dg-wallet.js"></script>
   <script src="caballos.js"></script>
 </body>
 </html>

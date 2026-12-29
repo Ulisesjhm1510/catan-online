@@ -359,10 +359,59 @@
     wireBtn('btn-join-room', '⏳ Entrando...');
   }
 
+  function mountGlobalPlayerName() {
+    const NAME_KEYS = [
+      'dg_player_name', 'catan_name', 'scrabble_name', 'gf_name',
+      'cuatro_name', 'ajedrez_name', 'go_name', 'dibuja_name',
+      'flota_name', 'cartas_name', 'filtro_name', 'brote_name'
+    ];
+    const readName = () => {
+      for (const k of NAME_KEYS) {
+        const v = (localStorage.getItem(k) || '').trim();
+        if (v && v.toLowerCase() !== 'jugador') return v.slice(0, 22);
+      }
+      return '';
+    };
+    const saveName = (raw) => {
+      const v = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 22);
+      if (!v) return;
+      for (const k of NAME_KEYS) {
+        try { localStorage.setItem(k, v); } catch {}
+      }
+    };
+    const selectors = [
+      'input[id$="player-name"]',
+      'input[id$="-name"]',
+      '#playerName',
+      '#pName',
+      '#name-input'
+    ];
+    const inputs = document.querySelectorAll(selectors.join(','));
+    const saved = readName();
+    inputs.forEach((inp) => {
+      if (inp.id === 'dgw-name-input' || inp.id === 'dgw-import-input' || inp.id === 'dgw-code-box') return;
+      if (saved && !inp.value.trim()) {
+        inp.value = saved;
+      }
+      inp.addEventListener('change', () => saveName(inp.value));
+      inp.addEventListener('blur', () => saveName(inp.value));
+    });
+    window.addEventListener('dg-wallet-change', (e) => {
+      const n = e && e.detail && e.detail.name;
+      if (!n || n === 'Jugador') return;
+      saveName(n);
+      inputs.forEach((inp) => {
+        if (inp.id === 'dgw-name-input' || inp.id === 'dgw-import-input' || inp.id === 'dgw-code-box') return;
+        inp.value = n;
+      });
+    });
+  }
+
   function mountPolish() {
     mountMuteBtn();
     mountZoomBar();
     mountRoomActionFeedback();
+    mountGlobalPlayerName();
   }
 
   if (document.readyState === 'loading') {

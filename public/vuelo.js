@@ -155,18 +155,81 @@
     ctx.restore();
   }
 
-  function cashOut() {
-    if (phase !== 'flying' || cashedOut) return;
-    cashedOut = true;
-    const win = Math.floor(activeBet * currentMult);
-    chips += win;
-    if (currentMult > bestMult) {
-      bestMult = currentMult;
-      localStorage.setItem('dg_vuelo_best', bestMult.toFixed(2));
+  let activeRoundId = null;
+  let watchAbort = null;
+  let cashingOut = false;
+
+  function syncChipsDisplay(val) {
+    chips = Math.max(0, Math.floor(Number.isFinite(val) ? val : chips));
+    const txt = `🪙 ${chips.toLocaleString('es-ES')}`;
+    if (lobbyChipsEl) lobbyChipsEl.textContent = `${txt} fichas`;
+    if (chipsBadge) chipsBadge.textContent = txt;
+    if (bestBadge) bestBadge.textContent = `Máx: ${bestMult.toFixed(2)}x`;
+    if (btnRefill) btnRefill.classList.toggle('hidden', chips >= 10);
+  }
+
+  window.addEventListener('dg-wallet-change', (e) => {
+    if (e.detail && Number.isFinite(e.detail.chips)) {
+      syncChipsDisplay(e.detail.chips);
+      if (phase !== 'flying') updateActionBtn();
     }
-    saveChips();
+  });
+
+  function triggerCrash(serverCrashAt, elapsedSec) {
+    if (phase === 'crashed') return;
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    if (watchAbort) { watchAbort.abort(); watchAbort = null; }
+
+    crashAt = Number(serverCrashAt) || currentMult;
+    currentMult = crashAt;
+    phase = 'crashed';
+    activeRoundId = null;
+    history.unshift(crashAt);
+    if (history.length > 14) history.pop();
+    renderHistory();
+    multEl.textContent = `${crashAt.toFixed(2)}x`;
+    if (!cashedOut) {
+      multEl.className = 'vl-mult crashed';
+      statusEl.textContent = `💥 ¡Se estrelló en ${crashAt.toFixed(2)}x! Perdiste 🪙 ${activeBet}`;
+      if (window.DGSfx) window.DGSfx.error();
+    } else {
+      statusEl.textContent = `💥 Se estrelló en ${crashAt.toFixed(2)}x · ¡Tú ya habías cobrado!`;
+    }
+    drawScene(Math.max(0.2, elapsedSec || (Math.log(Math.max(1.01, crashAt)) / 0.15)), true);
+    updateActionBtn();
+  }
+
+  async function cashOut(autoTarget) {
+    if (phase !== 'flying' || cashedOut || cashingOut || !activeRoundId) return;
+    cashingOut = true;
+    const roundId = activeRoundId;
+
+    const res = window.DGWallet
+      ? await window.DGWallet.cashoutVuelo({ roundId, autoTarget })
+      : null;
+    cashingOut = false;
+
+    if (!res || !res.ok) return;
+
+    if (res.crashed || !res.cashedOut) {
+      const elapsedSec = Math.max(0, (performance.now() - flightStartMs) / 1000);
+      syncChipsDisplay(res.chips);
+      triggerCrash(res.crashAt, elapsedSec);
+      return;
+    }
+
+    cashedOut = true;
+    const cashMult = Number(res.mult) || currentMult;
+    const win = Number(res.payout) || 0;
+    syncChipsDisplay(res.chips);
+    if (cashMult > bestMult) {
+      bestMult = cashMult;
+      localStorage.setItem('dg_vuelo_best', bestMult.toFixed(2));
+      if (bestBadge) bestBadge.textContent = `Máx: ${bestMult.toFixed(2)}x`;
+    }
     multEl.className = 'vl-mult cashed';
-    statusEl.textContent = `✅ ¡Retiraste en ${currentMult.toFixed(2)}x! (+🪙 ${win.toLocaleString('es-ES')})`;
+    statusEl.textContent = `✅ ¡Retiraste en ${cashMult.toFixed(2)}x! (+🪙 ${win.toLocaleString('es-ES')})`;
     updateActionBtn();
     if (window.DGSfx) window.DGSfx.win();
     if (window.DGConfetti) window.DGConfetti();
@@ -182,17 +245,32 @@
     }
   }
 
-  function startFlight() {
+  async function startFlight() {
     const bet = Math.max(1, Math.min(chips, Math.floor(betAmount)));
     if (phase === 'flying' || bet < 1 || bet > chips) return;
 
-    activeBet = bet;
-    chips -= bet;
-    saveChips();
+    btnAction.disabled = true;
+    btnAction.textContent = '⏳ Despegando...';
+
+    const pName = ((nameInput ? nameInput.value : '') || getSavedName()).trim().slice(0, 22);
+    const res = window.DGWallet
+      ? await window.DGWallet.startVuelo({ stake: bet, name: pName })
+      : null;
+
+    if (!res || !res.ok) {
+      statusEl.textContent = `❌ ${(res && res.error) || 'No se pudo iniciar el vuelo.'}`;
+      if (window.DGWallet) syncChipsDisplay(window.DGWallet.chips);
+      updateActionBtn();
+      return;
+    }
+
+    activeBet = res.stake;
+    activeRoundId = res.roundId;
+    syncChipsDisplay(res.chips);
     phase = 'flying';
     cashedOut = false;
+    cashingOut = false;
     currentMult = 1.00;
-    crashAt = sampleCrashPoint();
     flightStartMs = performance.now();
     multEl.className = 'vl-mult';
     multEl.textContent = '1.00x';
@@ -200,35 +278,27 @@
     updateActionBtn();
     if (window.DGSfx) window.DGSfx.play();
 
+    // Single lightweight server watch that resolves at exact crash moment (crashAt stays hidden until crash!)
+    if (watchAbort) watchAbort.abort();
+    watchAbort = new AbortController();
+    const myRoundId = activeRoundId;
+    window.DGWallet.watchVuelo(myRoundId, watchAbort.signal)
+      .then((watchRes) => {
+        if (activeRoundId !== myRoundId || phase !== 'flying') return;
+        const elapsedSec = Math.max(0, (performance.now() - flightStartMs) / 1000);
+        triggerCrash((watchRes && watchRes.crashAt) || currentMult, elapsedSec);
+      })
+      .catch(() => {});
+
     const autoTarget = autoCheck.checked ? Math.max(1.1, parseFloat(autoInput.value) || 2.0) : Infinity;
 
     function tick(now) {
+      if (phase !== 'flying' || activeRoundId !== myRoundId) return;
       const elapsedSec = Math.max(0, (now - flightStartMs) / 1000);
-      // Smooth exponential climb: ~1.00x -> 2.00x in ~4.6s -> 10.0x in ~15s
-      currentMult = Math.floor(Math.exp(0.15 * elapsedSec) * 100) / 100;
+      currentMult = Math.min(50, Math.floor(Math.exp(0.15 * elapsedSec) * 100) / 100);
 
-      if (!cashedOut && currentMult >= autoTarget && autoTarget <= crashAt) {
-        currentMult = autoTarget;
-        cashOut();
-      }
-
-      if (currentMult >= crashAt) {
-        currentMult = crashAt;
-        phase = 'crashed';
-        history.unshift(crashAt);
-        if (history.length > 14) history.pop();
-        renderHistory();
-        multEl.textContent = `${crashAt.toFixed(2)}x`;
-        if (!cashedOut) {
-          multEl.className = 'vl-mult crashed';
-          statusEl.textContent = `💥 ¡Se estrelló en ${crashAt.toFixed(2)}x! Perdiste 🪙 ${activeBet}`;
-          if (window.DGSfx) window.DGSfx.error();
-        } else {
-          statusEl.textContent = `💥 Se estrelló en ${crashAt.toFixed(2)}x · ¡Tú ya habías cobrado!`;
-        }
-        drawScene(elapsedSec, true);
-        updateActionBtn();
-        return;
+      if (!cashedOut && !cashingOut && currentMult >= autoTarget) {
+        cashOut(autoTarget);
       }
 
       multEl.textContent = `${currentMult.toFixed(2)}x`;
@@ -259,20 +329,25 @@
     });
   });
 
-  btnRefill.addEventListener('click', () => {
-    if (chips < 10) {
-      chips += 500;
-      saveChips();
+  btnRefill.addEventListener('click', async () => {
+    if (chips >= 10 || !window.DGWallet) return;
+    const pName = ((nameInput ? nameInput.value : '') || getSavedName()).trim().slice(0, 22);
+    const res = await window.DGWallet.refill(pName);
+    if (res && res.ok) {
+      syncChipsDisplay(res.chips);
       updateActionBtn();
     }
   });
 
   document.getElementById('btn-play').addEventListener('click', () => {
     const v = nameInput ? nameInput.value.trim().slice(0, 22) : '';
-    if (v) localStorage.setItem('dg_player_name', v);
+    if (v) {
+      localStorage.setItem('dg_player_name', v);
+      if (window.DGWallet) window.DGWallet.sync(v);
+    }
     lobbyView.classList.add('hidden');
     gameView.classList.remove('hidden');
-    saveChips();
+    if (window.DGWallet) syncChipsDisplay(window.DGWallet.chips);
     renderHistory();
     drawScene(0, false);
     updateActionBtn();
@@ -280,9 +355,11 @@
 
   document.getElementById('btn-back-lobby').addEventListener('click', () => {
     if (rafId) cancelAnimationFrame(rafId);
+    if (watchAbort) { watchAbort.abort(); watchAbort = null; }
     phase = 'idle';
+    activeRoundId = null;
     gameView.classList.add('hidden');
     lobbyView.classList.remove('hidden');
-    saveChips();
+    if (window.DGWallet) syncChipsDisplay(window.DGWallet.chips);
   });
 })();

@@ -7,6 +7,7 @@ const zlib = require('zlib');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const { leaderboard } = require('./leaderboard-store');
+const wallet = require('./wallet-engine');
 const {
   CatanGame,
   RESOURCES,
@@ -278,6 +279,108 @@ app.post('/api/leaderboard/score', async (req, res) => {
     return res.status(400).json({ ok: false, error: 'Juego no soportado.' });
   }
   res.json({ ok, summary: leaderboard.getSummary() });
+});
+
+// ===== Signed Wallet API (0% Firestore · HMAC-SHA256 Stateless · Anti-Tamper) =====
+app.post('/api/wallet/sync', (req, res) => {
+  const { token, name, importCode } = req.body || {};
+  if (typeof importCode === 'string' && importCode.trim()) {
+    const parsed = wallet.verifyToken(importCode.trim());
+    if (!parsed) {
+      return res.status(400).json({ ok: false, error: 'Código de cartera inválido o alterado.' });
+    }
+    const finalName = name && String(name).trim() ? wallet.cleanWalletName(name) : parsed.name;
+    const newToken = wallet.issueToken(finalName, parsed.chips);
+    return res.json({ ok: true, imported: true, name: finalName, chips: parsed.chips, token: newToken });
+  }
+
+  const verified = wallet.verifyToken(token);
+  if (verified) {
+    const finalName = name && String(name).trim() ? wallet.cleanWalletName(name) : verified.name;
+    const outToken = finalName !== verified.name ? wallet.issueToken(finalName, verified.chips) : token.trim();
+    return res.json({ ok: true, name: finalName, chips: verified.chips, token: outToken });
+  }
+
+  // First time (or tampered local token): issue fresh verified 1,000-chip wallet
+  const cleanName = wallet.cleanWalletName(name);
+  const freshToken = wallet.issueToken(cleanName, wallet.INITIAL_CHIPS);
+  return res.json({
+    ok: true,
+    fresh: true,
+    tampered: Boolean(token),
+    name: cleanName,
+    chips: wallet.INITIAL_CHIPS,
+    token: freshToken
+  });
+});
+
+app.post('/api/wallet/refill', (req, res) => {
+  const { token, name } = req.body || {};
+  const verified = wallet.verifyToken(token);
+  if (!verified) {
+    return res.status(400).json({ ok: false, error: 'Cartera no verificada.' });
+  }
+  if (verified.chips >= wallet.REFILL_THRESHOLD) {
+    return res.status(400).json({ ok: false, error: 'Aún tienes fichas suficientes.', chips: verified.chips });
+  }
+  const finalName = name && String(name).trim() ? wallet.cleanWalletName(name) : verified.name;
+  const newChips = verified.chips + wallet.REFILL_AMOUNT;
+  const newToken = wallet.issueToken(finalName, newChips);
+  return res.json({ ok: true, name: finalName, chips: newChips, token: newToken });
+});
+
+app.post('/api/wallet/caballos/bet', (req, res) => {
+  const { token, name, stake, horseIdx, oddsList } = req.body || {};
+  let verified = wallet.verifyToken(token);
+  if (!verified) {
+    verified = { name: wallet.cleanWalletName(name), chips: wallet.INITIAL_CHIPS };
+  } else if (name && String(name).trim()) {
+    verified.name = wallet.cleanWalletName(name);
+  }
+  const result = wallet.resolveCaballosRace({ wallet: verified, stake, horseIdx, oddsList });
+  if (!result.ok) return res.status(400).json(result);
+  return res.json(result);
+});
+
+app.post('/api/wallet/vuelo/start', (req, res) => {
+  const { token, name, stake } = req.body || {};
+  let verified = wallet.verifyToken(token);
+  if (!verified) {
+    verified = { name: wallet.cleanWalletName(name), chips: wallet.INITIAL_CHIPS };
+  } else if (name && String(name).trim()) {
+    verified.name = wallet.cleanWalletName(name);
+  }
+  const result = wallet.startVueloRound({ wallet: verified, stake });
+  if (!result.ok) return res.status(400).json(result);
+  return res.json(result);
+});
+
+app.get('/api/wallet/vuelo/watch/:roundId', (req, res) => {
+  const round = wallet.getVueloRound(req.params.roundId);
+  if (!round) {
+    return res.status(404).json({ ok: false, error: 'Vuelo no encontrado.' });
+  }
+  const remaining = Math.max(0, round.crashDurationMs - (Date.now() - round.startMs));
+  if (remaining <= 0) {
+    return res.json({ ok: true, crashed: true, crashAt: round.crashAt });
+  }
+  let finished = false;
+  const timer = setTimeout(() => {
+    if (finished) return;
+    finished = true;
+    res.json({ ok: true, crashed: true, crashAt: round.crashAt });
+  }, Math.min(remaining, 36000));
+  req.on('close', () => {
+    finished = true;
+    clearTimeout(timer);
+  });
+});
+
+app.post('/api/wallet/vuelo/cashout', (req, res) => {
+  const { roundId, autoTarget } = req.body || {};
+  const result = wallet.cashoutVueloRound({ roundId, autoTarget });
+  if (!result.ok) return res.status(400).json(result);
+  return res.json(result);
 });
 
 function maybeRecordWin(room, gameId) {
