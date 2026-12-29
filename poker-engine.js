@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { issuePokerSettlement } = require('./wallet-engine');
 
 const SUITS = ['S', 'H', 'D', 'C']; // Spades, Hearts, Diamonds, Clubs
 const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J, 12=Q, 13=K, 14=A
@@ -18,9 +19,19 @@ const HAND_NAMES = [
   'Escalera Real'
 ];
 const POKER_COLORS = ['#38bdf8', '#f59e0b', '#ec4899', '#10b981', '#a855f7', '#ef4444'];
-const SMALL_BLIND = 10;
-const BIG_BLIND = 20;
-const STARTING_STACK = 1000;
+
+// Fixed table tiers: players choose buy-in in real coins, and get a comfortable stack of table chips
+const POKER_STAKES = {
+  100:   { buyIn: 100,   label: 'Micro 100 🪙',   stack: 1000,  sb: 10,  bb: 20,  ratio: 10  }, // 10 table chips = 1 real coin
+  500:   { buyIn: 500,   label: 'Clásica 500 🪙', stack: 2500,  sb: 25,  bb: 50,  ratio: 5   }, // 5 table chips = 1 real coin
+  2000:  { buyIn: 2000,  label: 'Alta 2,000 🪙',  stack: 5000,  sb: 50,  bb: 100, ratio: 2.5 }, // 2.5 table chips = 1 real coin
+  10000: { buyIn: 10000, label: 'VIP 10,000 🪙',  stack: 20000, sb: 100, bb: 200, ratio: 2   }  // 2 table chips = 1 real coin
+};
+
+function resolveStakeTier(raw) {
+  const key = Number(raw);
+  return POKER_STAKES[key] || POKER_STAKES[100];
+}
 
 function sha256(str) {
   return crypto.createHash('sha256').update(String(str)).digest('hex');
@@ -158,12 +169,17 @@ class PokerGame {
   constructor(roomPlayers, opts = {}) {
     this.botLevel = ['easy', 'medium', 'hard'].includes(opts.botLevel) ? opts.botLevel : 'medium';
     this.clientSeed = String(opts.clientSeed || 'digigames-chain-v1').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'digigames-chain-v1';
+    this.stakeTier = resolveStakeTier(opts.stakeBuyIn);
+    this.sb = this.stakeTier.sb;
+    this.bb = this.stakeTier.bb;
+    this.startingStack = this.stakeTier.stack;
+
     this.players = roomPlayers.map((p, idx) => ({
       id: p.id,
       name: p.name,
       isBot: Boolean(p.isBot),
       color: p.color || POKER_COLORS[idx % POKER_COLORS.length],
-      stack: STARTING_STACK,
+      stack: this.startingStack,
       hole: [],
       bet: 0,
       totalBet: 0,
@@ -182,7 +198,7 @@ class PokerGame {
     this.stage = 'idle'; // preflop | flop | turn | river | showdown
     this.pot = 0;
     this.currentBet = 0;
-    this.minRaise = BIG_BLIND;
+    this.minRaise = this.bb;
     this.community = [];
     this.deck = [];
     this.deckPos = 0;
@@ -223,23 +239,23 @@ class PokerGame {
   rebuyPlayer(playerId) {
     const p = this.players.find((pl) => pl.id === playerId);
     if (!p) return { ok: false, error: 'Jugador no encontrado.' };
-    if (p.stack >= BIG_BLIND) return { ok: false, error: 'Aún tienes fichas en la mesa.' };
-    p.stack += STARTING_STACK;
-    this._addLog(`🪙 ${p.name} recargó ${STARTING_STACK} fichas en la mesa.`);
+    if (p.stack >= this.bb) return { ok: false, error: 'Aún tienes fichas en la mesa.' };
+    p.stack += this.startingStack;
+    this._addLog(`🪙 ${p.name} recargó ${this.startingStack} fichas en la mesa.`);
     return { ok: true };
   }
 
   startNewHand() {
     // Auto-rebuy busted bots so the table always stays lively
     for (const p of this.players) {
-      if (p.isBot && p.stack < BIG_BLIND) p.stack = STARTING_STACK;
+      if (p.isBot && p.stack < this.bb) p.stack = this.startingStack;
     }
 
     const eligible = this.players.filter((p) => p.stack > 0);
     if (eligible.length < 2) {
       // Auto-top-up busted human players so they can immediately start the next hand
       for (const p of this.players) {
-        if (p.stack < BIG_BLIND) p.stack = STARTING_STACK;
+        if (p.stack < this.bb) p.stack = this.startingStack;
       }
     }
 
@@ -247,7 +263,7 @@ class PokerGame {
     this.stage = 'preflop';
     this.pot = 0;
     this.currentBet = 0;
-    this.minRaise = BIG_BLIND;
+    this.minRaise = this.bb;
     this.community = [];
     this.lastShowdown = null;
 
@@ -281,6 +297,7 @@ class PokerGame {
     }
 
     for (const p of this.players) {
+      p.handStartStack = p.stack;
       p.hole = [];
       p.bet = 0;
       p.totalBet = 0;
@@ -320,12 +337,12 @@ class PokerGame {
       firstActIdx = activeIndices[2 % activeIndices.length];
     }
 
-    this._postBlind(sbIdx, SMALL_BLIND, 'SB');
-    this._postBlind(bbIdx, BIG_BLIND, 'BB');
+    this._postBlind(sbIdx, this.sb, 'SB');
+    this._postBlind(bbIdx, this.bb, 'BB');
     this.currentBet = Math.max(this.players[sbIdx].bet, this.players[bbIdx].bet);
     this.turnIdx = firstActIdx;
 
-    this._addLog(`⛓️ Bloque #${this.handNumber} sellado (${commitHash.slice(0, 10)}…) · Ciegas ${SMALL_BLIND}/${BIG_BLIND}`);
+    this._addLog(`⛓️ Bloque #${this.handNumber} sellado (${commitHash.slice(0, 10)}…) · Mesa ${this.stakeTier.label} · Ciegas ${this.sb}/${this.bb}`);
 
     if (this._canActPlayers().length <= 1) {
       this._runOutToShowdown();
@@ -452,7 +469,7 @@ class PokerGame {
       if (!p.folded && !p.allIn) p.lastAction = '';
     }
     this.currentBet = 0;
-    this.minRaise = BIG_BLIND;
+    this.minRaise = this.bb;
 
     if (this.stage === 'preflop') {
       this.stage = 'flop';
@@ -568,11 +585,32 @@ class PokerGame {
     const winNames = winners.map((w) => w.name).join(' & ');
     this._addLog(`🏆 ${winNames} gana 🪙 ${this.pot} (${winningHandName}) · ⛓️ Semilla revelada`);
 
+    const chipDeltas = {};
+    const coinDeltas = {};
+    const settlements = {};
+    const handKey = `${this.prevBlockHash.slice(0, 12)}#${this.handNumber}`;
+    const ratio = this.stakeTier.ratio || 10;
+    for (const p of this.players) {
+      const startStack = Number.isFinite(p.handStartStack) ? p.handStartStack : p.stack;
+      const chipDelta = p.stack - startStack;
+      const coinDelta = chipDelta === 0
+        ? 0
+        : (chipDelta > 0 ? Math.max(1, Math.round(chipDelta / ratio)) : -Math.max(1, Math.round(Math.abs(chipDelta) / ratio)));
+      chipDeltas[p.id] = chipDelta;
+      coinDeltas[p.id] = coinDelta;
+      if (!p.isBot && coinDelta !== 0) {
+        settlements[p.id] = issuePokerSettlement(handKey, p.id, coinDelta);
+      }
+    }
+
     this.lastShowdown = {
       pot: this.pot,
       winnerIds: winners.map((w) => w.id),
       winnerNames: winners.map((w) => w.name),
       handName: winningHandName,
+      chipDeltas,
+      coinDeltas,
+      settlements,
       evaluations: Object.fromEntries(
         Array.from(evalMap.entries()).map(([id, ev]) => [id, ev.name])
       )
@@ -605,7 +643,7 @@ class PokerGame {
     const perceived = Math.max(0, Math.min(1, strength + (Math.random() - 0.5) * noise));
 
     if (toCall === 0) {
-      if (perceived > 0.68 && p.stack > BIG_BLIND && Math.random() < (this.botLevel === 'hard' ? 0.72 : 0.5)) {
+      if (perceived > 0.68 && p.stack > this.bb && Math.random() < (this.botLevel === 'hard' ? 0.72 : 0.5)) {
         const raiseAmt = this.currentBet + Math.max(this.minRaise, Math.round(this.pot * 0.5));
         return { action: 'raise', raiseTo: Math.min(p.bet + p.stack, raiseAmt) };
       }
@@ -616,8 +654,8 @@ class PokerGame {
     if (perceived < potOdds * 0.85 && Math.random() < (this.botLevel === 'easy' ? 0.45 : 0.82)) {
       return { action: 'fold' };
     }
-    if (perceived > 0.78 && p.stack > toCall + BIG_BLIND && Math.random() < 0.45) {
-      const raiseAmt = this.currentBet + Math.max(this.minRaise, BIG_BLIND * 2);
+    if (perceived > 0.78 && p.stack > toCall + this.bb && Math.random() < 0.45) {
+      const raiseAmt = this.currentBet + Math.max(this.minRaise, this.bb * 2);
       return { action: 'raise', raiseTo: Math.min(p.bet + p.stack, raiseAmt) };
     }
     return { action: 'call' };
@@ -630,18 +668,33 @@ class PokerGame {
       ? evaluateBestHand([...viewer.hole, ...this.community]).name
       : '';
 
+    const publicShowdown = this.lastShowdown
+      ? {
+          pot: this.lastShowdown.pot,
+          winnerIds: this.lastShowdown.winnerIds,
+          winnerNames: this.lastShowdown.winnerNames,
+          handName: this.lastShowdown.handName,
+          evaluations: this.lastShowdown.evaluations,
+          myChipDelta: (this.lastShowdown.chipDeltas && this.lastShowdown.chipDeltas[viewerId]) || 0,
+          myCoinDelta: (this.lastShowdown.coinDeltas && this.lastShowdown.coinDeltas[viewerId]) || 0,
+          myDelta: (this.lastShowdown.coinDeltas && this.lastShowdown.coinDeltas[viewerId]) || 0,
+          mySettlement: (this.lastShowdown.settlements && this.lastShowdown.settlements[viewerId]) || null
+        }
+      : null;
+
     return {
       handNumber: this.handNumber,
       stage: this.stage,
       pot: this.pot,
       currentBet: this.currentBet,
       minRaise: this.minRaise,
+      stakeTier: this.stakeTier,
       dealerIdx: this.dealerIdx,
       turnIdx: this.turnIdx,
       turnPlayerId: this.getCurrentPlayer() ? this.getCurrentPlayer().id : null,
       community: this.community,
       viewerEval,
-      lastShowdown: this.lastShowdown,
+      lastShowdown: publicShowdown,
       clientSeed: this.clientSeed,
       currentBlock: this.currentBlock
         ? {
@@ -679,6 +732,8 @@ class PokerGame {
 module.exports = {
   PokerGame,
   POKER_COLORS,
+  POKER_STAKES,
+  resolveStakeTier,
   deterministicShuffle,
   evaluateBestHand,
   sha256

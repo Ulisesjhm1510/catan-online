@@ -280,6 +280,53 @@ function grantGameReward({ wallet, diff, score }) {
   };
 }
 
+// ===== Poker Chain Exact 1-to-1 Hand Settlement (Signed & Single-Use) =====
+const settledPokerHands = new Set();
+
+function issuePokerSettlement(handKey, playerId, delta) {
+  const d = Math.max(-50000, Math.min(50000, Math.floor(Number(delta) || 0)));
+  if (d === 0) return null;
+  const payload = { k: `${handKey}:${playerId}`, d, ts: Math.floor(Date.now() / 1000) };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = signPayloadB64(`PK:${payloadB64}`);
+  return `PK1.${payloadB64}.${sig}`;
+}
+
+function settlePokerHand({ wallet, settlement }) {
+  if (typeof settlement !== 'string') return { ok: false, error: 'Recibo de mano inválido.' };
+  const parts = settlement.trim().split('.');
+  if (parts.length !== 3 || parts[0] !== 'PK1') return { ok: false, error: 'Recibo inválido.' };
+  const [, payloadB64, sigB64] = parts;
+  const expected = signPayloadB64(`PK:${payloadB64}`);
+  const a = Buffer.from(sigB64, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { ok: false, error: 'Firma de mano inválida.' };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return { ok: false, error: 'Recibo corrupto.' };
+  }
+  if (!parsed || !parsed.k || !Number.isInteger(parsed.d)) {
+    return { ok: false, error: 'Recibo incompleto.' };
+  }
+  if (settledPokerHands.has(parsed.k)) {
+    return { ok: true, alreadySettled: true, delta: 0, chips: wallet.chips, token: issueToken(wallet.name, wallet.chips) };
+  }
+  if (settledPokerHands.size > 4000) settledPokerHands.clear();
+  settledPokerHands.add(parsed.k);
+
+  const newChips = clampChips(wallet.chips + parsed.d);
+  return {
+    ok: true,
+    delta: parsed.d,
+    chips: newChips,
+    token: issueToken(wallet.name, newChips)
+  };
+}
+
 module.exports = {
   INITIAL_CHIPS,
   REFILL_AMOUNT,
@@ -296,5 +343,7 @@ module.exports = {
   getVueloRound,
   cashoutVueloRound,
   enterGameFee,
-  grantGameReward
+  grantGameReward,
+  issuePokerSettlement,
+  settlePokerHand
 };

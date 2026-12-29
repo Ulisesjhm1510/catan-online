@@ -210,6 +210,14 @@
       document.querySelectorAll('#bot-level-row .dg-bot-lvl').forEach((b) => {
         b.classList.toggle('active', b.dataset.lvl === (room.botLevel || 'medium'));
       });
+      const st = room.stakeTier || { buyIn: 100, label: 'Micro 100 🪙', stack: 1000, sb: 10, bb: 20, ratio: 10 };
+      document.querySelectorAll('#lobby-stake-grid .pk-stake-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.stake) === st.buyIn);
+      });
+      const infoEl = $('lobby-stake-info');
+      if (infoEl) {
+        infoEl.innerHTML = `🪙 Mesa <strong>${st.label}</strong> · Entras con <strong>${st.stack.toLocaleString('es-ES')} fichas</strong> (ciegas ${st.sb}/${st.bb} · ${st.ratio} fichas = 1 🪙 real).`;
+      }
       return;
     }
 
@@ -217,10 +225,12 @@
     lobbyView.classList.add('hidden');
     gameView.classList.remove('hidden');
 
+    const tier = game.stakeTier || (room && room.stakeTier) || { buyIn: 100, label: '100 🪙', ratio: 10 };
     $('hud-code').textContent = room.code;
-    $('hud-block').textContent = `⛓️ Bloque #${game.handNumber}`;
+    if ($('hud-stake')) $('hud-stake').textContent = tier.buyIn >= 1000 ? `${tier.buyIn / 1000}k 🪙` : `${tier.buyIn} 🪙`;
+    $('hud-block').textContent = `⛓️ #${game.handNumber}`;
     $('pk-stage-pill').textContent = (game.stage || 'preflop').toUpperCase();
-    $('pk-pot-pill').textContent = `🪙 Bote: ${game.pot}`;
+    $('pk-pot-pill').textContent = `Bote: ${game.pot.toLocaleString('es-ES')} fichas`;
 
     if (game.currentBlock) {
       $('pk-commit-short').textContent = game.currentBlock.revealed
@@ -243,7 +253,7 @@
       seat.innerHTML = `
         <div class="pk-opp-head">
           <span class="pk-opp-name">${p.isDealer ? '<span class="pk-dealer-tag">D</span> ' : ''}${p.name}</span>
-          <span class="pk-opp-stack">🪙 ${p.stack}</span>
+          <span class="pk-opp-stack">${p.stack.toLocaleString('es-ES')} f</span>
         </div>
         <div class="pk-opp-foot">
           <span class="pk-opp-act">${p.lastAction || (p.bet ? `Ap: ${p.bet}` : 'En mano')}</span>
@@ -260,22 +270,27 @@
       commEl.appendChild(renderCardEl(game.community[i]));
     }
 
-    // Showdown banner & signed wallet reward on human victory
+    // Showdown banner & exact tier-converted signed wallet settlement
     const banner = $('pk-showdown-banner');
     if (game.stage === 'showdown' && game.lastShowdown) {
       const sd = game.lastShowdown;
-      banner.textContent = `🏆 ${sd.winnerNames.join(' & ')} gana 🪙 ${sd.pot} (${sd.handName}) · ⛓️ Bloque verificado`;
+      const myChipDelta = Number(sd.myChipDelta) || 0;
+      const myCoinDelta = Number(sd.myCoinDelta) || 0;
+      const deltaTxt = myCoinDelta > 0
+        ? ` · +${myChipDelta.toLocaleString('es-ES')} fichas (+🪙 ${myCoinDelta.toLocaleString('es-ES')} reales)`
+        : myCoinDelta < 0
+          ? ` · ${myChipDelta.toLocaleString('es-ES')} fichas (-🪙 ${Math.abs(myCoinDelta).toLocaleString('es-ES')} reales)`
+          : '';
+      banner.textContent = `🏆 ${sd.winnerNames.join(' & ')} gana ${sd.pot.toLocaleString('es-ES')} fichas (${sd.handName})${deltaTxt}`;
       banner.classList.remove('hidden');
-      if (sd.winnerIds.includes(youId) && lastRewardedHand !== game.handNumber) {
+      if (lastRewardedHand !== game.handNumber) {
         lastRewardedHand = game.handNumber;
-        if (window.DGSfx) window.DGSfx.win();
-        if (window.DGConfetti) window.DGConfetti();
-        if (window.DGWallet && window.DGWallet.claimReward) {
-          const hasBots = room.players.some((p) => p.isBot);
-          window.DGWallet.claimReward({
-            diff: hasBots ? (room.botLevel || 'medium') : 'hard',
-            name: me ? me.name : undefined
-          }).catch(() => {});
+        if (sd.winnerIds.includes(youId)) {
+          if (window.DGSfx) window.DGSfx.win();
+          if (window.DGConfetti) window.DGConfetti();
+        }
+        if (sd.mySettlement && window.DGWallet && window.DGWallet.settlePoker) {
+          window.DGWallet.settlePoker(sd.mySettlement, me ? me.name : undefined).catch(() => {});
         }
       }
     } else {
@@ -288,7 +303,7 @@
       myCardsEl.innerHTML = '';
       (me.hole || []).forEach((c) => myCardsEl.appendChild(renderCardEl(c, false)));
       $('pk-me-name').textContent = `${me.isDealer ? 'Ⓓ ' : ''}${me.name}`;
-      $('pk-me-stack').textContent = `🪙 ${me.stack}`;
+      $('pk-me-stack').textContent = `${me.stack.toLocaleString('es-ES')} fichas`;
       $('pk-me-hand').textContent = me.folded ? '🏳️ Retirado' : (game.viewerEval || 'Esperando flop');
 
       const myTurn = game.stage !== 'showdown' && game.turnPlayerId === youId && !me.folded && !me.allIn;
@@ -371,10 +386,23 @@
   }
 
   // ===== Event Listeners =====
+  let selectedEntryStake = 100;
+  document.querySelectorAll('#entry-stake-grid .pk-stake-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedEntryStake = Number(btn.dataset.stake) || 100;
+      document.querySelectorAll('#entry-stake-grid .pk-stake-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.querySelectorAll('#lobby-stake-grid .pk-stake-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      send({ type: 'set_stake', stakeBuyIn: Number(btn.dataset.stake) || 100 });
+    });
+  });
+
   $('btn-create-room').addEventListener('click', () => {
     const name = (nameInput.value || '').trim() || 'Jugador';
     localStorage.setItem('dg_player_name', name);
-    send({ type: 'create_room', name, clientSeed: seedInput.value.trim() });
+    send({ type: 'create_room', name, stakeBuyIn: selectedEntryStake, clientSeed: seedInput.value.trim() });
   });
 
   $('btn-join-room').addEventListener('click', () => {

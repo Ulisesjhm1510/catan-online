@@ -208,6 +208,28 @@
     });
   }
 
+  async function settlePoker(settlement, name) {
+    if (!settlement) return { ok: false };
+    return enqueueTx(async () => {
+      const finalName = (name || readSavedName() || state.name).trim().slice(0, 22);
+      const data = await postJson('/api/wallet/poker/settle', {
+        token: state.token,
+        name: finalName,
+        settlement
+      });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+        if (!data.alreadySettled && data.delta > 0) {
+          showCoinToast(`+🪙 ${data.delta.toLocaleString('es-ES')} ganancia neta`, true);
+        } else if (!data.alreadySettled && data.delta < 0) {
+          showCoinToast(`-🪙 ${Math.abs(data.delta).toLocaleString('es-ES')} en mano`, false);
+        }
+      }
+      return data;
+    });
+  }
+
   function showCoinToast(text, positive = true) {
     if (!document.body) return;
     let toast = document.getElementById('dgw-coin-toast');
@@ -431,6 +453,7 @@
     cashoutVuelo,
     enterGame,
     claimReward,
+    settlePoker,
     showCoinToast,
     openModal
   };

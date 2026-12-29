@@ -409,8 +409,8 @@
 
   function mountGameCoinEconomy() {
     const path = (window.location && window.location.pathname) || '';
-    // Caballos and Vuelo manage their own custom bet stakes directly via DGWallet
-    const isBettingGame = path.includes('caballos') || path.includes('vuelo') || path === '/';
+    // Caballos, Vuelo and Poker manage their own exact bet stakes/settlements directly via DGWallet
+    const isBettingGame = path.includes('caballos') || path.includes('vuelo') || path.includes('poker') || path === '/';
 
     if (!window.DGWallet && !document.querySelector('script[src*="dg-wallet.js"]')) {
       const s = document.createElement('script');

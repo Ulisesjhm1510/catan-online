@@ -8,7 +8,7 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const { leaderboard } = require('./leaderboard-store');
 const wallet = require('./wallet-engine');
-const { PokerGame, POKER_COLORS } = require('./poker-engine');
+const { PokerGame, POKER_COLORS, resolveStakeTier } = require('./poker-engine');
 const {
   CatanGame,
   RESOURCES,
@@ -419,6 +419,22 @@ app.post('/api/wallet/game/reward', (req, res) => {
   }
   const result = wallet.grantGameReward({ wallet: verified, diff, score });
   leaderboard.recordCoinsEarned(verified.name, result.reward, result.chips);
+  return res.json({ ...result, name: verified.name });
+});
+
+app.post('/api/wallet/poker/settle', (req, res) => {
+  const { token, name, settlement } = req.body || {};
+  let verified = wallet.verifyToken(token);
+  if (!verified) {
+    verified = { name: wallet.cleanWalletName(name), chips: wallet.INITIAL_CHIPS };
+  } else if (name && String(name).trim()) {
+    verified.name = wallet.cleanWalletName(name);
+  }
+  const result = wallet.settlePokerHand({ wallet: verified, settlement });
+  if (!result.ok) return res.status(400).json(result);
+  if (!result.alreadySettled && result.delta > 0) {
+    leaderboard.recordCoinsEarned(verified.name, result.delta, result.chips);
+  }
   return res.json({ ...result, name: verified.name });
 });
 
@@ -4239,11 +4255,14 @@ function attachViboraSocket(ws) {
 
 // --- Póker Chain Provably Fair (/ws-poker) ---
 function serializePokerRoom(room) {
+  const tier = resolveStakeTier(room.stakeBuyIn);
   return {
     code: room.code,
     hostId: room.hostId,
     started: Boolean(room.game),
     botLevel: room.botLevel || 'medium',
+    stakeBuyIn: tier.buyIn,
+    stakeTier: tier,
     clientSeed: room.clientSeed || 'digigames-chain-v1',
     players: room.players.map((p) => ({
       id: p.id,
@@ -4265,7 +4284,6 @@ function broadcastPokerRoom(room) {
       const winner = room.players.find((p) => p.id === wId);
       if (winner && !winner.isBot) {
         leaderboard.recordWin('poker', winner.name, false, diff);
-        leaderboard.recordCoinsEarned(winner.name, Math.max(50, Math.floor(room.game.lastShowdown.pot / 2)), 0);
       }
     }
   }
@@ -4329,6 +4347,7 @@ function attachPokerSocket(ws) {
             code,
             hostId: player.id,
             botLevel: ['easy', 'medium', 'hard'].includes(msg.botLevel) ? msg.botLevel : 'medium',
+            stakeBuyIn: resolveStakeTier(msg.stakeBuyIn).buyIn,
             clientSeed: seed,
             players: [player],
             chat: [],
@@ -4383,6 +4402,12 @@ function attachPokerSocket(ws) {
           }
           break;
         }
+        case 'set_stake': {
+          if (!currentRoom || !currentPlayer || currentRoom.hostId !== currentPlayer.id || currentRoom.game) break;
+          currentRoom.stakeBuyIn = resolveStakeTier(msg.stakeBuyIn).buyIn;
+          broadcastPokerRoom(currentRoom);
+          break;
+        }
         case 'set_client_seed': {
           if (!currentRoom || !currentPlayer) break;
           const clean = String(msg.seed || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
@@ -4426,6 +4451,7 @@ function attachPokerSocket(ws) {
           }
           currentRoom.game = new PokerGame(currentRoom.players, {
             botLevel: currentRoom.botLevel,
+            stakeBuyIn: currentRoom.stakeBuyIn,
             clientSeed: currentRoom.clientSeed
           });
           broadcastPokerRoom(currentRoom);
