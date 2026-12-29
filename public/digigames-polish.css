@@ -360,60 +360,151 @@ dialog::backdrop {
   }
 }
 
-/* Global mobile topbar & touch ergonomics — eliminate overlaps on phones */
+/* Global mobile topbar & touch ergonomics — keep every pill & button inside viewport width */
 @media (max-width: 720px) {
-  button, a.btn, .vb-pad-btn, .sd-num {
+  button, a.btn, .vb-pad-btn, .sd-num, .pl-key {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .uc-topbar, .fl-topbar, .br-topbar, .flota-topbar, .cuatro-topbar,
-  .aj-topbar, .go-topbar, .db-topbar, .gf-topbar {
-    height: auto !important;
-    min-height: 46px !important;
-    padding: 6px 8px !important;
-    gap: 6px !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scrollbar-width: none;
+  #game-view {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
   }
-  .uc-topbar::-webkit-scrollbar, .fl-topbar::-webkit-scrollbar, .br-topbar::-webkit-scrollbar,
-  .flota-topbar::-webkit-scrollbar, .cuatro-topbar::-webkit-scrollbar, .aj-topbar::-webkit-scrollbar,
-  .go-topbar::-webkit-scrollbar, .db-topbar::-webkit-scrollbar, .gf-topbar::-webkit-scrollbar {
-    display: none;
+
+  .uc-topbar, .fl-topbar, .br-topbar, .flota-topbar, .cuatro-topbar,
+  .aj-topbar, .go-topbar, .dib-topbar, .gf-topbar,
+  .pl-topbar, .sd-topbar, .vb-topbar {
+    width: 100% !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 6px 8px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 5px 6px !important;
+    overflow: visible !important;
   }
 
   .uc-top-brand, .fl-top-brand, .br-top-brand, .flota-top-brand, .cuatro-top-brand,
-  .aj-top-brand, .go-top-brand, .db-top-brand, .gf-top-brand {
+  .aj-top-brand, .go-top-brand, .dib-top-brand, .gf-top-brand {
     display: none !important;
   }
 
   .uc-top-left, .uc-top-right, .fl-top-left, .fl-top-right, .br-top-left, .br-top-right,
   .flota-top-left, .flota-top-right, .cuatro-top-left, .cuatro-top-right,
-  .aj-top-left, .aj-top-right, .go-top-left, .go-top-right, .db-top-left, .db-top-right,
-  .gf-top-left, .gf-top-right {
+  .aj-top-left, .aj-top-right, .go-top-left, .go-top-right, .dib-top-left, .dib-top-right,
+  .gf-top-left, .gf-top-right,
+  .pl-top-left, .pl-top-right, .sd-top-left, .sd-top-right, .vb-top-left, .vb-top-right {
     display: flex !important;
     align-items: center !important;
-    gap: 5px !important;
-    flex-wrap: nowrap !important;
-    flex-shrink: 0 !important;
+    gap: 4px !important;
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .uc-top-right, .fl-top-right, .br-top-right, .flota-top-right, .cuatro-top-right,
+  .aj-top-right, .go-top-right, .dib-top-right, .gf-top-right,
+  .pl-top-right, .sd-top-right, .vb-top-right {
+    margin-left: auto !important;
+    justify-content: flex-end !important;
   }
 
   .uc-topbar .btn-sm, .fl-topbar .btn-sm, .br-topbar .btn-sm, .flota-topbar .btn-sm,
-  .cuatro-topbar .btn-sm, .aj-topbar .btn-sm, .go-topbar .btn-sm, .db-topbar .btn-sm,
-  .gf-topbar .btn-sm {
-    padding: 5px 8px !important;
+  .cuatro-topbar .btn-sm, .aj-topbar .btn-sm, .go-topbar .btn-sm, .dib-topbar .btn-sm,
+  .gf-topbar .btn-sm, .pl-topbar .pl-btn-sm, .sd-topbar .sd-btn-sm, .vb-topbar .vb-btn-sm {
+    padding: 4px 8px !important;
+    min-height: 28px !important;
     font-size: 0.72rem !important;
+    line-height: 1.15 !important;
     white-space: nowrap !important;
     flex-shrink: 0 !important;
   }
 
-  .uc-pill, .fl-pill, .br-pill, .flota-pill, .cuatro-pill, .aj-pill, .go-pill, .db-pill, .gf-pill {
+  .dg-mute-btn {
+    min-width: 30px !important;
+    height: 28px !important;
+    padding: 0 6px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .uc-pill, .fl-pill, .br-pill, .flota-pill, .cuatro-pill, .aj-pill, .go-pill, .dib-pill, .gf-pill,
+  .pl-badge, .sd-badge, .vb-badge {
     padding: 3px 7px !important;
     font-size: 0.7rem !important;
+    max-width: 46vw !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     white-space: nowrap !important;
-    flex-shrink: 0 !important;
+    flex-shrink: 1 !important;
+  }
+
+  .dg-turn-banner {
+    top: 104px;
+    padding: 8px 18px;
+    font-size: 0.84rem;
+    max-width: 90vw;
+    text-align: center;
   }
 }
+
+/* ===== AI Difficulty Selector (Lobbies) ===== */
+.dg-bot-level-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.dg-bot-level-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(226, 232, 240, 0.76);
+}
+
+.dg-bot-level-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.dg-level-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 6px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dg-level-btn:hover:not(:disabled) {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(251, 191, 36, 0.5);
+  color: #f8fafc;
+}
+
+.dg-level-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(234, 88, 12, 0.22));
+  border-color: #f59e0b;
+  color: #fef3c7;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+}
+
+.dg-level-btn:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
 
 

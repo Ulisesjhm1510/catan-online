@@ -136,6 +136,12 @@
     connectWS(() => send({ type: 'join_room', code, name }));
   });
   $('btn-add-bot').addEventListener('click', () => send({ type: 'add_bot' }));
+  document.querySelectorAll('#bot-level-group .dg-level-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!state.room || state.room.hostId !== state.youId) return;
+      send({ type: 'set_bot_level', botLevel: btn.dataset.level });
+    });
+  });
   $('btn-start-game').addEventListener('click', () => { victoryShown = false; send({ type: 'start_game' }); });
   $('btn-restart').addEventListener('click', () => { victoryShown = false; $('victory-dialog').close(); send({ type: 'restart_game' }); });
   $('btn-shuffle-fleet').addEventListener('click', () => send({ type: 'randomize_fleet' }));
@@ -218,8 +224,14 @@
         html += `<div class="flota-seat empty">Asiento ${i + 1} · Esperando...</div>`;
       }
       $('seats-list').innerHTML = html;
-      $('btn-add-bot').disabled = state.room.players.length >= 2 || state.room.hostId !== state.youId;
-      $('btn-start-game').disabled = state.room.players.length < 2 || state.room.hostId !== state.youId;
+      const isHost = state.room.hostId === state.youId;
+      const lvl = state.room.botLevel || 'medium';
+      document.querySelectorAll('#bot-level-group .dg-level-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.level === lvl);
+        btn.disabled = !isHost;
+      });
+      $('btn-add-bot').disabled = state.room.players.length >= 2 || !isHost;
+      $('btn-start-game').disabled = state.room.players.length < 2 || !isHost;
       renderChatList($('lobby-chat-list'), state.room.chat);
       return;
     }
@@ -235,12 +247,14 @@
     $('hud-turn').textContent = isPlacement
       ? (myReady ? 'Esperando rival…' : 'Coloca tu flota')
       : (g.phase === 'finished' ? 'Finalizada' : (isMyTurn ? 'Tu turno' : `Turno: ${cur ? cur.name : ''}`));
-    $('btn-shuffle-fleet').classList.toggle('hidden', !isPlacement || myReady);
+    $('btn-shuffle-fleet').classList.add('hidden');
 
     const placeBar = $('flota-place-bar');
     if (placeBar) placeBar.classList.toggle('hidden', !isPlacement);
     const enemyCard = $('enemy-board-card');
     if (enemyCard) enemyCard.classList.toggle('hidden', isPlacement);
+    const boardsWrap = document.querySelector('.flota-boards');
+    if (boardsWrap) boardsWrap.classList.toggle('placement-mode', isPlacement);
 
     if (!renderAll._placeInit) {
       renderAll._placeInit = true;
@@ -299,7 +313,8 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'flota-cell';
-        const shipId = g.myBoard.grid[r][c];
+        const rawCell = g.myBoard.grid[r][c];
+        const shipId = rawCell && typeof rawCell === 'object' ? rawCell.shipId : rawCell;
         const hasShip = Boolean(shipId);
         const shot = g.myBoard.enemyShots[r][c];
         if (hasShip) btn.classList.add('ship');
@@ -377,6 +392,8 @@
     if (urlRoom) $('room-code-input').value = urlRoom;
     if (savedRoom && savedToken && (!urlRoom || urlRoom === savedRoom)) {
       connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+    } else {
+      connectWS();
     }
   })();
 })();

@@ -119,10 +119,11 @@ const MAX_STROKES = 8;
 const HOLE_TIME_MS = 45000;
 
 class GolfGame {
-  constructor(playersInput) {
+  constructor(playersInput, opts = {}) {
     const ordered = shuffle([...playersInput]);
     this.holes = HOLES;
     this.holeIndex = 0;
+    this.botLevel = ['easy', 'medium', 'hard'].includes(opts.botLevel) ? opts.botLevel : 'medium';
     this.phase = 'playing'; // 'playing' | 'finished'
     this.winnerId = null;
     this.logs = [];
@@ -215,16 +216,26 @@ class GolfGame {
     const tag = s === 1 ? '¡HOYO EN UNO! 🏌️‍♂️' : (diff <= -2 ? 'Eagle' : (diff === -1 ? 'Birdie' : (diff === 0 ? 'Par' : `+${diff}`)));
     this.addLog(`⛳ ${p.name} completó Hoyo ${hole.num} en ${s} golpe${s === 1 ? '' : 's'} (${tag}).`, diff <= 0 ? 'bonus' : 'play');
 
-    // Auto-resolve any bots on this hole with realistic par/hazard distribution
+    // Auto-resolve any bots on this hole scaled by botLevel (easy / medium / hard)
     for (const bot of this.players) {
       if (bot.isBot && !bot.finishedHole) {
-        const hazardMod = (hole.water.length > 0 ? 0.15 : 0) + (hole.sand.length > 1 ? 0.1 : 0);
+        const hazardMod = (hole.water.length > 0 ? 0.14 : 0) + (hole.sand.length > 1 ? 0.08 : 0);
         const roll = Math.random() + hazardMod;
         let delta = 0;
-        if (roll < 0.22 && hole.par >= 2) delta = -1;
-        else if (roll < 0.72) delta = 0;
-        else if (roll < 0.94) delta = 1;
-        else delta = 2;
+        if (this.botLevel === 'easy') {
+          if (roll < 0.25) delta = 1;
+          else if (roll < 0.72) delta = 2;
+          else delta = 3;
+        } else if (this.botLevel === 'medium') {
+          if (roll < 0.10 && hole.par >= 2) delta = -1;
+          else if (roll < 0.50) delta = 0;
+          else if (roll < 0.85) delta = 1;
+          else delta = 2;
+        } else {
+          if (roll < 0.32 && hole.par >= 2) delta = -1;
+          else if (roll < 0.86) delta = 0;
+          else delta = 1;
+        }
         const botS = Math.max(1, Math.min(MAX_STROKES, hole.par + delta));
         bot.scores[this.holeIndex] = botS;
         bot.strokesThisHole = botS;

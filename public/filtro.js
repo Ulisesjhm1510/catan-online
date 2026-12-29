@@ -381,6 +381,8 @@
     if (urlRoom) $('room-code-input').value = urlRoom;
     if (savedRoom && savedToken && (!urlRoom || urlRoom === savedRoom)) {
       connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+    } else {
+      connectWS();
     }
   })();
 })();

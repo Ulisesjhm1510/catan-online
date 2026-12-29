@@ -49,10 +49,11 @@ function findWinningCells(board, playerId) {
 }
 
 class CuatroGame {
-  constructor(playersInput) {
+  constructor(playersInput, opts = {}) {
     const ordered = shuffle([...playersInput]);
     this.rows = ROWS;
     this.cols = COLS;
+    this.botLevel = ['easy', 'medium', 'hard'].includes(opts.botLevel) ? opts.botLevel : 'medium';
     this.board = createEmptyBoard();
     this.phase = 'playing'; // 'playing' | 'finished'
     this.currentPlayerIndex = 0;
@@ -131,6 +132,32 @@ class CuatroGame {
     const centerOrder = [3, 2, 4, 1, 5, 0, 6];
 
     const getValidCols = (b) => centerOrder.filter((c) => findDropRow(b, c) !== -1);
+    const validCols = getValidCols(this.board);
+    if (validCols.length === 0) return null;
+
+    // Easy: occasional win/block, mostly relaxed random play
+    if (this.botLevel === 'easy') {
+      if (Math.random() < 0.65) {
+        for (const c of validCols) {
+          const r = findDropRow(this.board, c);
+          this.board[r][c] = botId;
+          const win = findWinningCells(this.board, botId);
+          this.board[r][c] = null;
+          if (win) return this.dropDisc(botId, c);
+        }
+      }
+      if (Math.random() < 0.45) {
+        for (const c of validCols) {
+          const r = findDropRow(this.board, c);
+          this.board[r][c] = oppId;
+          const win = findWinningCells(this.board, oppId);
+          this.board[r][c] = null;
+          if (win) return this.dropDisc(botId, c);
+        }
+      }
+      const pick = validCols[Math.floor(Math.random() * validCols.length)];
+      return this.dropDisc(botId, pick);
+    }
 
     const scoreWindow = (cells) => {
       let botC = 0; let oppC = 0; let emptyC = 0;
@@ -154,19 +181,16 @@ class CuatroGame {
         if (b[r][3] === botId) total += 4;
         else if (b[r][3] === oppId) total -= 4;
       }
-      // Horizontal
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c <= COLS - 4; c++) {
           total += scoreWindow([b[r][c], b[r][c + 1], b[r][c + 2], b[r][c + 3]]);
         }
       }
-      // Vertical
       for (let c = 0; c < COLS; c++) {
         for (let r = 0; r <= ROWS - 4; r++) {
           total += scoreWindow([b[r][c], b[r + 1][c], b[r + 2][c], b[r + 3][c]]);
         }
       }
-      // Diagonals
       for (let r = 0; r <= ROWS - 4; r++) {
         for (let c = 0; c <= COLS - 4; c++) {
           total += scoreWindow([b[r][c], b[r + 1][c + 1], b[r + 2][c + 2], b[r + 3][c + 3]]);
@@ -210,15 +234,15 @@ class CuatroGame {
       }
     };
 
-    const validCols = getValidCols(this.board);
-    if (validCols.length === 0) return null;
+    const searchDepth = this.botLevel === 'hard' ? 4 : 1;
+    const noise = this.botLevel === 'hard' ? 0.4 : 14;
 
     let bestCol = validCols[0];
     let bestScore = -Infinity;
     for (const c of validCols) {
       const r = findDropRow(this.board, c);
       this.board[r][c] = botId;
-      const val = minimax(this.board, 4, -Infinity, Infinity, false) + (Math.random() * 0.4);
+      const val = minimax(this.board, searchDepth, -Infinity, Infinity, false) + (Math.random() * noise);
       this.board[r][c] = null;
       if (val > bestScore) {
         bestScore = val;

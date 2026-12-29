@@ -76,7 +76,10 @@ const {
 
 const app = express();
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+server.on('connection', (socket) => {
+  socket.setNoDelay(true);
+});
+const wss = new WebSocketServer({ server, perMessageDeflate: false });
 
 app.get('/', (req, res) => {
   if (req.query && req.query.room) {
@@ -944,9 +947,23 @@ function executeBotStep(room, botId) {
   }
 }
 
-// --- WebSocket Connection Handling ---
+// --- WebSocket Connection Handling & Keepalive Heartbeat ---
+const wsHeartbeat = setInterval(() => {
+  for (const client of wss.clients) {
+    if (client.isAlive === false) {
+      try { client.terminate(); } catch (_e) {}
+      continue;
+    }
+    client.isAlive = false;
+    try { client.ping(); } catch (_e) {}
+  }
+}, 25000);
+wsHeartbeat.unref();
 
 wss.on('connection', (ws, req) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', () => { ws.isAlive = true; });
   const wsPath = req && req.url ? req.url.split('?')[0].replace(/\/+$/, '') : '';
   if (wsPath === '/ws-scrabble') { attachScrabbleSocket(ws); return; }
   if (wsPath === '/ws-cartas') { attachCartasSocket(ws); return; }
@@ -2458,6 +2475,7 @@ function broadcastFlotaRoom(room, skipBot = false) {
         code: room.code,
         hostId: room.hostId,
         started: Boolean(room.game),
+        botLevel: room.botLevel || 'medium',
         players: lobbyPlayers,
         chat: room.chat.slice(-40)
       },
@@ -2497,7 +2515,7 @@ function attachFlotaSocket(ws) {
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
           const code = generateSimpleCode(flotaRooms);
           const player = { id: generateId('fp'), token: generateId('ft'), name, isBot: false, ws };
-          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          const room = { code, hostId: player.id, botLevel: 'medium', players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
           flotaRooms.set(code, room);
           currentRoom = room;
           currentPlayer = player;
@@ -2547,15 +2565,25 @@ function attachFlotaSocket(ws) {
           broadcastFlotaRoom(currentRoom);
           break;
         }
+        case 'set_bot_level': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede cambiar la dificultad.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          const lvl = ['easy', 'medium', 'hard'].includes(msg.botLevel) ? msg.botLevel : 'medium';
+          currentRoom.botLevel = lvl;
+          broadcastFlotaRoom(currentRoom, true);
+          break;
+        }
         case 'start_game':
         case 'restart_game': {
           if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
           if (currentRoom.players.length < 2) throw new Error('Se necesitan 2 jugadores.');
+          if (['easy', 'medium', 'hard'].includes(msg.botLevel)) currentRoom.botLevel = msg.botLevel;
           const payload = currentRoom.players.map((p, i) => ({
             id: p.id, name: p.name, isBot: p.isBot, color: FLOTA_COLORS[i % FLOTA_COLORS.length]
           }));
-          currentRoom.game = new FlotaGame(payload);
+          currentRoom.game = new FlotaGame(payload, { botLevel: currentRoom.botLevel || 'medium' });
           broadcastFlotaRoom(currentRoom);
           break;
         }
@@ -2659,6 +2687,7 @@ function broadcastCuatroRoom(room, skipBot = false) {
         code: room.code,
         hostId: room.hostId,
         started: Boolean(room.game),
+        botLevel: room.botLevel || 'medium',
         players: lobbyPlayers,
         chat: room.chat.slice(-40)
       },
@@ -2698,7 +2727,7 @@ function attachCuatroSocket(ws) {
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
           const code = generateSimpleCode(cuatroRooms);
           const player = { id: generateId('cp'), token: generateId('ct'), name, isBot: false, ws };
-          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          const room = { code, hostId: player.id, botLevel: 'medium', players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
           cuatroRooms.set(code, room);
           currentRoom = room;
           currentPlayer = player;
@@ -2748,15 +2777,25 @@ function attachCuatroSocket(ws) {
           broadcastCuatroRoom(currentRoom);
           break;
         }
+        case 'set_bot_level': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede cambiar la dificultad.');
+          if (currentRoom.game) throw new Error('La partida ya comenzó.');
+          const lvl = ['easy', 'medium', 'hard'].includes(msg.botLevel) ? msg.botLevel : 'medium';
+          currentRoom.botLevel = lvl;
+          broadcastCuatroRoom(currentRoom, true);
+          break;
+        }
         case 'start_game':
         case 'restart_game': {
           if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
           if (currentRoom.players.length < 2) throw new Error('Se necesitan 2 jugadores.');
+          if (['easy', 'medium', 'hard'].includes(msg.botLevel)) currentRoom.botLevel = msg.botLevel;
           const payload = currentRoom.players.map((p, i) => ({
             id: p.id, name: p.name, isBot: p.isBot, color: CUATRO_COLORS[i % CUATRO_COLORS.length]
           }));
-          currentRoom.game = new CuatroGame(payload);
+          currentRoom.game = new CuatroGame(payload, { botLevel: currentRoom.botLevel || 'medium' });
           broadcastCuatroRoom(currentRoom);
           break;
         }
@@ -3446,6 +3485,7 @@ function broadcastGolfRoom(room) {
         code: room.code,
         hostId: room.hostId,
         started: Boolean(room.game),
+        botLevel: room.botLevel || 'medium',
         players: lobbyPlayers,
         chat: room.chat.slice(-40)
       },
@@ -3483,7 +3523,7 @@ function attachGolfSocket(ws) {
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
           const code = generateSimpleCode(golfRooms);
           const player = { id: generateId('gfp'), token: generateId('gft'), name, isBot: false, ws };
-          const room = { code, hostId: player.id, players: [player], game: null, chat: [], createdAt: Date.now() };
+          const room = { code, hostId: player.id, botLevel: 'medium', players: [player], game: null, chat: [], createdAt: Date.now() };
           golfRooms.set(code, room);
           currentRoom = room;
           currentPlayer = player;
@@ -3532,14 +3572,24 @@ function attachGolfSocket(ws) {
           broadcastGolfRoom(currentRoom);
           break;
         }
+        case 'set_bot_level': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede cambiar la dificultad.');
+          if (currentRoom.game) throw new Error('El torneo ya comenzó.');
+          const lvl = ['easy', 'medium', 'hard'].includes(msg.botLevel) ? msg.botLevel : 'medium';
+          currentRoom.botLevel = lvl;
+          broadcastGolfRoom(currentRoom);
+          break;
+        }
         case 'start_game':
         case 'restart_game': {
           if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (['easy', 'medium', 'hard'].includes(msg.botLevel)) currentRoom.botLevel = msg.botLevel;
           const payload = currentRoom.players.map((p, i) => ({
             id: p.id, name: p.name, isBot: p.isBot, color: GOLF_COLORS[i % GOLF_COLORS.length]
           }));
-          currentRoom.game = new GolfGame(payload);
+          currentRoom.game = new GolfGame(payload, { botLevel: currentRoom.botLevel || 'medium' });
           scheduleGolfHoleTimer(currentRoom);
           broadcastGolfRoom(currentRoom);
           break;

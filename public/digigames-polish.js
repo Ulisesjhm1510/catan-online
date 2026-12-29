@@ -254,9 +254,58 @@
     }
   }
 
+  function mountRoomActionFeedback() {
+    const wireBtn = (id, busyText) => {
+      const btn = document.getElementById(id);
+      if (!btn || btn.dataset.dgWired) return;
+      btn.dataset.dgWired = '1';
+      const origText = btn.textContent;
+      let timer = null;
+      const restore = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        btn.disabled = false;
+        btn.textContent = origText;
+      };
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        queueMicrotask(() => {
+          const errNow = document.getElementById('lobby-error');
+          const waitNow = document.getElementById('waiting-panel');
+          if ((errNow && !errNow.classList.contains('hidden')) || (waitNow && !waitNow.classList.contains('hidden'))) return;
+          btn.disabled = true;
+          btn.textContent = busyText;
+          timer = setTimeout(restore, 2500);
+        });
+      });
+      const errEl = document.getElementById('lobby-error');
+      const waitEl = document.getElementById('waiting-panel');
+      const gameEl = document.getElementById('game-view');
+      if (window.MutationObserver) {
+        if (errEl) {
+          new MutationObserver(() => {
+            if (!errEl.classList.contains('hidden')) restore();
+          }).observe(errEl, { attributes: true, attributeFilter: ['class'] });
+        }
+        if (waitEl) {
+          new MutationObserver(() => {
+            if (!waitEl.classList.contains('hidden')) restore();
+          }).observe(waitEl, { attributes: true, attributeFilter: ['class'] });
+        }
+        if (gameEl) {
+          new MutationObserver(() => {
+            if (!gameEl.classList.contains('hidden')) restore();
+          }).observe(gameEl, { attributes: true, attributeFilter: ['class'] });
+        }
+      }
+    };
+    wireBtn('btn-create-room', '⏳ Creando sala...');
+    wireBtn('btn-join-room', '⏳ Entrando...');
+  }
+
   function mountPolish() {
     mountMuteBtn();
     mountZoomBar();
+    mountRoomActionFeedback();
   }
 
   if (document.readyState === 'loading') {

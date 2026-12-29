@@ -63,9 +63,10 @@ function placeShipsRandomly() {
 }
 
 class FlotaGame {
-  constructor(playersInput) {
+  constructor(playersInput, opts = {}) {
     const ordered = shuffle([...playersInput]);
     this.boardSize = BOARD_SIZE;
+    this.botLevel = ['easy', 'medium', 'hard'].includes(opts.botLevel) ? opts.botLevel : 'medium';
     this.currentPlayerIndex = 0;
     this.turnNumber = 1;
     this.winnerId = null;
@@ -143,18 +144,24 @@ class FlotaGame {
       if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) {
         throw new Error('El barco se sale del tablero.');
       }
-      if (p.grid[r][c] && p.grid[r][c] !== ship.id) {
+      const existing = p.grid[r][c];
+      const existingId = existing && typeof existing === 'object' ? existing.shipId : existing;
+      if (existingId && existingId !== ship.id) {
         throw new Error('Esa posición choca con otro barco.');
       }
-      nextCells.push([r, c]);
+      nextCells.push({ row: r, col: c });
     }
 
-    for (const [oldR, oldC] of ship.cells) {
-      if (p.grid[oldR][oldC] === ship.id) p.grid[oldR][oldC] = null;
+    for (const cell of ship.cells) {
+      const oldR = Array.isArray(cell) ? cell[0] : cell.row;
+      const oldC = Array.isArray(cell) ? cell[1] : cell.col;
+      const cur = p.grid[oldR] && p.grid[oldR][oldC];
+      const curId = cur && typeof cur === 'object' ? cur.shipId : cur;
+      if (curId === ship.id) p.grid[oldR][oldC] = null;
     }
     ship.cells = nextCells;
-    for (const [nr, nc] of nextCells) {
-      p.grid[nr][nc] = ship.id;
+    for (const cell of nextCells) {
+      p.grid[cell.row][cell.col] = { shipId: ship.id };
     }
   }
 
@@ -235,14 +242,35 @@ class FlotaGame {
     const opp = this.players.find((p) => p.id !== bot.id);
     const shots = bot.shotsFired;
 
-    // 1. Collect all unsunk 'hit' cells
+    const allAvail = [];
     const hits = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
-        if (shots[r][c] === 'hit') hits.push([r, c]);
+        if (shots[r][c] === null) allAvail.push([r, c]);
+        else if (shots[r][c] === 'hit') hits.push([r, c]);
       }
     }
+    if (allAvail.length === 0) return null;
 
+    // Easy: mostly random shots, only chases hits 35% of the time
+    if (this.botLevel === 'easy') {
+      if (hits.length > 0 && Math.random() < 0.35) {
+        const adj = [];
+        for (const [r, c] of hits) {
+          for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+            if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && shots[nr][nc] === null) adj.push([nr, nc]);
+          }
+        }
+        if (adj.length > 0) {
+          const p = adj[Math.floor(Math.random() * adj.length)];
+          return this.fire(bot.id, p[0], p[1]);
+        }
+      }
+      const rnd = allAvail[Math.floor(Math.random() * allAvail.length)];
+      return this.fire(bot.id, rnd[0], rnd[1]);
+    }
+
+    // 1. Collect targets from unsunk hits (Medium & Hard)
     if (hits.length > 0) {
       const hitSet = new Set(hits.map(([r, c]) => `${r},${c}`));
       const lineTargets = [];
@@ -251,9 +279,9 @@ class FlotaGame {
       for (const [r, c] of hits) {
         const hasH = hitSet.has(`${r},${c - 1}`) || hitSet.has(`${r},${c + 1}`);
         const hasV = hitSet.has(`${r - 1},${c}`) || hitSet.has(`${r + 1},${c}`);
-        const dirs = hasH && !hasV
+        const dirs = (this.botLevel === 'hard' && hasH && !hasV)
           ? [[0, -1], [0, 1]]
-          : hasV && !hasH
+          : (this.botLevel === 'hard' && hasV && !hasH)
             ? [[-1, 0], [1, 0]]
             : [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
@@ -261,7 +289,7 @@ class FlotaGame {
           const nr = r + dr;
           const nc = c + dc;
           if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && shots[nr][nc] === null) {
-            if (hasH || hasV) lineTargets.push([nr, nc]);
+            if (this.botLevel === 'hard' && (hasH || hasV)) lineTargets.push([nr, nc]);
             else adjTargets.push([nr, nc]);
           }
         }
@@ -274,6 +302,12 @@ class FlotaGame {
         const pick = adjTargets[Math.floor(Math.random() * adjTargets.length)];
         return this.fire(bot.id, pick[0], pick[1]);
       }
+    }
+
+    // Medium: hunts randomly when no active hit
+    if (this.botLevel === 'medium') {
+      const rnd = allAvail[Math.floor(Math.random() * allAvail.length)];
+      return this.fire(bot.id, rnd[0], rnd[1]);
     }
 
     // 2. Probability density heatmap based on remaining unsunk ship sizes

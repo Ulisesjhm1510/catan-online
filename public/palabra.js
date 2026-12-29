@@ -107,10 +107,98 @@
     { w: 'RAKE', h: '💸 Comisión que cobra la casa' }
   ];
 
+  const NORMAL_WORDS_EN = [
+    { w: 'APPLE', h: 'Crisp red or green fruit' },
+    { w: 'BEACH', h: 'Sand, sun, and ocean waves' },
+    { w: 'WORLD', h: 'The planet we live on' },
+    { w: 'FLAME', h: 'Hot glowing tongue of fire' },
+    { w: 'NIGHT', h: 'When the stars and moon appear' },
+    { w: 'TIGER', h: 'Large striped wild cat' },
+    { w: 'CLOCK', h: 'Tells hours and minutes' },
+    { w: 'PIANO', h: 'Musical instrument with keys' },
+    { w: 'DREAM', h: 'Stories your mind creates asleep' },
+    { w: 'CLOUD', h: 'Floats high in the sky' },
+    { w: 'STORM', h: 'Heavy rain, wind, and thunder' },
+    { w: 'BREAD', h: 'Baked loaf made from flour' },
+    { w: 'CROWN', h: 'Worn by kings and queens' },
+    { w: 'SPARK', h: 'Tiny bright flash of fire' },
+    { w: 'TRAIN', h: 'Rides on steel railway tracks' },
+    { w: 'OCEAN', h: 'Vast body of salt water' },
+    { w: 'PLANT', h: 'Grows with roots and leaves' },
+    { w: 'LIGHT', h: 'Brightens a dark room' },
+    { w: 'MUSIC', h: 'Melody, rhythm, and harmony' },
+    { w: 'SMILE', h: 'Happy expression on your face' },
+    { w: 'RIVER', h: 'Flowing stream of fresh water' },
+    { w: 'STONE', h: 'Hard piece of natural rock' },
+    { w: 'GHOST', h: 'Spooky translucent spirit' },
+    { w: 'MAGIC', h: 'Illusions and wizardry' },
+    { w: 'CHESS', h: 'Classic 64-square strategy game' },
+    { w: 'EARTH', h: 'Third planet from the sun' },
+    { w: 'FRUIT', h: 'Sweet natural snack from trees' },
+    { w: 'GLASS', h: 'Clear material used for windows' },
+    { w: 'HEART', h: 'Pumps blood through your body' },
+    { w: 'HOUSE', h: 'Building where people live' },
+    { w: 'LEMON', h: 'Sour yellow citrus fruit' },
+    { w: 'MONEY', h: 'Coins and bills used to pay' },
+    { w: 'PEACE', h: 'Calm and absence of conflict' },
+    { w: 'PRIZE', h: 'Reward for winning a contest' },
+    { w: 'QUEEN', h: 'Female monarch or chess piece' },
+    { w: 'ROBOT', h: 'Programmable smart machine' },
+    { w: 'SHARK', h: 'Fierce ocean predator with fins' },
+    { w: 'SPACE', h: 'Infinite cosmos beyond Earth' },
+    { w: 'SUGAR', h: 'Sweet white crystals in baking' },
+    { w: 'SWING', h: 'Hanging seat in a playground' },
+    { w: 'TOWER', h: 'Very tall narrow building' },
+    { w: 'VOICE', h: 'Sound made when speaking' },
+    { w: 'WATER', h: 'Essential clear liquid of life' },
+    { w: 'WHALE', h: 'Largest mammal in the sea' },
+    { w: 'ZEBRA', h: 'African horse with black stripes' }
+  ];
+
+  const GAMBLING_WORDS_EN = [
+    { w: 'POKER', h: '🎰 Classic card game of bluffs and bets' },
+    { w: 'BLUFF', h: '🃏 Pretending to hold a stronger hand' },
+    { w: 'PARLAY', h: '🎟️ Multi-leg combined sports bet' },
+    { w: 'ALLIN', h: '💥 Pushing every chip into the pot' },
+    { w: 'CHIPS', h: '🪙 Casino tokens used for wagering' },
+    { w: 'CRAPS', h: '🎲 Fast-paced casino dice table game' },
+    { w: 'SLOTS', h: '🍒 Spinning reel jackpot machines' },
+    { w: 'RIVER', h: '🌊 Fifth and final community card' },
+    { w: 'FLUSH', h: '♠️ Five cards of the exact same suit' },
+    { w: 'RAISE', h: '⬆️ Increasing the current table bet' },
+    { w: 'SPLIT', h: '✂️ Dividing a pair in Blackjack' },
+    { w: 'BINGO', h: '🎱 Numbered card game called aloud' },
+    { w: 'CASINO', h: '🏛️ House of tables, cards, and wheels' },
+    { w: 'DEALER', h: '🤵 Person who deals cards at the table' },
+    { w: 'JACKPOT', h: '💰 Massive top prize payout' },
+    { w: 'VEGAS', h: '🌆 World capital of casinos and shows' },
+    { w: 'SHARK', h: '🦈 Skilled pro hunting casual players' },
+    { w: 'WHALE', h: '🐋 Ultra high-roller VIP bettor' },
+    { w: 'STAKES', h: '💵 Size of the bets at a table' },
+    { w: 'WAGER', h: '🎯 Formal word for placing a bet' },
+    { w: 'HOUSE', h: '🏦 The casino you are playing against' },
+    { w: 'SPREAD', h: '📏 Point handicap line in sports betting' },
+    { w: 'OVER', h: '📈 Betting total score goes higher' },
+    { w: 'UNDER', h: '📉 Betting total score stays lower' },
+    { w: 'TILT', h: '😡 Playing emotionally after a bad beat' },
+    { w: 'RAKE', h: '💸 Small pot fee taken by the room' },
+    { w: 'CHECK', h: '✋ Passing action with no bet to call' },
+    { w: 'BLIND', h: '👀 Forced pre-flop bet in Holdem' },
+    { w: 'JUICE', h: '⚡ Sportsbook vig or commission' },
+    { w: 'ROYAL', h: '👑 Highest possible poker hand (A-K-Q-J-10)' },
+    { w: 'BONUS', h: '🎁 Promo bankroll boost or free spins' },
+    { w: 'ODDS', h: '📊 Price and implied probability of a bet' }
+  ];
+
   const MAX_ROWS = 6;
-  const KB_ROWS = [
+  const KB_ROWS_ES = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
     ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ñ'],
+    ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '⌫']
+  ];
+  const KB_ROWS_EN = [
+    ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
     ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '⌫']
   ];
   const NAME_KEYS = [
@@ -134,6 +222,7 @@
   const mWord = document.getElementById('pl-m-word');
   const mSub = document.getElementById('pl-m-sub');
 
+  let lang = localStorage.getItem('dg_palabra_lang') === 'en' ? 'en' : 'es';
   let mode = 'normal'; // 'normal' | 'gambling'
   let targetEntry = null;
   let targetWord = '';
@@ -145,6 +234,30 @@
   let streak = parseInt(localStorage.getItem('dg_palabra_streak') || '0', 10) || 0;
   let keyStates = {};
   let toastTimer = null;
+
+  function syncLangUI() {
+    document.querySelectorAll('[data-pl-lang]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.plLang === lang);
+    });
+    const isEn = lang === 'en';
+    const nt = document.getElementById('pl-mode-normal-title');
+    const ns = document.getElementById('pl-mode-normal-sub');
+    const gt = document.getElementById('pl-mode-gambling-title');
+    const gs = document.getElementById('pl-mode-gambling-sub');
+    const bp = document.getElementById('btn-play');
+    const bh = document.getElementById('btn-hint');
+    const bb = document.getElementById('btn-back-lobby');
+    const bn = document.getElementById('btn-modal-next');
+    if (nt) nt.textContent = isEn ? 'Classic Mode' : 'Modo Normal';
+    if (ns) ns.textContent = isEn ? 'Classic 5-letter English words' : 'Palabras clásicas de 5 letras';
+    if (gt) gt.textContent = isEn ? 'Gambling Mode' : 'Modo Apuestas';
+    if (gs) gs.textContent = isEn ? 'Poker, casino, odds, parlay & more' : 'Póker, casino, cuotas, parlay y más';
+    if (bp) bp.textContent = isEn ? '▶ Play' : '▶ Jugar';
+    if (bh) bh.textContent = isEn ? '💡 Hint' : '💡 Pista';
+    if (bb) bb.textContent = isEn ? 'Exit' : 'Salir';
+    if (bn) bn.textContent = isEn ? '▶ Next word' : '▶ Siguiente palabra';
+  }
+  syncLangUI();
 
   function getSavedName() {
     for (const k of NAME_KEYS) {
@@ -182,7 +295,9 @@
   }
 
   function pickNextWord() {
-    const bank = mode === 'gambling' ? GAMBLING_WORDS : NORMAL_WORDS;
+    const bank = lang === 'en'
+      ? (mode === 'gambling' ? GAMBLING_WORDS_EN : NORMAL_WORDS_EN)
+      : (mode === 'gambling' ? GAMBLING_WORDS : NORMAL_WORDS);
     let pick = bank[Math.floor(Math.random() * bank.length)];
     if (targetEntry && bank.length > 1 && pick.w === targetEntry.w) {
       pick = bank[(bank.indexOf(pick) + 1) % bank.length];
@@ -203,9 +318,13 @@
     hintPill.classList.add('hidden');
     hintPill.textContent = '';
 
-    modeBadge.textContent = mode === 'gambling' ? `🎰 Apuestas (${wordLen})` : '📖 Normal (5)';
+    const flag = lang === 'en' ? '🇺🇸' : '🇪🇸';
+    const modeTxt = lang === 'en'
+      ? (mode === 'gambling' ? `${flag} Betting (${wordLen})` : `${flag} Classic (${wordLen})`)
+      : (mode === 'gambling' ? `${flag} Apuestas (${wordLen})` : `${flag} Normal (${wordLen})`);
+    modeBadge.textContent = modeTxt;
     modeBadge.classList.toggle('gambling', mode === 'gambling');
-    streakBadge.textContent = `🔥 Racha: ${streak}`;
+    streakBadge.textContent = lang === 'en' ? `🔥 Streak: ${streak}` : `🔥 Racha: ${streak}`;
 
     renderBoard();
     renderKeyboard();
@@ -265,14 +384,15 @@
 
   function renderKeyboard() {
     kbEl.innerHTML = '';
-    for (const rowKeys of KB_ROWS) {
+    const rows = lang === 'en' ? KB_ROWS_EN : KB_ROWS_ES;
+    for (const rowKeys of rows) {
       const row = document.createElement('div');
       row.className = 'pl-kb-row';
       for (const k of rowKeys) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `pl-key${k.length > 1 ? ' wide' : ''}${keyStates[k] ? ` ${keyStates[k]}` : ''}`;
-        btn.textContent = k === 'ENTER' ? 'ENVIAR' : k;
+        btn.textContent = k === 'ENTER' ? (lang === 'en' ? 'ENTER' : 'ENVIAR') : k;
         btn.addEventListener('click', () => handleKey(k));
         row.appendChild(btn);
       }
@@ -296,7 +416,7 @@
   function submitGuess() {
     if (finished) return;
     if (current.length < wordLen) {
-      showToast(`Escribe ${wordLen} letras.`);
+      showToast(lang === 'en' ? `Type ${wordLen} letters.` : `Escribe ${wordLen} letras.`);
       renderBoard(guesses.length);
       if (window.DGSfx) window.DGSfx.error();
       return;
@@ -317,29 +437,37 @@
       finished = true;
       streak += 1;
       localStorage.setItem('dg_palabra_streak', String(streak));
-      streakBadge.textContent = `🔥 Racha: ${streak}`;
+      streakBadge.textContent = lang === 'en' ? `🔥 Streak: ${streak}` : `🔥 Racha: ${streak}`;
       setTimeout(() => {
         if (window.DGSfx) window.DGSfx.win();
         if (window.DGConfetti) window.DGConfetti();
         mIcon.textContent = '🏆';
-        mTitle.textContent = `¡Adivinaste en ${guesses.length}/${MAX_ROWS}!`;
+        mTitle.textContent = lang === 'en'
+          ? `Solved in ${guesses.length}/${MAX_ROWS}!`
+          : `¡Adivinaste en ${guesses.length}/${MAX_ROWS}!`;
         mWord.textContent = targetWord;
-        const baseMsg = `${targetEntry.h} · Racha: ${streak}`;
+        const baseMsg = lang === 'en'
+          ? `${targetEntry.h} · Streak: ${streak}`
+          : `${targetEntry.h} · Racha: ${streak}`;
         mSub.textContent = baseMsg;
         modal.classList.remove('hidden');
         reportWinToLeaderboard(guesses.length).then((res) => {
-          if (res && res.ok) mSub.textContent = `${baseMsg} · ✅ Guardado en ranking semanal`;
+          if (res && res.ok) {
+            mSub.textContent = lang === 'en'
+              ? `${baseMsg} · ✅ Saved to weekly ranking`
+              : `${baseMsg} · ✅ Guardado en ranking semanal`;
+          }
         });
       }, wordLen * 95 + 220);
     } else if (guesses.length >= MAX_ROWS) {
       finished = true;
       streak = 0;
       localStorage.setItem('dg_palabra_streak', '0');
-      streakBadge.textContent = '🔥 Racha: 0';
+      streakBadge.textContent = lang === 'en' ? '🔥 Streak: 0' : '🔥 Racha: 0';
       setTimeout(() => {
         if (window.DGSfx) window.DGSfx.error();
         mIcon.textContent = '😅';
-        mTitle.textContent = '¡Casi! Se acabaron los intentos';
+        mTitle.textContent = lang === 'en' ? 'Out of tries!' : '¡Casi! Se acabaron los intentos';
         mWord.textContent = targetWord;
         mSub.textContent = targetEntry.h;
         modal.classList.remove('hidden');
@@ -355,6 +483,7 @@
       current = current.slice(0, -1);
       renderBoard();
     } else if (/^[A-ZÑ]$/.test(k) && current.length < wordLen) {
+      if (lang === 'en' && k === 'Ñ') return;
       current += k;
       renderBoard();
     }
@@ -372,6 +501,14 @@
   });
 
   // Lobby & topbar buttons
+  document.querySelectorAll('[data-pl-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      lang = btn.dataset.plLang === 'en' ? 'en' : 'es';
+      localStorage.setItem('dg_palabra_lang', lang);
+      syncLangUI();
+    });
+  });
+
   document.querySelectorAll('[data-pl-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       mode = btn.dataset.plMode;
@@ -389,7 +526,9 @@
 
   document.getElementById('btn-hint').addEventListener('click', () => {
     if (!targetEntry) return;
-    hintPill.textContent = `💡 Pista: ${targetEntry.h} (Empieza por "${targetWord[0]}")`;
+    hintPill.textContent = lang === 'en'
+      ? `💡 Hint: ${targetEntry.h} (Starts with "${targetWord[0]}")`
+      : `💡 Pista: ${targetEntry.h} (Empieza por "${targetWord[0]}")`;
     hintPill.classList.remove('hidden');
   });
 

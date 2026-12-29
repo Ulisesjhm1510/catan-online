@@ -136,6 +136,12 @@
     connectWS(() => send({ type: 'join_room', code, name }));
   });
   $('btn-add-bot').addEventListener('click', () => send({ type: 'add_bot' }));
+  document.querySelectorAll('#bot-level-group .dg-level-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!state.room || state.room.hostId !== state.youId) return;
+      send({ type: 'set_bot_level', botLevel: btn.dataset.level });
+    });
+  });
   $('btn-start-game').addEventListener('click', () => { victoryShown = false; send({ type: 'start_game' }); });
   $('btn-restart').addEventListener('click', () => { victoryShown = false; $('victory-dialog').close(); send({ type: 'restart_game' }); });
 
@@ -217,8 +223,14 @@
         html += `<div class="cuatro-seat empty">Asiento ${i + 1} · Esperando...</div>`;
       }
       $('seats-list').innerHTML = html;
-      $('btn-add-bot').disabled = state.room.players.length >= 2 || state.room.hostId !== state.youId;
-      $('btn-start-game').disabled = state.room.players.length < 2 || state.room.hostId !== state.youId;
+      const isHost = state.room.hostId === state.youId;
+      const lvl = state.room.botLevel || 'medium';
+      document.querySelectorAll('#bot-level-group .dg-level-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.level === lvl);
+        btn.disabled = !isHost;
+      });
+      $('btn-add-bot').disabled = state.room.players.length >= 2 || !isHost;
+      $('btn-start-game').disabled = state.room.players.length < 2 || !isHost;
       renderChatList($('lobby-chat-list'), state.room.chat);
       return;
     }
@@ -296,6 +308,8 @@
     if (urlRoom) $('room-code-input').value = urlRoom;
     if (savedRoom && savedToken && (!urlRoom || urlRoom === savedRoom)) {
       connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+    } else {
+      connectWS();
     }
   })();
 })();

@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Palabra Oculta — DigiGames</title>
-  <link rel="stylesheet" href="digigames-polish.css" />
   <link rel="stylesheet" href="palabra.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
 </head>
 <body>
   <!-- LOBBY -->
@@ -21,19 +21,24 @@
       </div>
 
       <div class="pl-panel">
-        <label class="pl-label" for="pl-player-name">Tu nombre (para el ranking semanal)</label>
+        <label class="pl-label" for="pl-player-name">Tu nombre / Your name</label>
         <input type="text" id="pl-player-name" class="pl-input" placeholder="Ej. Ulises" maxlength="22" />
+
+        <div class="pl-lang-row" role="group" aria-label="Idioma / Language">
+          <button type="button" class="pl-lang-btn active" data-pl-lang="es">🇪🇸 Español</button>
+          <button type="button" class="pl-lang-btn" data-pl-lang="en">🇺🇸 English</button>
+        </div>
 
         <div class="pl-mode-grid" role="group" aria-label="Modo de juego">
           <button type="button" class="pl-mode-card active" data-pl-mode="normal">
             <span class="pl-m-ico">📖</span>
-            <strong>Modo Normal</strong>
-            <small>Palabras clásicas en español de 5 letras</small>
+            <strong id="pl-mode-normal-title">Modo Normal</strong>
+            <small id="pl-mode-normal-sub">Palabras clásicas de 5 letras</small>
           </button>
           <button type="button" class="pl-mode-card" data-pl-mode="gambling">
             <span class="pl-m-ico">🎰</span>
-            <strong>Modo Apuestas</strong>
-            <small>Póker, casino, cuotas, parlay, blackjack y más</small>
+            <strong id="pl-mode-gambling-title">Modo Apuestas</strong>
+            <small id="pl-mode-gambling-sub">Póker, casino, cuotas, parlay y más</small>
           </button>
         </div>
 
@@ -58,7 +63,7 @@
 
     <main class="pl-stage">
       <div class="pl-hint-pill hidden" id="pl-hint-pill"></div>
-      <div class="pl-board-wrap" data-dg-zoom>
+      <div class="pl-board-wrap">
         <div class="pl-board" id="pl-board" role="grid" aria-label="Tablero de Palabra Oculta"></div>
       </div>
       <div class="pl-toast hidden" id="pl-toast" role="status" aria-live="polite"></div>
