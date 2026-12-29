@@ -521,10 +521,14 @@
         const diffLbl = DIFF_LABELS[activeDiff] || activeDiff;
 
         if (activeTab === 'coins') {
-          const rows = (lbData.coinsTop || []).map((r, i) =>
-            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.wins} ${r.wins === 1 ? 'premio' : 'premios'}</td><td class="lb-val">+🪙 ${r.earned.toLocaleString('es-ES')}</td></tr>`
-          );
-          renderTable(['Pos', 'Jugador', 'Ganadas', 'Monedas Semana'], rows, 'Aún no hay monedas ganadas esta semana. ¡Juega y gana en cualquier juego para subir al top!');
+          const rows = (lbData.coinsTop || []).map((r, i) => {
+            const val = Number(r.earned) || 0;
+            const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+            const color = val > 0 ? '#86efac' : (val < 0 ? '#fda4af' : '#cbd5e1');
+            const totalPlays = (r.wins || 0) + (r.losses || 0);
+            return `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${totalPlays} ${totalPlays === 1 ? 'jugada' : 'jugadas'}</td><td class="lb-val" style="color:${color}">${sign}🪙 ${Math.abs(val).toLocaleString('es-ES')}</td></tr>`;
+          });
+          renderTable(['Pos', 'Jugador', 'Actividad', 'Balance Semana'], rows, 'Aún no hay balance de monedas esta semana. ¡Juega en cualquier modo para entrar al ranking!');
         } else if (activeTab === 'overall') {
           const rows = (diffBucket.topWinsOverall || []).map((r, i) =>
             `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.gamesWon} ${r.gamesWon === 1 ? 'juego' : 'juegos'}</td><td class="lb-val">${r.wins} ${r.wins === 1 ? 'victoria' : 'victorias'}</td></tr>`

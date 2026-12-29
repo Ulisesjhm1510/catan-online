@@ -343,8 +343,9 @@ app.post('/api/wallet/caballos/bet', (req, res) => {
   }
   const result = wallet.resolveCaballosRace({ wallet: verified, stake, horseIdx, oddsList });
   if (!result.ok) return res.status(400).json(result);
-  if (result.won && result.payout > result.stake) {
-    leaderboard.recordCoinsEarned(verified.name, result.payout - result.stake, result.chips);
+  const netDelta = result.won ? (result.payout - result.stake) : -result.stake;
+  if (netDelta !== 0) {
+    leaderboard.recordCoinsEarned(verified.name, netDelta, result.chips);
   }
   return res.json(result);
 });
@@ -359,6 +360,9 @@ app.post('/api/wallet/vuelo/start', (req, res) => {
   }
   const result = wallet.startVueloRound({ wallet: verified, stake });
   if (!result.ok) return res.status(400).json(result);
+  if (result.stake > 0) {
+    leaderboard.recordCoinsEarned(verified.name, -result.stake, result.chips);
+  }
   return res.json(result);
 });
 
@@ -388,8 +392,7 @@ app.post('/api/wallet/vuelo/cashout', (req, res) => {
   const result = wallet.cashoutVueloRound({ roundId, autoTarget });
   if (!result.ok) return res.status(400).json(result);
   if (result.cashedOut && result.payout > 0) {
-    const net = Math.max(1, result.payout - (result.stake || 0));
-    leaderboard.recordCoinsEarned(result.name, net, result.chips);
+    leaderboard.recordCoinsEarned(result.name, result.payout, result.chips);
   }
   return res.json(result);
 });
@@ -403,6 +406,9 @@ app.post('/api/wallet/game/enter', (req, res) => {
     verified.name = wallet.cleanWalletName(name);
   }
   const result = wallet.enterGameFee({ wallet: verified });
+  if (result.fee > 0) {
+    leaderboard.recordCoinsEarned(verified.name, -result.fee, result.chips);
+  }
   return res.json({ ...result, name: verified.name });
 });
 
@@ -432,7 +438,7 @@ app.post('/api/wallet/poker/settle', (req, res) => {
   }
   const result = wallet.settlePokerHand({ wallet: verified, settlement });
   if (!result.ok) return res.status(400).json(result);
-  if (!result.alreadySettled && result.delta > 0) {
+  if (!result.alreadySettled && result.delta !== 0) {
     leaderboard.recordCoinsEarned(verified.name, result.delta, result.chips);
   }
   return res.json({ ...result, name: verified.name });

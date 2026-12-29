@@ -476,19 +476,20 @@ class WeeklyLeaderboard {
     return { topWinsOverall, winsByGame, sudokuTop };
   }
 
-  recordCoinsEarned(playerName, gainedCoins, currentBalance = 0) {
+  recordCoinsEarned(playerName, deltaCoins, currentBalance = 0) {
     const name = cleanName(playerName);
-    const gained = Math.floor(Number(gainedCoins));
+    const delta = Math.floor(Number(deltaCoins));
     const bal = Math.max(0, Math.floor(Number(currentBalance) || 0));
-    if (!name || !Number.isFinite(gained) || gained <= 0 || gained > 50000000) return false;
+    if (!name || !Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 50000000) return false;
     this._ensureCurrentWeek();
     if (!this.data.coins) this.data.coins = {};
     const k = normKey(name);
-    const cur = this.data.coins[k] || { name, earned: 0, bestBalance: 0, wins: 0, lastAt: 0 };
+    const cur = this.data.coins[k] || { name, earned: 0, bestBalance: 0, wins: 0, losses: 0, lastAt: 0 };
     cur.name = name;
-    cur.earned += gained;
+    cur.earned += delta;
     if (bal > cur.bestBalance) cur.bestBalance = bal;
-    cur.wins += 1;
+    if (delta > 0) cur.wins = (cur.wins || 0) + 1;
+    else cur.losses = (cur.losses || 0) + 1;
     cur.lastAt = Date.now();
     this.data.coins[k] = cur;
     this._persist();
@@ -512,6 +513,7 @@ class WeeklyLeaderboard {
         earned: e.earned,
         bestBalance: e.bestBalance || 0,
         wins: e.wins || 0,
+        losses: e.losses || 0,
       }));
 
     const byDifficulty = {
