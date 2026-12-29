@@ -370,18 +370,18 @@
         <div class="game-art" style="background:linear-gradient(135deg,#4d7c0f,#365314,#1a2e05);" aria-hidden="true">
           <div style="font-size:2.9rem;letter-spacing:0.12em;">🐍🍎📟</div>
           <span class="status-pill">● En vivo</span>
-          <span class="players-pill">1 jugador</span>
+          <span class="players-pill">Solo / 2–6 Versus</span>
         </div>
 
         <div class="game-body">
           <h2>Víbora Retro</h2>
           <p class="game-desc">
-            Clásico arcade estilo pantalla LCD o Neón, con 3 velocidades, modo con o sin paredes, récord guardado y pad táctil para teléfono.
+            Clásico arcade estilo Nokia 3310 o Neón, modo Solo con récord semanal y modo Versus Supervivencia (¡última víbora en pie!).
           </p>
           <div class="game-tags">
             <span>Arcade</span>
-            <span>LCD / Neón</span>
-            <span>Táctil</span>
+            <span>Versus</span>
+            <span>3310 / Neón</span>
           </div>
           <span class="cta-btn cta-emerald">Jugar Víbora ➔</span>
         </div>
@@ -392,17 +392,17 @@
         <div class="game-art" style="background:linear-gradient(135deg,#0369a1,#1e3a8a,#0f172a);" aria-hidden="true">
           <div style="font-size:2.8rem;letter-spacing:0.14em;">🔢🧩✨</div>
           <span class="status-pill">● En vivo</span>
-          <span class="players-pill">1 jugador</span>
+          <span class="players-pill">Solo / 2–4 Versus</span>
         </div>
 
         <div class="game-body">
           <h2>Sudoku Maestro</h2>
           <p class="game-desc">
-            Generador de tableros 9×9 con solución única en 3 dificultades, notas a lápiz, pistas, verificación y teclado rápido para móvil.
+            Tableros 9×9 de solución única en 3 niveles, notas a lápiz y modo Versus en carrera: ¡compite en el mismo tablero para terminar primero!
           </p>
           <div class="game-tags">
             <span>Lógica</span>
-            <span>Notas</span>
+            <span>Versus</span>
             <span>3 Niveles</span>
           </div>
           <span class="cta-btn cta-gold">Jugar Sudoku ➔</span>
@@ -654,7 +654,7 @@
       }
 
       function loadLeaderboard() {
-        fetch('/api/leaderboard')
+        fetch('/api/leaderboard', { cache: 'no-store' })
           .then((r) => r.json())
           .then((d) => {
             lbData = d;

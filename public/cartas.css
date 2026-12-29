@@ -178,12 +178,12 @@ input[type="text"] {
 /* Physical Playing Cards */
 .play-card {
   position: relative;
-  width: 78px; height: 114px;
-  border-radius: 12px;
-  border: 3.5px solid #fff;
+  width: 82px; height: 120px;
+  border-radius: 13px;
+  border: 4px solid #ffffff;
   display: grid; place-items: center;
   color: #fff; font-weight: 900;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(0, 0, 0, 0.16);
   transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
   font-family: var(--font-ui);
   flex-shrink: 0;
@@ -196,20 +196,21 @@ input[type="text"] {
 .card-back { background: linear-gradient(155deg, #1e293b, #020617); }
 
 .card-oval {
-  width: 82%; height: 64%; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92); color: #0f172a;
+  width: 84%; height: 68%; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96); color: #0f172a;
   display: grid; place-items: center;
-  transform: rotate(-16deg); font-size: 1.55rem; font-weight: 900;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.2);
+  transform: rotate(-18deg); font-size: 1.7rem; font-weight: 900;
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.25);
 }
 .card-red .card-oval { color: #dc2626; }
 .card-blue .card-oval { color: #1d4ed8; }
 .card-green .card-oval { color: #15803d; }
-.card-yellow .card-oval { color: #b45309; }
+.card-yellow .card-oval { color: #ca8a04; }
 .card-back .card-oval { background: linear-gradient(135deg, #e11d48, #9f1239); color: #fde047; }
 .card-corner-tl, .card-corner-br {
-  position: absolute; font-size: 0.78rem; font-weight: 900;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  position: absolute; font-size: 0.82rem; font-weight: 900;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
 }
 .card-corner-tl { top: 4px; left: 6px; }
 .card-corner-br { bottom: 4px; right: 6px; transform: rotate(180deg); }

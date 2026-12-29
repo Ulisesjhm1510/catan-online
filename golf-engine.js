@@ -159,14 +159,21 @@ class GolfGame {
     const tag = s === 1 ? '¡HOYO EN UNO! 🏌️‍♂️' : (diff <= -2 ? 'Eagle' : (diff === -1 ? 'Birdie' : (diff === 0 ? 'Par' : `+${diff}`)));
     this.addLog(`⛳ ${p.name} completó Hoyo ${hole.num} en ${s} golpe${s === 1 ? '' : 's'} (${tag}).`, diff <= 0 ? 'bonus' : 'play');
 
-    // Auto-resolve any bots on this hole
+    // Auto-resolve any bots on this hole with realistic par/hazard distribution
     for (const bot of this.players) {
       if (bot.isBot && !bot.finishedHole) {
-        const botS = Math.max(1, hole.par + Math.floor(Math.random() * 3) - 1);
+        const hazardMod = (hole.water.length > 0 ? 0.15 : 0) + (hole.sand.length > 1 ? 0.1 : 0);
+        const roll = Math.random() + hazardMod;
+        let delta = 0;
+        if (roll < 0.22 && hole.par >= 2) delta = -1; // Birdie
+        else if (roll < 0.72) delta = 0;              // Par
+        else if (roll < 0.94) delta = 1;              // Bogey
+        else delta = 2;                               // Double bogey
+        const botS = Math.max(1, hole.par + delta);
         bot.scores[this.holeIndex] = botS;
         bot.totalStrokes = bot.scores.reduce((acc, v) => acc + (v || 0), 0);
         bot.finishedHole = true;
-        this.addLog(`🤖 ${bot.name} terminó Hoyo ${hole.num} en ${botS} golpes.`, 'info');
+        this.addLog(`🤖 ${bot.name} terminó Hoyo ${hole.num} en ${botS} golpe${botS === 1 ? '' : 's'}.`, 'info');
       }
     }
 

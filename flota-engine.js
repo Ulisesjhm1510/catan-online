@@ -180,36 +180,101 @@ class FlotaGame {
   playBotTurn() {
     if (this.phase !== 'playing' || !this.currentPlayer.isBot) return null;
     const bot = this.currentPlayer;
+    const opp = this.players.find((p) => p.id !== bot.id);
+    const shots = bot.shotsFired;
 
-    // Hunt adjacent cells of any un-sunk 'hit'
-    const targets = [];
+    // 1. Collect all unsunk 'hit' cells
+    const hits = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
-        if (bot.shotsFired[r][c] === 'hit') {
-          const adj = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
-          for (const [nr, nc] of adj) {
-            if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && bot.shotsFired[nr][nc] === null) {
-              targets.push([nr, nc]);
-            }
+        if (shots[r][c] === 'hit') hits.push([r, c]);
+      }
+    }
+
+    if (hits.length > 0) {
+      const hitSet = new Set(hits.map(([r, c]) => `${r},${c}`));
+      const lineTargets = [];
+      const adjTargets = [];
+
+      for (const [r, c] of hits) {
+        const hasH = hitSet.has(`${r},${c - 1}`) || hitSet.has(`${r},${c + 1}`);
+        const hasV = hitSet.has(`${r - 1},${c}`) || hitSet.has(`${r + 1},${c}`);
+        const dirs = hasH && !hasV
+          ? [[0, -1], [0, 1]]
+          : hasV && !hasH
+            ? [[-1, 0], [1, 0]]
+            : [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && shots[nr][nc] === null) {
+            if (hasH || hasV) lineTargets.push([nr, nc]);
+            else adjTargets.push([nr, nc]);
+          }
+        }
+      }
+      if (lineTargets.length > 0) {
+        const pick = lineTargets[Math.floor(Math.random() * lineTargets.length)];
+        return this.fire(bot.id, pick[0], pick[1]);
+      }
+      if (adjTargets.length > 0) {
+        const pick = adjTargets[Math.floor(Math.random() * adjTargets.length)];
+        return this.fire(bot.id, pick[0], pick[1]);
+      }
+    }
+
+    // 2. Probability density heatmap based on remaining unsunk ship sizes
+    const remainingSizes = opp
+      ? opp.ships.filter((s) => !s.sunk).map((s) => s.size)
+      : SHIPS.map((s) => s.size);
+    const heat = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
+
+    for (const size of remainingSizes) {
+      // Horizontal placements
+      for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c <= BOARD_SIZE - size; c++) {
+          let ok = true;
+          for (let i = 0; i < size; i++) {
+            if (shots[r][c + i] !== null) { ok = false; break; }
+          }
+          if (ok) {
+            for (let i = 0; i < size; i++) heat[r][c + i] += 1;
+          }
+        }
+      }
+      // Vertical placements
+      for (let r = 0; r <= BOARD_SIZE - size; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+          let ok = true;
+          for (let i = 0; i < size; i++) {
+            if (shots[r + i][c] !== null) { ok = false; break; }
+          }
+          if (ok) {
+            for (let i = 0; i < size; i++) heat[r + i][c] += 1;
           }
         }
       }
     }
 
-    let choice;
-    if (targets.length > 0) {
-      choice = targets[Math.floor(Math.random() * targets.length)];
-    } else {
-      const avail = [];
-      for (let r = 0; r < BOARD_SIZE; r++) {
-        for (let c = 0; c < BOARD_SIZE; c++) {
-          if (bot.shotsFired[r][c] === null) avail.push([r, c]);
+    let bestScore = -1;
+    let bestCells = [];
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        if (shots[r][c] !== null) continue;
+        // Slight checkerboard parity bonus
+        const score = heat[r][c] * 2 + ((r + c) % 2 === 0 ? 0.5 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          bestCells = [[r, c]];
+        } else if (score === bestScore) {
+          bestCells.push([r, c]);
         }
       }
-      if (avail.length === 0) return null;
-      choice = avail[Math.floor(Math.random() * avail.length)];
     }
 
+    if (bestCells.length === 0) return null;
+    const choice = bestCells[Math.floor(Math.random() * bestCells.length)];
     return this.fire(bot.id, choice[0], choice[1]);
   }
 

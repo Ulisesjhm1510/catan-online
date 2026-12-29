@@ -244,8 +244,10 @@ class FiltroGame {
       if (!p.isBot || p.id === this.currentCzar.id) continue;
       if (this.submissions.some((s) => s.playerId === p.id)) continue;
       if (p.hand.length > 0) {
-        const card = p.hand[Math.floor(Math.random() * p.hand.length)];
-        this.submitCard(p.id, card.id);
+        const ranked = p.hand
+          .map((c) => ({ c, w: Math.min(40, c.text.length) * 0.4 + Math.random() * 22 }))
+          .sort((a, b) => b.w - a.w);
+        this.submitCard(p.id, ranked[0].c.id);
         acted = true;
       }
     }
@@ -255,8 +257,12 @@ class FiltroGame {
   takeBotJudge() {
     if (this.phase !== 'judging' || !this.currentCzar.isBot) return false;
     if (this.submissions.length === 0) return false;
-    const pick = this.submissions[Math.floor(Math.random() * this.submissions.length)];
-    this.pickWinner(this.currentCzar.id, pick.cardId);
+    const scored = this.submissions.map((s) => {
+      const pl = this.getPlayer(s.playerId);
+      const varietyBonus = pl ? Math.max(0, 4 - pl.score) * 3 : 0;
+      return { s, w: Math.min(35, s.text.length) * 0.35 + varietyBonus + Math.random() * 24 };
+    }).sort((a, b) => b.w - a.w);
+    this.pickWinner(this.currentCzar.id, scored[0].s.cardId);
     return true;
   }
 

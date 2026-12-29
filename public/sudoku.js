@@ -251,9 +251,27 @@
     }
   }
 
+  const NAME_KEYS = [
+    'dg_player_name', 'catan_name', 'scrabble_name', 'gf_name',
+    'cuatro_name', 'ajedrez_name', 'go_name', 'dibuja_name',
+    'flota_name', 'cartas_name', 'filtro_name', 'brote_name'
+  ];
+
+  function getSavedName() {
+    for (const k of NAME_KEYS) {
+      const v = (localStorage.getItem(k) || '').trim();
+      if (v) return v.slice(0, 22);
+    }
+    return '';
+  }
+
   const sdNameInput = document.getElementById('sd-player-name');
   if (sdNameInput) {
-    sdNameInput.value = localStorage.getItem('dg_player_name') || localStorage.getItem('catan_name') || localStorage.getItem('scrabble_name') || '';
+    const initialName = getSavedName();
+    if (initialName) {
+      sdNameInput.value = initialName;
+      localStorage.setItem('dg_player_name', initialName);
+    }
     sdNameInput.addEventListener('change', () => {
       const v = sdNameInput.value.trim().slice(0, 22);
       if (v) localStorage.setItem('dg_player_name', v);
@@ -268,19 +286,31 @@
     clearInterval(timerId);
     if (window.DGSfx) window.DGSfx.win();
     if (window.DGConfetti) window.DGConfetti();
-    const pName = ((sdNameInput ? sdNameInput.value : '') || localStorage.getItem('dg_player_name') || localStorage.getItem('catan_name') || '').trim().slice(0, 22);
+    const diffLabel = diff === 'easy' ? 'Fácil' : diff === 'medium' ? 'Medio' : 'Difícil';
+    const baseSub = `Dificultad: ${diffLabel} · Tiempo: ${formatTime(seconds)}`;
+    const pName = ((sdNameInput ? sdNameInput.value : '') || getSavedName()).trim().slice(0, 22);
+    modalIcon.textContent = '🏆';
+    modalTitle.textContent = '¡Sudoku Completado!';
+    modalSub.textContent = pName ? `${baseSub} · Guardando…` : `${baseSub} · Escribe tu nombre arriba para el ranking.`;
+    modal.classList.remove('hidden');
+
     if (pName) {
       localStorage.setItem('dg_player_name', pName);
       fetch('/api/leaderboard/score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ game: 'sudoku', name: pName, seconds, diff }),
-      }).catch(() => {});
+      })
+        .then((r) => (r.ok ? r.json() : { ok: false }))
+        .then((res) => {
+          modalSub.textContent = res && res.ok
+            ? `${baseSub} · ✅ Guardado en ranking semanal`
+            : `${baseSub} · ⚠️ No se pudo guardar en el servidor`;
+        })
+        .catch(() => {
+          modalSub.textContent = `${baseSub} · ⚠️ No se pudo guardar en el servidor`;
+        });
     }
-    modalIcon.textContent = '🏆';
-    modalTitle.textContent = '¡Sudoku Completado!';
-    modalSub.textContent = `Dificultad: ${diff === 'easy' ? 'Fácil' : diff === 'medium' ? 'Medio' : 'Difícil'} · Tiempo: ${formatTime(seconds)}${pName ? ' · Guardado en ranking semanal' : ''}`;
-    modal.classList.remove('hidden');
   }
 
   function enterNumber(num) {
@@ -417,6 +447,206 @@
       render();
     }
   });
+
+  // --- Versus Mode (/ws-sudoku) ---
+  let vsWs = null;
+  let vsState = { room: null, youId: null, game: null };
+  let vsActive = false;
+  let vsStartedRef = null;
+
+  const vsBar = document.getElementById('sd-vs-bar');
+  const vsModal = document.getElementById('sd-vs-modal');
+  const vsEntry = document.getElementById('sd-vs-entry');
+  const vsLobby = document.getElementById('sd-vs-lobby');
+  const vsCodeDisp = document.getElementById('sd-vs-code-display');
+  const vsPlayersEl = document.getElementById('sd-vs-players');
+  const vsErr = document.getElementById('sd-vs-err');
+  const vsStartBtn = document.getElementById('btn-vs-start');
+
+  function vsSend(payload) {
+    if (vsWs && vsWs.readyState === WebSocket.OPEN) vsWs.send(JSON.stringify(payload));
+  }
+
+  function vsConnect(onOpen) {
+    if (vsWs && vsWs.readyState === WebSocket.OPEN) { if (onOpen) onOpen(); return; }
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const sock = new WebSocket(`${proto}//${location.host}/ws-sudoku`);
+    vsWs = sock;
+    sock.addEventListener('open', () => { if (vsWs === sock && onOpen) onOpen(); });
+    sock.addEventListener('message', (ev) => {
+      if (vsWs !== sock) return;
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'error') {
+        vsErr.textContent = msg.message || 'Error en sala Versus.';
+        return;
+      }
+      if (msg.type === 'joined') {
+        vsErr.textContent = '';
+        const url = new URL(location.href);
+        url.searchParams.set('room', msg.code);
+        history.replaceState(null, '', url.toString());
+        return;
+      }
+      if (msg.type === 'left_room') {
+        vsState = { room: null, youId: null, game: null };
+        vsActive = false;
+        vsStartedRef = null;
+        vsBar.classList.add('hidden');
+        vsLobby.classList.add('hidden');
+        vsEntry.classList.remove('hidden');
+        btnHint.disabled = false;
+        return;
+      }
+      if (msg.type === 'state') {
+        vsState.room = msg.room;
+        vsState.youId = msg.youId;
+        vsState.game = msg.game;
+        renderVersus();
+      }
+    });
+  }
+
+  function countMyCorrectFilled() {
+    let n = 0;
+    for (let i = 0; i < 81; i++) {
+      if (puzzle[i] === 0 && board[i] === solution[i]) n++;
+    }
+    return n;
+  }
+
+  function reportVersusProgress(completed = false) {
+    if (!vsActive || !vsState.game || vsState.game.phase !== 'playing') return;
+    vsSend({
+      type: 'progress',
+      filledCount: countMyCorrectFilled(),
+      mistakes,
+      completed
+    });
+  }
+
+  function startVersusBoard(g) {
+    vsActive = true;
+    diff = g.diff || 'easy';
+    document.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('active', b.dataset.diff === diff));
+    solution = g.solution.slice();
+    puzzle = g.puzzle.slice();
+    board = g.puzzle.slice();
+    notes = Array.from({ length: 81 }, () => new Set());
+    selected = board.indexOf(0);
+    mistakes = 0;
+    hintsLeft = 0;
+    finished = false;
+    lastAnimatedIdx = -1;
+    modal.classList.add('hidden');
+    vsModal.classList.add('hidden');
+    mistakesEl.textContent = 'Errores: 0/3';
+    hintsLeftEl.textContent = '0';
+    btnHint.disabled = true;
+    statusEl.textContent = '⚔️ ¡Carrera Versus! Quien complete el tablero primero gana.';
+    startTimer();
+    render();
+    if (window.DGBanner) window.DGBanner('⚔️ ¡CARRERA SUDOKU!');
+  }
+
+  function renderVersus() {
+    if (!vsState.room) return;
+    vsEntry.classList.add('hidden');
+    vsLobby.classList.remove('hidden');
+    vsCodeDisp.textContent = vsState.room.code;
+    vsPlayersEl.innerHTML = vsState.room.players.map((p) =>
+      `<li><span style="width:10px;height:10px;border-radius:50%;background:${p.color.hex};display:inline-block"></span>${p.name}${p.isHost ? ' · Anfitrión' : ''}</li>`
+    ).join('');
+    const isHost = vsState.room.hostId === vsState.youId;
+    vsStartBtn.disabled = !isHost || vsState.room.players.length < 2;
+
+    const g = vsState.game;
+    if (!g) return;
+
+    if (g.startedAt !== vsStartedRef) {
+      vsStartedRef = g.startedAt;
+      startVersusBoard(g);
+    }
+
+    vsBar.classList.remove('hidden');
+    vsBar.innerHTML = g.players.map((p) => `
+      <div class="sd-vs-chip ${p.isMe ? 'me' : ''} ${p.status === 'eliminated' ? 'elim' : ''}">
+        <div class="sd-vs-chip-top">
+          <span>${p.status === 'finished' ? '🏆 ' : p.status === 'eliminated' ? '💥 ' : ''}${p.name}</span>
+          <span>${p.pct}% · ${p.mistakes}/3</span>
+        </div>
+        <div class="sd-vs-track"><div class="sd-vs-fill" style="width:${p.pct}%;background:${p.color.hex}"></div></div>
+      </div>
+    `).join('');
+
+    if (g.phase === 'finished' && !finished) {
+      finished = true;
+      clearInterval(timerId);
+      const winner = g.players.find((p) => p.id === g.winnerId);
+      const iWon = winner && winner.id === vsState.youId;
+      if (iWon) {
+        if (window.DGSfx) window.DGSfx.win();
+        if (window.DGConfetti) window.DGConfetti();
+      } else if (window.DGSfx) {
+        window.DGSfx.error();
+      }
+      modalIcon.textContent = iWon ? '🏆' : '⚔️';
+      modalTitle.textContent = iWon ? '¡Ganaste la carrera!' : `Ganó ${winner ? winner.name : 'tu rival'}`;
+      modalSub.textContent = winner && winner.finishSeconds
+        ? `Completado en ${formatTime(winner.finishSeconds)} · ${g.players.map((p) => `${p.name}: ${p.pct}%`).join(' | ')}`
+        : g.players.map((p) => `${p.name}: ${p.pct}%`).join(' | ');
+      modal.classList.remove('hidden');
+    }
+  }
+
+  // Hook progress reporting into enterNumber & checkWin
+  const origEnter = enterNumber;
+  enterNumber = function wrappedEnter(num) {
+    origEnter(num);
+    if (vsActive) {
+      let done = true;
+      for (let i = 0; i < 81; i++) {
+        if (board[i] !== solution[i]) { done = false; break; }
+      }
+      reportVersusProgress(done);
+    }
+  };
+
+  document.getElementById('btn-versus').addEventListener('click', () => {
+    vsErr.textContent = '';
+    vsModal.classList.remove('hidden');
+  });
+  document.getElementById('btn-vs-close').addEventListener('click', () => vsModal.classList.add('hidden'));
+  document.getElementById('btn-vs-create').addEventListener('click', () => {
+    const name = ((sdNameInput ? sdNameInput.value : '') || getSavedName() || 'Jugador 1').trim().slice(0, 18);
+    if (sdNameInput && !sdNameInput.value.trim()) sdNameInput.value = name;
+    localStorage.setItem('dg_player_name', name);
+    vsConnect(() => vsSend({ type: 'create_room', name, diff }));
+  });
+  document.getElementById('btn-vs-join').addEventListener('click', () => {
+    const code = (document.getElementById('sd-vs-code-input').value || '').trim().toUpperCase();
+    if (code.length < 4) { vsErr.textContent = 'Ingresa un código de 4 letras.'; return; }
+    const name = ((sdNameInput ? sdNameInput.value : '') || getSavedName() || 'Jugador').trim().slice(0, 18);
+    if (sdNameInput && !sdNameInput.value.trim()) sdNameInput.value = name;
+    localStorage.setItem('dg_player_name', name);
+    vsConnect(() => vsSend({ type: 'join_room', code, name }));
+  });
+  document.getElementById('btn-vs-copy').addEventListener('click', () => {
+    if (!vsState.room) return;
+    const url = `${location.origin}/sudoku?room=${vsState.room.code}`;
+    navigator.clipboard.writeText(url).then(
+      () => { vsErr.textContent = `✅ Enlace copiado: sala ${vsState.room.code}`; },
+      () => { vsErr.textContent = `Código: ${vsState.room.code}`; }
+    );
+  });
+  vsStartBtn.addEventListener('click', () => vsSend({ type: 'start_game' }));
+  document.getElementById('btn-vs-leave').addEventListener('click', () => vsSend({ type: 'leave_room' }));
+
+  // Auto-open Versus modal if ?room=CODE is present
+  const urlRoom = new URLSearchParams(location.search).get('room');
+  if (urlRoom) {
+    document.getElementById('sd-vs-code-input').value = urlRoom.toUpperCase();
+    vsModal.classList.remove('hidden');
+  }
 
   newGame();
 })();

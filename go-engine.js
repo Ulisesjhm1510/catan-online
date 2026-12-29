@@ -247,37 +247,101 @@ class GoGame {
   playBotTurn() {
     if (this.phase !== 'playing' || !this.currentPlayer.isBot) return null;
     const bot = this.currentPlayer;
-    if (this.lastMove && this.lastMove.pass && this.moveCount >= Math.min(20, this.size * 2)) {
+    const mySide = this.turn;
+    const oppSide = mySide === 'b' ? 'w' : 'b';
+
+    if (this.lastMove && this.lastMove.pass && this.moveCount >= Math.min(24, this.size * 2)) {
       return this.passTurn(bot.id);
     }
+
+    // Identify own groups in atari (1 liberty) and opponent groups in atari / 2 liberties
+    const savePoints = new Map();
+    const attackPoints = new Map();
+    const seen = new Set();
+    for (let r = 0; r < this.size; r++) {
+      for (let c = 0; c < this.size; c++) {
+        const side = this.board[r][c];
+        if (!side || seen.has(`${r},${c}`)) continue;
+        const grp = getGroupAndLiberties(this.board, r, c);
+        for (const [gr, gc] of grp.stones) seen.add(`${gr},${gc}`);
+        const libs = Array.from(grp.liberties);
+        if (side === mySide && libs.length === 1) {
+          savePoints.set(libs[0], (savePoints.get(libs[0]) || 0) + grp.stones.length);
+        } else if (side === oppSide && libs.length <= 2) {
+          for (const lb of libs) {
+            const val = libs.length === 1 ? (24 + grp.stones.length * 8) : (7 + grp.stones.length * 2);
+            attackPoints.set(lb, (attackPoints.get(lb) || 0) + val);
+          }
+        }
+      }
+    }
+
+    const starCoords = this.size === 9 ? [2, 4, 6] : this.size === 13 ? [3, 6, 9] : [3, 9, 15];
+    const starSet = new Set();
+    for (const sr of starCoords) for (const sc of starCoords) starSet.add(`${sr},${sc}`);
 
     const candidates = [];
     const mid = (this.size - 1) / 2;
     for (let r = 0; r < this.size; r++) {
       for (let c = 0; c < this.size; c++) {
         if (this.board[r][c] !== null) continue;
-        const sim = this.simulateMove(this.turn, r, c);
+        const sim = this.simulateMove(mySide, r, c);
         if (!sim || sim.illegal) continue;
-        let score = Math.random() * 1.2;
-        if (sim.capturedCount > 0) score += 20 + sim.capturedCount * 8;
-        if (sim.liberties === 1) score -= 12; // avoid self-atari
-        // Prefer playing near center/star points and near existing stones
-        const dist = Math.abs(r - mid) + Math.abs(c - mid);
-        score += Math.max(0, this.size - dist) * 0.25;
-        for (const [nr, nc] of neighbors(this.size, r, c)) {
-          if (this.board[nr][nc] !== null) score += 1.4;
+
+        const key = `${r},${c}`;
+        let score = Math.random() * 0.9;
+
+        // Capture opponent stones
+        if (sim.capturedCount > 0) score += 26 + sim.capturedCount * 10;
+
+        // Save own group in atari (only if move actually gives >1 liberties)
+        if (savePoints.has(key)) {
+          if (sim.liberties >= 2 || sim.capturedCount > 0) {
+            score += 22 + savePoints.get(key) * 6;
+          } else {
+            score -= 8; // pointless ladder/self-atari
+          }
         }
-        // Avoid filling own eyes
+
+        // Attack opponent low-liberty group
+        if (attackPoints.has(key) && sim.liberties >= 2) {
+          score += attackPoints.get(key);
+        }
+
+        // Avoid self-atari unless capturing
+        if (sim.liberties === 1 && sim.capturedCount === 0) score -= 22;
+
+        // Opening star points / 3rd-4th line preference
+        if (this.moveCount < this.size * 2 && starSet.has(key)) score += 5.5;
+        const distEdge = Math.min(r, c, this.size - 1 - r, this.size - 1 - c);
+        if (distEdge === 0) score -= 3.5;
+        else if (distEdge === 2 || distEdge === 3) score += 2.2;
+
+        // Local shape / contact with existing stones
         const adj = neighbors(this.size, r, c);
-        const allOwn = adj.every(([nr, nc]) => this.board[nr][nc] === this.turn);
-        if (allOwn && sim.capturedCount === 0) score -= 25;
+        let ownAdj = 0;
+        let oppAdj = 0;
+        for (const [nr, nc] of adj) {
+          if (this.board[nr][nc] === mySide) ownAdj++;
+          else if (this.board[nr][nc] === oppSide) oppAdj++;
+        }
+        if (oppAdj > 0 && sim.liberties >= 2) score += oppAdj * 1.9;
+        if (ownAdj > 0 && ownAdj < adj.length) score += ownAdj * 1.1;
+
+        // Never fill own true eye
+        if (ownAdj === adj.length && sim.capturedCount === 0) score -= 40;
+
+        // Slight center bias
+        const dist = Math.abs(r - mid) + Math.abs(c - mid);
+        score += Math.max(0, this.size - dist) * 0.15;
+
         candidates.push({ r, c, score });
       }
     }
 
     if (candidates.length === 0) return this.passTurn(bot.id);
     candidates.sort((a, b) => b.score - a.score);
-    if (candidates[0].score < -15) return this.passTurn(bot.id);
+    if (candidates[0].score < -5) return this.passTurn(bot.id);
     return this.playStone(bot.id, candidates[0].r, candidates[0].c);
   }
 

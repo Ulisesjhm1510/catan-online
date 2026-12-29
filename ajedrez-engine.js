@@ -491,26 +491,165 @@ class AjedrezGame {
   playBotTurn() {
     if (this.phase !== 'playing' || !this.currentPlayer.isBot) return null;
     const bot = this.currentPlayer;
-    const legal = this.getLegalMoves(this.turn);
+    const rootSide = this.turn;
+    const legal = this.getLegalMoves(rootSide);
     if (legal.length === 0) return null;
 
-    const scored = legal.map((mv) => {
-      let score = Math.random() * 0.6;
-      const target = mv.enPassant ? this.board[mv.fromR][mv.toC] : this.board[mv.toR][mv.toC];
-      const moving = this.board[mv.fromR][mv.fromC];
-      if (target) score += PIECE_VALUES[target.type] * 10 - PIECE_VALUES[moving.type] * 0.5;
-      if (mv.promo) score += 80;
-      if (mv.castle) score += 3;
-      const centerDist = Math.abs(mv.toR - 3.5) + Math.abs(mv.toC - 3.5);
-      score += (7 - centerDist) * 0.35;
-      const next = this.applyMoveToBoard(this.board, mv, 'q');
-      const opp = this.turn === 'w' ? 'b' : 'w';
-      if (inCheck(next, opp)) score += 2.5;
-      return { mv, score };
-    }).sort((a, b) => b.score - a.score);
+    const PST = {
+      p: [
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [50, 50, 50, 50, 50, 50, 50, 50],
+        [10, 10, 20, 30, 30, 20, 10, 10],
+        [5, 5, 10, 27, 27, 10, 5, 5],
+        [0, 0, 0, 24, 24, 0, 0, 0],
+        [5, -5, -10, 0, 0, -10, -5, 5],
+        [5, 10, 10, -20, -20, 10, 10, 5],
+        [0, 0, 0, 0, 0, 0, 0, 0]
+      ],
+      n: [
+        [-50, -40, -30, -30, -30, -30, -40, -50],
+        [-40, -20, 0, 0, 0, 0, -20, -40],
+        [-30, 0, 10, 15, 15, 10, 0, -30],
+        [-30, 5, 15, 20, 20, 15, 5, -30],
+        [-30, 0, 15, 20, 20, 15, 0, -30],
+        [-30, 5, 10, 15, 15, 10, 5, -30],
+        [-40, -20, 0, 5, 5, 0, -20, -40],
+        [-50, -40, -30, -30, -30, -30, -40, -50]
+      ],
+      b: [
+        [-20, -10, -10, -10, -10, -10, -10, -20],
+        [-10, 0, 0, 0, 0, 0, 0, -10],
+        [-10, 0, 6, 10, 10, 6, 0, -10],
+        [-10, 5, 6, 10, 10, 6, 5, -10],
+        [-10, 0, 10, 10, 10, 10, 0, -10],
+        [-10, 10, 10, 10, 10, 10, 10, -10],
+        [-10, 5, 0, 0, 0, 0, 5, -10],
+        [-20, -10, -10, -10, -10, -10, -10, -20]
+      ],
+      r: [
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [5, 10, 10, 10, 10, 10, 10, 5],
+        [-5, 0, 0, 0, 0, 0, 0, -5],
+        [-5, 0, 0, 0, 0, 0, 0, -5],
+        [-5, 0, 0, 0, 0, 0, 0, -5],
+        [-5, 0, 0, 0, 0, 0, 0, -5],
+        [-5, 0, 0, 0, 0, 0, 0, -5],
+        [0, 0, 0, 5, 5, 0, 0, 0]
+      ],
+      q: [
+        [-20, -10, -10, -5, -5, -10, -10, -20],
+        [-10, 0, 0, 0, 0, 0, 0, -10],
+        [-10, 0, 5, 5, 5, 5, 0, -10],
+        [-5, 0, 5, 5, 5, 5, 0, -5],
+        [0, 0, 5, 5, 5, 5, 0, -5],
+        [-10, 5, 5, 5, 5, 5, 0, -10],
+        [-10, 0, 5, 0, 0, 0, 0, -10],
+        [-20, -10, -10, -5, -5, -10, -10, -20]
+      ],
+      k: [
+        [-30, -40, -40, -50, -50, -40, -40, -30],
+        [-30, -40, -40, -50, -50, -40, -40, -30],
+        [-30, -40, -40, -50, -50, -40, -40, -30],
+        [-30, -40, -40, -50, -50, -40, -40, -30],
+        [-20, -30, -30, -40, -40, -30, -30, -20],
+        [-10, -20, -20, -20, -20, -20, -20, -10],
+        [20, 20, 0, 0, 0, 0, 20, 20],
+        [20, 30, 10, 0, 0, 10, 30, 20]
+      ]
+    };
 
-    const best = scored[0].mv;
-    return this.movePiece(bot.id, best.fromR, best.fromC, best.toR, best.toC, 'q');
+    const evaluateBoard = (b) => {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (!p) continue;
+          const base = PIECE_VALUES[p.type] * 100;
+          const table = PST[p.type];
+          const pstVal = table ? table[p.color === 'w' ? r : 7 - r][c] : 0;
+          const val = base + pstVal;
+          score += p.color === rootSide ? val : -val;
+        }
+      }
+      return score;
+    };
+
+    const orderMoves = (b, moves) => moves.sort((a, z) => {
+      const scoreM = (mv) => {
+        const tgt = mv.enPassant ? b[mv.fromR][mv.toC] : b[mv.toR][mv.toC];
+        const mov = b[mv.fromR][mv.fromC];
+        let s = 0;
+        if (tgt) s += PIECE_VALUES[tgt.type] * 10 - (mov ? PIECE_VALUES[mov.type] : 0);
+        if (mv.promo) s += 80;
+        if (mv.castle) s += 8;
+        return s;
+      };
+      return scoreM(z) - scoreM(a);
+    });
+
+    const origBoard = this.board;
+    const origEp = this.enPassant;
+    const origCastle = this.castling;
+    let nodes = 0;
+    const MAX_NODES = 2200;
+
+    const alphaBeta = (b, side, depth, alpha, beta) => {
+      nodes++;
+      if (depth === 0 || nodes >= MAX_NODES) return evaluateBoard(b);
+
+      this.board = b;
+      this.enPassant = null;
+      const moves = orderMoves(b, this.getLegalMoves(side));
+      if (moves.length === 0) {
+        if (inCheck(b, side)) return side === rootSide ? (-90000 - depth * 100) : (90000 + depth * 100);
+        return 0; // stalemate
+      }
+
+      const opp = side === 'w' ? 'b' : 'w';
+      if (side === rootSide) {
+        let best = -Infinity;
+        for (const mv of moves) {
+          const next = this.applyMoveToBoard(b, mv, 'q');
+          const val = alphaBeta(next, opp, depth - 1, alpha, beta);
+          if (val > best) best = val;
+          if (best > alpha) alpha = best;
+          if (alpha >= beta) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const mv of moves) {
+          const next = this.applyMoveToBoard(b, mv, 'q');
+          const val = alphaBeta(next, opp, depth - 1, alpha, beta);
+          if (val < best) best = val;
+          if (best < beta) beta = best;
+          if (alpha >= beta) break;
+        }
+        return best;
+      }
+    };
+
+    let bestMove = legal[0];
+    let bestVal = -Infinity;
+    const orderedRoot = orderMoves(origBoard, [...legal]);
+    const oppRoot = rootSide === 'w' ? 'b' : 'w';
+
+    try {
+      for (const mv of orderedRoot) {
+        const next = this.applyMoveToBoard(origBoard, mv, 'q');
+        const val = alphaBeta(next, oppRoot, 2, -Infinity, Infinity) + (mv.castle ? 20 : 0) + Math.random() * 4;
+        if (val > bestVal) {
+          bestVal = val;
+          bestMove = mv;
+        }
+      }
+    } finally {
+      this.board = origBoard;
+      this.enPassant = origEp;
+      this.castling = origCastle;
+    }
+
+    return this.movePiece(bot.id, bestMove.fromR, bestMove.fromC, bestMove.toR, bestMove.toC, 'q');
   }
 
   getStateFor(viewerId) {

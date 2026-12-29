@@ -315,9 +315,61 @@ html, body {
 @media (max-width: 720px) {
   .sd-topbar { padding: 6px 10px; gap: 6px; }
   .sd-grid {
-    width: min(400px, 94vw, 52dvh);
-    height: min(400px, 94vw, 52dvh);
+    width: min(400px, 94vw, 50dvh);
+    height: min(400px, 94vw, 50dvh);
   }
   .sd-num { height: 42px; font-size: 1.05rem; }
   .sd-tool-btn { font-size: 0.72rem; padding: 6px 4px; }
 }
+
+.sd-btn-vs {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  border-color: transparent;
+}
+.sd-vs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(560px, 96vw);
+}
+.sd-vs-bar.hidden { display: none; }
+.sd-vs-chip {
+  flex: 1 1 130px;
+  max-width: 220px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 6px 9px;
+  font-size: 0.76rem;
+}
+.sd-vs-chip.me { border-color: #38bdf8; }
+.sd-vs-chip.elim { opacity: 0.55; border-color: #f43f5e; }
+.sd-vs-chip-top { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 4px; }
+.sd-vs-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.sd-vs-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+.sd-vs-card { max-width: 380px; text-align: left; }
+.sd-vs-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.sd-vs-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+.sd-vs-full { width: 100%; padding: 10px; margin-bottom: 10px; }
+.sd-vs-join { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sd-vs-join input {
+  background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border); color: #fff;
+  border-radius: 9px; padding: 8px 10px; text-transform: uppercase; text-align: center;
+  font-weight: 800; letter-spacing: 0.18em;
+}
+.sd-vs-code-box {
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(30, 41, 59, 0.7); padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+}
+.sd-vs-code-box strong { color: #fde047; letter-spacing: 0.18em; font-size: 1.1rem; }
+.sd-vs-players { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.sd-vs-players li {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.06); font-size: 0.84rem; font-weight: 700;
+}
+.sd-vs-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sd-vs-err { color: #fda4af; font-size: 0.8rem; min-height: 1.1em; margin-top: 8px; margin-bottom: 0; }
+

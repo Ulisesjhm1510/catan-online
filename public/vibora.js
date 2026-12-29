@@ -191,45 +191,78 @@
     updateHud();
   }
 
+  const NAME_KEYS = [
+    'dg_player_name', 'catan_name', 'scrabble_name', 'gf_name',
+    'cuatro_name', 'ajedrez_name', 'go_name', 'dibuja_name',
+    'flota_name', 'cartas_name', 'filtro_name', 'brote_name'
+  ];
+
+  function getSavedName() {
+    for (const k of NAME_KEYS) {
+      const v = (localStorage.getItem(k) || '').trim();
+      if (v) return v.slice(0, 22);
+    }
+    return '';
+  }
+
   function getPlayerName() {
     const inp = document.getElementById('vb-player-name');
-    const raw = (inp ? inp.value : '').trim() || localStorage.getItem('dg_player_name') || localStorage.getItem('catan_name') || '';
+    const raw = (inp ? inp.value : '').trim() || getSavedName();
     return raw.trim().slice(0, 22);
   }
 
   function submitWeeklyScore(pts) {
     const name = getPlayerName();
-    if (!name || pts <= 0) return;
+    if (!name || pts <= 0) return Promise.resolve({ ok: false, missingName: !name });
     localStorage.setItem('dg_player_name', name);
-    fetch('/api/leaderboard/score', {
+    return fetch('/api/leaderboard/score', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ game: 'vibora', name, score: pts }),
-    }).catch(() => {});
+    })
+      .then((r) => (r.ok ? r.json() : { ok: false }))
+      .catch(() => ({ ok: false }));
   }
 
   const nameInputEl = document.getElementById('vb-player-name');
   if (nameInputEl) {
-    nameInputEl.value = localStorage.getItem('dg_player_name') || localStorage.getItem('catan_name') || localStorage.getItem('scrabble_name') || '';
+    const initialName = getSavedName();
+    if (initialName) {
+      nameInputEl.value = initialName;
+      localStorage.setItem('dg_player_name', initialName);
+    }
     nameInputEl.addEventListener('change', () => {
       const v = nameInputEl.value.trim().slice(0, 22);
       if (v) localStorage.setItem('dg_player_name', v);
     });
   }
 
-  function gameOver() {
+  function finishWithScore(icon, title, baseMsg, btnLabel) {
     state = 'over';
+    showOverlay(icon, title, baseMsg, btnLabel);
+    if (score <= 0) return;
+    if (!getPlayerName()) {
+      ovSub.textContent = `${baseMsg} · Escribe tu nombre arriba para guardar tu récord.`;
+      return;
+    }
+    submitWeeklyScore(score).then((res) => {
+      if (state !== 'over') return;
+      if (res && res.ok) {
+        ovSub.textContent = `${baseMsg} · ✅ Guardado en el ranking semanal`;
+      } else {
+        ovSub.textContent = `${baseMsg} · ⚠️ No se pudo guardar en el servidor`;
+      }
+    });
+  }
+
+  function gameOver() {
     playSfx('error');
-    submitWeeklyScore(score);
-    const saved = getPlayerName() && score > 0 ? ' · ¡Guardado en el ranking semanal!' : '';
-    showOverlay('💥', '¡Fin de la partida!', `Puntuación: ${score} · Récord: ${bestScore}${saved}`, '↻ Jugar de nuevo');
+    finishWithScore('💥', '¡Fin de la partida!', `Puntuación: ${score} · Récord: ${bestScore}`, '↻ Jugar de nuevo');
   }
 
   function gameWin() {
-    state = 'over';
     playSfx('win');
-    submitWeeklyScore(score);
-    showOverlay('🏆', '¡Tablero completo!', `¡Leyenda! Conseguiste ${score} puntos.`, '↻ Jugar de nuevo');
+    finishWithScore('🏆', '¡Tablero completo!', `¡Leyenda! Conseguiste ${score} puntos.`, '↻ Jugar de nuevo');
   }
 
   function draw(now) {
@@ -430,6 +463,194 @@
       updateHud();
     });
   });
+
+  // --- Versus Survival Mode (/ws-vibora) ---
+  let vsWs = null;
+  let vsState = { room: null, youId: null, game: null };
+  let vsActive = false;
+  let vsStartRef = null;
+  let vsStartTimeMs = 0;
+  let vsCountdownTimer = null;
+  let vsHeartbeat = null;
+
+  const vsBar = document.getElementById('vb-vs-bar');
+  const vsModal = document.getElementById('vb-vs-modal');
+  const vsEntry = document.getElementById('vb-vs-entry');
+  const vsLobby = document.getElementById('vb-vs-lobby');
+  const vsCodeDisp = document.getElementById('vb-vs-code-display');
+  const vsPlayersEl = document.getElementById('vb-vs-players');
+  const vsErr = document.getElementById('vb-vs-err');
+  const vsStartBtn = document.getElementById('btn-vs-start');
+
+  function vsSend(payload) {
+    if (vsWs && vsWs.readyState === WebSocket.OPEN) vsWs.send(JSON.stringify(payload));
+  }
+
+  function vsConnect(onOpen) {
+    if (vsWs && vsWs.readyState === WebSocket.OPEN) { if (onOpen) onOpen(); return; }
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const sock = new WebSocket(`${proto}//${location.host}/ws-vibora`);
+    vsWs = sock;
+    sock.addEventListener('open', () => { if (vsWs === sock && onOpen) onOpen(); });
+    sock.addEventListener('message', (ev) => {
+      if (vsWs !== sock) return;
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'error') { vsErr.textContent = msg.message || 'Error en sala Versus.'; return; }
+      if (msg.type === 'joined') {
+        vsErr.textContent = '';
+        const url = new URL(location.href);
+        url.searchParams.set('room', msg.code);
+        history.replaceState(null, '', url.toString());
+        return;
+      }
+      if (msg.type === 'left_room') {
+        vsState = { room: null, youId: null, game: null };
+        vsActive = false;
+        vsStartRef = null;
+        clearInterval(vsHeartbeat);
+        clearInterval(vsCountdownTimer);
+        vsBar.classList.add('hidden');
+        vsLobby.classList.add('hidden');
+        vsEntry.classList.remove('hidden');
+        return;
+      }
+      if (msg.type === 'state') {
+        vsState.room = msg.room;
+        vsState.youId = msg.youId;
+        vsState.game = msg.game;
+        renderVersus();
+      }
+    });
+  }
+
+  function beginVersusCountdown(g) {
+    vsActive = true;
+    speedKey = g.speed || 'normal';
+    wallMode = g.wallMode || 'classic';
+    document.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b.dataset.speed === speedKey));
+    document.querySelectorAll('[data-walls]').forEach((b) => b.classList.toggle('active', b.dataset.walls === wallMode));
+    vsModal.classList.add('hidden');
+    resetGame(false);
+    clearInterval(vsCountdownTimer);
+    clearInterval(vsHeartbeat);
+
+    const delay = Math.max(400, (g.startAt || Date.now()) - (g.now || Date.now()));
+    const targetLocal = Date.now() + delay;
+    vsStartTimeMs = targetLocal;
+
+    const tickCd = () => {
+      const rem = Math.ceil((targetLocal - Date.now()) / 1000);
+      if (rem > 0) {
+        showOverlay('⚔️', `Empieza en ${rem}...`, '¡Sobrevive más tiempo que tus rivales!', 'Listo');
+      } else {
+        clearInterval(vsCountdownTimer);
+        resetGame(true);
+        vsHeartbeat = setInterval(() => {
+          if (vsActive && state === 'playing') {
+            vsSend({ type: 'progress', score, alive: true, survivedMs: Math.max(0, Date.now() - vsStartTimeMs) });
+          }
+        }, 1200);
+      }
+    };
+    tickCd();
+    vsCountdownTimer = setInterval(tickCd, 250);
+  }
+
+  function renderVersus() {
+    if (!vsState.room) return;
+    vsEntry.classList.add('hidden');
+    vsLobby.classList.remove('hidden');
+    vsCodeDisp.textContent = vsState.room.code;
+    vsPlayersEl.innerHTML = vsState.room.players.map((p) =>
+      `<li><span style="width:10px;height:10px;border-radius:50%;background:${p.color.hex};display:inline-block"></span>${p.name}${p.isHost ? ' · Anfitrión' : ''}</li>`
+    ).join('');
+    const isHost = vsState.room.hostId === vsState.youId;
+    vsStartBtn.disabled = !isHost || vsState.room.players.length < 2;
+
+    const g = vsState.game;
+    if (!g) return;
+
+    if (g.startAt !== vsStartRef) {
+      vsStartRef = g.startAt;
+      beginVersusCountdown(g);
+    }
+
+    vsBar.classList.remove('hidden');
+    vsBar.innerHTML = g.players.map((p) => {
+      const sec = Math.floor((p.survivedMs || 0) / 1000);
+      return `<span class="vb-vs-chip ${p.isMe ? 'me' : ''} ${p.alive ? '' : 'dead'}">${p.alive ? '🟢' : '💀'} ${p.name} · ${sec}s · ${p.score}pts</span>`;
+    }).join('');
+
+    if (g.phase === 'finished') {
+      clearInterval(vsHeartbeat);
+      const winner = g.players.find((p) => p.id === g.winnerId);
+      const iWon = winner && winner.id === vsState.youId;
+      if (state === 'playing') state = 'over';
+      if (iWon) {
+        playSfx('win');
+        if (window.DGConfetti) window.DGConfetti();
+      }
+      showOverlay(
+        iWon ? '🏆' : '⚔️',
+        iWon ? '¡Última víbora en pie!' : `Ganó ${winner ? winner.name : 'tu rival'}`,
+        g.players.map((p) => `${p.name}: ${Math.floor((p.survivedMs || 0) / 1000)}s (${p.score}pts)`).join(' · '),
+        isHost ? '↻ Revancha Versus' : 'Esperando anfitrión'
+      );
+    }
+  }
+
+  // Report death in Versus mode
+  const origFinishWithScore = finishWithScore;
+  finishWithScore = function wrappedFinish(icon, title, baseMsg, btnLabel) {
+    origFinishWithScore(icon, title, baseMsg, btnLabel);
+    if (vsActive && vsState.game && vsState.game.phase === 'playing') {
+      clearInterval(vsHeartbeat);
+      vsSend({ type: 'progress', score, alive: false, survivedMs: Math.max(0, Date.now() - vsStartTimeMs) });
+    }
+  };
+
+  btnStart.addEventListener('click', (e) => {
+    if (vsActive && vsState.room && vsState.game && vsState.game.phase === 'finished') {
+      e.stopImmediatePropagation();
+      if (vsState.room.hostId === vsState.youId) vsSend({ type: 'restart_game' });
+    }
+  }, true);
+
+  document.getElementById('btn-versus').addEventListener('click', () => {
+    vsErr.textContent = '';
+    vsModal.classList.remove('hidden');
+  });
+  document.getElementById('btn-vs-close').addEventListener('click', () => vsModal.classList.add('hidden'));
+  document.getElementById('btn-vs-create').addEventListener('click', () => {
+    const name = (getPlayerName() || 'Jugador 1').slice(0, 18);
+    if (nameInputEl && !nameInputEl.value.trim()) nameInputEl.value = name;
+    localStorage.setItem('dg_player_name', name);
+    vsConnect(() => vsSend({ type: 'create_room', name, speed: speedKey, wallMode }));
+  });
+  document.getElementById('btn-vs-join').addEventListener('click', () => {
+    const code = (document.getElementById('vb-vs-code-input').value || '').trim().toUpperCase();
+    if (code.length < 4) { vsErr.textContent = 'Ingresa un código de 4 letras.'; return; }
+    const name = (getPlayerName() || 'Jugador').slice(0, 18);
+    if (nameInputEl && !nameInputEl.value.trim()) nameInputEl.value = name;
+    localStorage.setItem('dg_player_name', name);
+    vsConnect(() => vsSend({ type: 'join_room', code, name }));
+  });
+  document.getElementById('btn-vs-copy').addEventListener('click', () => {
+    if (!vsState.room) return;
+    const url = `${location.origin}/vibora?room=${vsState.room.code}`;
+    navigator.clipboard.writeText(url).then(
+      () => { vsErr.textContent = `✅ Enlace copiado: sala ${vsState.room.code}`; },
+      () => { vsErr.textContent = `Código: ${vsState.room.code}`; }
+    );
+  });
+  vsStartBtn.addEventListener('click', () => vsSend({ type: 'start_game' }));
+  document.getElementById('btn-vs-leave').addEventListener('click', () => vsSend({ type: 'leave_room' }));
+
+  const vbUrlRoom = new URLSearchParams(location.search).get('room');
+  if (vbUrlRoom) {
+    document.getElementById('vb-vs-code-input').value = vbUrlRoom.toUpperCase();
+    vsModal.classList.remove('hidden');
+  }
 
   applyTheme();
   resetGame(false);

@@ -265,7 +265,7 @@ class CartasGame {
 
     // Catch any rival who forgot ¡Última!
     for (const other of this.players) {
-      if (other.id !== botId && other.hand.length === 1 && !other.saidLast && Math.random() < 0.7) {
+      if (other.id !== botId && other.hand.length === 1 && !other.saidLast && Math.random() < 0.85) {
         try { this.catchForgotLast(botId, other.id); } catch (_e) { /* ignore */ }
       }
     }
@@ -274,11 +274,31 @@ class CartasGame {
 
     const playable = bot.hand.filter((c) => this.canPlayCard(c) && (!this.drawnCardId || c.id === this.drawnCardId));
     if (playable.length > 0) {
-      // Prefer non-wild action/number first to save wilds
-      const preferred =
-        playable.find((c) => c.type === 'action') ||
-        playable.find((c) => c.type === 'number') ||
-        playable[0];
+      const nextP = this.players[this.nextIndex(1)];
+      const nextDanger = nextP && nextP.id !== botId && nextP.hand.length <= 2;
+      const colorCounts = { red: 0, blue: 0, green: 0, yellow: 0 };
+      for (const c of bot.hand) {
+        if (COLORS.includes(c.color)) colorCounts[c.color]++;
+      }
+
+      const scored = playable.map((c) => {
+        let s = 0;
+        if (c.color === 'wild') {
+          s = nextDanger && c.value === 'wild4' ? 45 : -20;
+          if (c.value === 'wild4') s -= 5;
+        } else {
+          s += (colorCounts[c.color] || 0) * 3;
+          if (c.type === 'action') {
+            if (nextDanger) s += (c.value === 'draw2' ? 50 : 38);
+            else s += 12;
+          } else {
+            s += Number(c.value) || 0;
+          }
+        }
+        return { c, s };
+      }).sort((a, b) => b.s - a.s);
+
+      const preferred = scored[0].c;
       const chosen = preferred.color === 'wild' ? this.chooseBotColor(bot) : null;
       this.playCard(botId, preferred.id, chosen);
       return;

@@ -266,49 +266,95 @@ class BroteGame {
     const bot = this.getPlayer(botId);
     if (!bot || this.currentPlayer.id !== botId || this.phase !== 'playing') return;
 
-    // 1. Place new organ
-    for (const c of bot.hand) {
-      if (c.type === 'organ' && (c.color === 'wild' || !bot.organs.some((o) => o.color === c.color))) {
-        this.playCard(botId, c.id);
-        return;
+    const rivalsByThreat = this.players
+      .filter((p) => p.id !== botId)
+      .sort((a, b) => this.countHealthyUnique(b) - this.countHealthyUnique(a));
+    const leader = rivalsByThreat[0];
+    const leaderThreat = leader && this.countHealthyUnique(leader) >= 3;
+
+    // 0. If bot can win right now by placing 4th healthy organ or curing its infected 4th organ
+    const myHealthy = this.countHealthyUnique(bot);
+    if (myHealthy >= 3) {
+      for (const c of bot.hand) {
+        if (c.type === 'organ' && (c.color === 'wild' || !bot.organs.some((o) => o.color === c.color))) {
+          this.playCard(botId, c.id);
+          return;
+        }
+        if (c.type === 'medicine') {
+          const inf = bot.organs.find((o) => o.viruses > 0 && colorsMatch(c.color, o.color));
+          if (inf) { this.playCard(botId, c.id, { targetOrganId: inf.id }); return; }
+        }
       }
     }
-    // 2. Cure infected organ or vaccinate/immunize own organ
+
+    // 1. If a rival has 3 healthy organs, disrupt them immediately (steal or infect)
+    if (leaderThreat) {
+      const stealCard = bot.hand.find((c) => c.type === 'treatment' && c.action === 'steal');
+      if (stealCard) {
+        const target = leader.organs.find((o) => o.medicines < 2 && o.viruses === 0 && (o.color === 'wild' || !bot.organs.some((b) => b.color === o.color)));
+        if (target) { this.playCard(botId, stealCard.id, { targetPlayerId: leader.id, targetOrganId: target.id }); return; }
+      }
+      for (const c of bot.hand) {
+        if (c.type === 'virus') {
+          const target = leader.organs.find((o) => o.medicines < 2 && o.viruses === 0 && colorsMatch(c.color, o.color))
+            || leader.organs.find((o) => o.medicines < 2 && colorsMatch(c.color, o.color));
+          if (target) { this.playCard(botId, c.id, { targetPlayerId: leader.id, targetOrganId: target.id }); return; }
+        }
+      }
+    }
+
+    // 2. Place new organ (prefer colored before wild)
+    const normalOrgan = bot.hand.find((c) => c.type === 'organ' && c.color !== 'wild' && !bot.organs.some((o) => o.color === c.color));
+    if (normalOrgan) { this.playCard(botId, normalOrgan.id); return; }
+    const wildOrgan = bot.hand.find((c) => c.type === 'organ' && c.color === 'wild' && !bot.organs.some((o) => o.color === 'wild'));
+    if (wildOrgan) { this.playCard(botId, wildOrgan.id); return; }
+
+    // 3. Cure infected own organ first, then vaccinate/immunize
     for (const c of bot.hand) {
       if (c.type === 'medicine') {
         const infected = bot.organs.find((o) => o.viruses > 0 && colorsMatch(c.color, o.color));
         if (infected) { this.playCard(botId, c.id, { targetOrganId: infected.id }); return; }
-        const vac = bot.organs.find((o) => o.medicines < 2 && colorsMatch(c.color, o.color));
-        if (vac) { this.playCard(botId, c.id, { targetOrganId: vac.id }); return; }
       }
     }
-    // 3. Global cure if infected
     const cureAll = bot.hand.find((c) => c.type === 'treatment' && c.action === 'cure_all');
     if (cureAll && bot.organs.some((o) => o.viruses > 0)) {
       this.playCard(botId, cureAll.id);
       return;
     }
-    // 4. Steal a healthy organ if needed
+    for (const c of bot.hand) {
+      if (c.type === 'medicine') {
+        const oneMed = bot.organs.find((o) => o.medicines === 1 && o.viruses === 0 && colorsMatch(c.color, o.color));
+        if (oneMed) { this.playCard(botId, c.id, { targetOrganId: oneMed.id }); return; }
+        const zeroMed = bot.organs.find((o) => o.medicines === 0 && o.viruses === 0 && colorsMatch(c.color, o.color));
+        if (zeroMed) { this.playCard(botId, c.id, { targetOrganId: zeroMed.id }); return; }
+      }
+    }
+
+    // 4. Steal or infect strongest rival
     const stealCard = bot.hand.find((c) => c.type === 'treatment' && c.action === 'steal');
     if (stealCard) {
-      for (const opp of this.players) {
-        if (opp.id === botId) continue;
+      for (const opp of rivalsByThreat) {
         const target = opp.organs.find((o) => o.medicines < 2 && (o.color === 'wild' || !bot.organs.some((b) => b.color === o.color)));
         if (target) { this.playCard(botId, stealCard.id, { targetPlayerId: opp.id, targetOrganId: target.id }); return; }
       }
     }
-    // 5. Infect a rival organ
     for (const c of bot.hand) {
       if (c.type === 'virus') {
-        for (const opp of this.players) {
-          if (opp.id === botId) continue;
+        for (const opp of rivalsByThreat) {
           const target = opp.organs.find((o) => o.medicines < 2 && colorsMatch(c.color, o.color));
           if (target) { this.playCard(botId, c.id, { targetPlayerId: opp.id, targetOrganId: target.id }); return; }
         }
       }
     }
-    // 6. Otherwise discard 1-2 cards
-    this.discardCards(botId, bot.hand.slice(0, Math.min(2, bot.hand.length)).map((c) => c.id));
+
+    // 5. Smart discard: drop duplicate organs or unusable cards first
+    const redundant = bot.hand.filter((c) =>
+      c.type === 'organ' && c.color !== 'wild' && bot.organs.some((o) => o.color === c.color)
+    );
+    const toDrop = redundant.length > 0
+      ? redundant.slice(0, 2)
+      : bot.hand.slice(0, Math.min(2, bot.hand.length));
+    this.discardCards(botId, toDrop.map((c) => c.id));
   }
 
   getStateFor(viewerId) {

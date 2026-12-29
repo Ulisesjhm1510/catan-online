@@ -131,14 +131,47 @@ input[type="text"] {
   aspect-ratio: 1 / 1; width: 100%;
 }
 .flota-cell {
-  border-radius: 5px; border: 1px solid rgba(125, 211, 252, 0.2);
-  background: #0c4a6e; cursor: pointer; padding: 0; display: grid; place-items: center;
-  font-size: 0.78rem; color: #fff; font-weight: 900;
+  border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.34);
+  background: linear-gradient(180deg, #0c3b66 0%, #082a4a 100%);
+  cursor: pointer; padding: 0; display: grid; place-items: center;
+  font-size: 0.78rem; color: #fff; font-weight: 900; position: relative;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
 }
-.flota-cell.ship { background: #475569; border-color: #94a3b8; }
-.flota-cell.miss { background: #1e3a5f; color: #7dd3fc; }
-.flota-cell.hit { background: #ea580c; border-color: #fdba74; }
-.flota-cell.sunk { background: #be123c; border-color: #fda4af; }
+.flota-cell.ship {
+  background: linear-gradient(145deg, #94a3b8 0%, #64748b 60%, #475569 100%);
+  border-color: #cbd5e1;
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -2px 4px rgba(15, 23, 42, 0.6);
+}
+.flota-cell.miss {
+  background: linear-gradient(180deg, #0b3358 0%, #07233f 100%);
+  color: transparent;
+}
+.flota-cell.miss::after {
+  content: '';
+  width: 46%; height: 46%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1 75%, #94a3b8);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+.flota-cell.hit {
+  background: linear-gradient(180deg, #7c2d12 0%, #451a03 100%);
+  border-color: #fb923c; color: transparent;
+}
+.flota-cell.hit::after {
+  content: '';
+  width: 54%; height: 54%; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fecaca, #ef4444 55%, #991b1b);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.85), 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+.flota-cell.sunk {
+  background: linear-gradient(180deg, #881337 0%, #4c0519 100%);
+  border-color: #fda4af; color: transparent;
+}
+.flota-cell.sunk::after {
+  content: '';
+  width: 58%; height: 58%; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fde047, #dc2626 60%, #7f1d1d);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.95);
+}
 .flota-cell.enemy-cell:hover:not(.miss):not(.hit):not(.sunk) { outline: 2px solid #fde047; z-index: 2; }
 
 /* Right drawer */

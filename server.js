@@ -64,6 +64,16 @@ const {
   AVATAR_COLORS: GOLF_COLORS
 } = require('./golf-engine');
 
+const {
+  SudokuVersusGame,
+  AVATAR_COLORS: SUDOKU_COLORS
+} = require('./sudoku-versus-engine');
+
+const {
+  ViboraVersusGame,
+  AVATAR_COLORS: VIBORA_COLORS
+} = require('./vibora-versus-engine');
+
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
@@ -141,11 +151,13 @@ app.get(['/sudoku', '/sudoku/'], (_req, res) => {
 app.use(express.json({ limit: '16kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/leaderboard', (_req, res) => {
+app.get('/api/leaderboard', async (_req, res) => {
+  await leaderboard.ensureLoaded();
   res.json(leaderboard.getSummary());
 });
 
-app.post('/api/leaderboard/score', (req, res) => {
+app.post('/api/leaderboard/score', async (req, res) => {
+  await leaderboard.ensureLoaded();
   const { game, name, score, seconds, diff } = req.body || {};
   let ok = false;
   if (game === 'vibora') {
@@ -155,6 +167,7 @@ app.post('/api/leaderboard/score', (req, res) => {
   } else {
     return res.status(400).json({ ok: false, error: 'Juego no soportado.' });
   }
+  await leaderboard._saveChain;
   res.json({ ok, summary: leaderboard.getSummary() });
 });
 
@@ -185,7 +198,9 @@ app.get('/health', (_req, res) => {
     ajedrezRooms: ajedrezRooms.size,
     goRooms: goRooms.size,
     dibujaRooms: dibujaRooms.size,
-    golfRooms: golfRooms.size
+    golfRooms: golfRooms.size,
+    sudokuRooms: sudokuRooms.size,
+    viboraRooms: viboraRooms.size
   });
 });
 
@@ -200,6 +215,8 @@ const ajedrezRooms = new Map();
 const goRooms = new Map();
 const dibujaRooms = new Map();
 const golfRooms = new Map();
+const sudokuRooms = new Map();
+const viboraRooms = new Map();
 
 function defaultSettings() {
   return {
@@ -935,6 +952,8 @@ wss.on('connection', (ws, req) => {
   if (wsPath === '/ws-golf') { attachGolfSocket(ws); return; }
   if (wsPath === '/ws-go') { attachGoSocket(ws); return; }
   if (wsPath === '/ws-dibuja') { attachDibujaSocket(ws); return; }
+  if (wsPath === '/ws-sudoku') { attachSudokuSocket(ws); return; }
+  if (wsPath === '/ws-vibora') { attachViboraSocket(ws); return; }
   let currentRoom = null;
   let currentPlayer = null;
 
@@ -3536,9 +3555,287 @@ function attachGolfSocket(ws) {
   });
 }
 
+// --- Sudoku Maestro Versus (/ws-sudoku) ---
+
+function broadcastSudokuRoom(room) {
+  maybeRecordWin(room, 'sudoku_vs');
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    connected: Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: SUDOKU_COLORS[idx % SUDOKU_COLORS.length]
+  }));
+  for (const p of room.players) {
+    if (!p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        diff: room.diff,
+        started: Boolean(room.game),
+        players: lobbyPlayers
+      },
+      youId: p.id,
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+}
+
+function attachSudokuSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+    try {
+      switch (msg.type) {
+        case 'ping': { sendJson(ws, { type: 'pong' }); break; }
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const diff = ['easy', 'medium', 'hard'].includes(msg.diff) ? msg.diff : 'easy';
+          const code = generateSimpleCode(sudokuRooms);
+          const player = { id: generateId('sdp'), token: generateId('sdt'), name, isBot: false, ws };
+          const room = { code, hostId: player.id, diff, players: [player], game: null, createdAt: Date.now() };
+          sudokuRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastSudokuRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = sudokuRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (token) {
+            const existing = room.players.find((p) => p.token === token);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastSudokuRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La carrera ya comenzó.');
+          if (room.players.length >= 4) throw new Error('Sala llena (máximo 4 jugadores).');
+          const player = { id: generateId('sdp'), token: generateId('sdt'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastSudokuRoom(room);
+          break;
+        }
+        case 'set_diff': {
+          if (!currentRoom || !currentPlayer || currentRoom.hostId !== currentPlayer.id || currentRoom.game) return;
+          if (['easy', 'medium', 'hard'].includes(msg.diff)) {
+            currentRoom.diff = msg.diff;
+            broadcastSudokuRoom(currentRoom);
+          }
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan al menos 2 jugadores para Versus.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, color: SUDOKU_COLORS[i % SUDOKU_COLORS.length]
+          }));
+          currentRoom.game = new SudokuVersusGame(payload, currentRoom.diff);
+          broadcastSudokuRoom(currentRoom);
+          break;
+        }
+        case 'progress': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) return;
+          currentRoom.game.updateProgress(currentPlayer.id, {
+            filledCount: msg.filledCount,
+            mistakes: msg.mistakes,
+            completed: Boolean(msg.completed)
+          });
+          broadcastSudokuRoom(currentRoom);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          room.players = room.players.filter((p) => p.id !== leaving.id);
+          if (room.players.length === 0) sudokuRooms.delete(room.code);
+          else {
+            if (room.hostId === leaving.id) room.hostId = room.players[0].id;
+            broadcastSudokuRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Sudoku Versus.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastSudokuRoom(currentRoom);
+    }
+  });
+}
+
+// --- Víbora Retro Versus (/ws-vibora) ---
+
+function broadcastViboraRoom(room) {
+  maybeRecordWin(room, 'vibora_vs');
+  const lobbyPlayers = room.players.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    connected: Boolean(p.ws && p.ws.readyState === 1),
+    isHost: p.id === room.hostId,
+    color: VIBORA_COLORS[idx % VIBORA_COLORS.length]
+  }));
+  for (const p of room.players) {
+    if (!p.ws || p.ws.readyState !== 1) continue;
+    sendJson(p.ws, {
+      type: 'state',
+      room: {
+        code: room.code,
+        hostId: room.hostId,
+        speed: room.speed,
+        wallMode: room.wallMode,
+        started: Boolean(room.game),
+        players: lobbyPlayers
+      },
+      youId: p.id,
+      game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+}
+
+function attachViboraSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch (_e) { return; }
+    try {
+      switch (msg.type) {
+        case 'ping': { sendJson(ws, { type: 'pong' }); break; }
+        case 'create_room': {
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
+          const code = generateSimpleCode(viboraRooms);
+          const player = { id: generateId('vbp'), token: generateId('vbt'), name, isBot: false, ws };
+          const room = {
+            code,
+            hostId: player.id,
+            speed: ['slow', 'normal', 'turbo'].includes(msg.speed) ? msg.speed : 'normal',
+            wallMode: msg.wallMode === 'wrap' ? 'wrap' : 'classic',
+            players: [player],
+            game: null,
+            createdAt: Date.now()
+          };
+          viboraRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastViboraRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador';
+          const token = msg.token || null;
+          const room = viboraRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (token) {
+            const existing = room.players.find((p) => p.token === token);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
+              broadcastViboraRoom(room);
+              return;
+            }
+          }
+          if (room.game) throw new Error('La partida de supervivencia ya comenzó.');
+          if (room.players.length >= 6) throw new Error('Sala llena (máximo 6 jugadores).');
+          const player = { id: generateId('vbp'), token: generateId('vbt'), name, isBot: false, ws };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          broadcastViboraRoom(room);
+          break;
+        }
+        case 'start_game':
+        case 'restart_game': {
+          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
+          if (currentRoom.players.length < 2) throw new Error('Se necesitan al menos 2 jugadores para Versus.');
+          const payload = currentRoom.players.map((p, i) => ({
+            id: p.id, name: p.name, color: VIBORA_COLORS[i % VIBORA_COLORS.length]
+          }));
+          currentRoom.game = new ViboraVersusGame(payload, { speed: currentRoom.speed, wallMode: currentRoom.wallMode });
+          broadcastViboraRoom(currentRoom);
+          break;
+        }
+        case 'progress': {
+          if (!currentRoom || !currentRoom.game || !currentPlayer) return;
+          currentRoom.game.updatePlayer(currentPlayer.id, {
+            score: msg.score,
+            alive: msg.alive !== false,
+            survivedMs: msg.survivedMs
+          });
+          broadcastViboraRoom(currentRoom);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          room.players = room.players.filter((p) => p.id !== leaving.id);
+          if (room.players.length === 0) viboraRooms.delete(room.code);
+          else {
+            if (room.hostId === leaving.id) room.hostId = room.players[0].id;
+            broadcastViboraRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Víbora Versus.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastViboraRoom(currentRoom);
+    }
+  });
+}
+
 setInterval(() => {
   const now = Date.now();
-  for (const mapRef of [flotaRooms, cuatroRooms, ajedrezRooms, goRooms, dibujaRooms, golfRooms]) {
+  for (const mapRef of [flotaRooms, cuatroRooms, ajedrezRooms, goRooms, dibujaRooms, golfRooms, sudokuRooms, viboraRooms]) {
     for (const [code, room] of mapRef.entries()) {
       const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
       if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {

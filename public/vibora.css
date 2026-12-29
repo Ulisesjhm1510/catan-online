@@ -291,13 +291,92 @@ html, body {
 @media (max-width: 720px) {
   .vb-topbar { padding: 6px 10px; gap: 6px; }
   .vb-top-center { order: 3; width: 100%; justify-content: center; }
-  .vb-bezel { padding: 10px; border-radius: 16px; }
+  .vb-bezel { padding: 10px; border-radius: 18px; }
   #vb-canvas {
-    width: min(360px, 88vw, 46dvh);
-    height: min(360px, 88vw, 46dvh);
+    width: min(350px, 86vw, 44dvh);
+    height: min(350px, 86vw, 44dvh);
   }
   .vb-dpad {
     grid-template-columns: repeat(3, 62px);
     grid-template-rows: repeat(3, 52px);
   }
 }
+
+/* Classic 3310 Handheld Frame */
+.vb-bezel:not(.neon) {
+  background: linear-gradient(165deg, #3f4e6b 0%, #2a364d 55%, #1d2638 100%);
+  border: 4px solid #64748b;
+  border-radius: 30px 30px 24px 24px;
+  padding: 12px 16px 16px;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.28), inset 0 -4px 8px rgba(0, 0, 0, 0.4);
+}
+.vb-nokia-speaker {
+  display: flex; justify-content: center; gap: 5px; margin-bottom: 2px;
+}
+.vb-nokia-speaker span {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #0f172a; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,0.2);
+}
+.vb-nokia-brand {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  color: #cbd5e1;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  margin-bottom: 4px;
+}
+.vb-bezel.neon .vb-nokia-speaker,
+.vb-bezel.neon .vb-nokia-brand { display: none; }
+
+/* Versus Survival Bar & Modal */
+.vb-btn-vs {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  border-color: transparent;
+}
+.vb-vs-bar {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  width: min(560px, 96vw);
+}
+.vb-vs-bar.hidden { display: none; }
+.vb-vs-chip {
+  padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+  background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.vb-vs-chip.me { border-color: #4ade80; }
+.vb-vs-chip.dead { opacity: 0.55; border-color: #f43f5e; text-decoration: line-through; }
+
+.vb-modal {
+  position: fixed; inset: 0; background: rgba(2, 6, 23, 0.76);
+  backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 60;
+}
+.vb-modal.hidden { display: none; }
+.vb-modal-card {
+  background: #0f172a; border: 1px solid rgba(74, 222, 128, 0.4);
+  border-radius: 18px; padding: 20px 22px; max-width: 380px; width: 92vw;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+}
+.vb-vs-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.vb-vs-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+.vb-vs-full { width: 100%; padding: 10px; margin-bottom: 10px; }
+.vb-vs-join { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.vb-vs-join input {
+  background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border); color: #fff;
+  border-radius: 9px; padding: 8px 10px; text-transform: uppercase; text-align: center;
+  font-weight: 800; letter-spacing: 0.18em;
+}
+.vb-vs-code-box {
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(30, 41, 59, 0.7); padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+}
+.vb-vs-code-box strong { color: #fde047; letter-spacing: 0.18em; font-size: 1.1rem; }
+.vb-vs-players { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.vb-vs-players li {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.06); font-size: 0.84rem; font-weight: 700;
+}
+.vb-vs-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.vb-vs-err { color: #fda4af; font-size: 0.8rem; min-height: 1.1em; margin-top: 8px; }
+

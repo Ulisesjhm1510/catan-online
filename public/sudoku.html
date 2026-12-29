@@ -24,12 +24,14 @@
         </div>
       </div>
       <div class="sd-top-right">
+        <button type="button" class="sd-btn-sm sd-btn-vs" id="btn-versus">⚔️ Versus</button>
         <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-new">✨ Nuevo</button>
         <a href="/" class="sd-btn-sm">← Juegos</a>
       </div>
     </header>
 
     <main class="sd-stage">
+      <div class="sd-vs-bar hidden" id="sd-vs-bar" aria-label="Progreso de rivales"></div>
       <div class="sd-board-wrap" id="sd-board-wrap" data-dg-zoom>
         <div class="sd-grid" id="sd-grid" role="grid" aria-label="Tablero de Sudoku 9 por 9"></div>
       </div>
@@ -55,6 +57,38 @@
         <div class="sd-status-line" id="sd-status">Selecciona una casilla y elige un número (o usa teclas 1–9).</div>
       </section>
     </main>
+  </div>
+
+  <!-- Versus Lobby Modal -->
+  <div class="sd-modal hidden" id="sd-vs-modal">
+    <div class="sd-modal-card sd-vs-card">
+      <div class="sd-vs-head">
+        <h2>⚔️ Sudoku Versus</h2>
+        <button type="button" class="sd-btn-sm" id="btn-vs-close">✕</button>
+      </div>
+      <p class="sd-vs-sub">Compite con amigos en el mismo tablero 9×9. ¡Gana quien lo complete primero!</p>
+
+      <div id="sd-vs-entry">
+        <button type="button" class="sd-btn-sm sd-btn-primary sd-vs-full" id="btn-vs-create">Crear Sala Versus</button>
+        <div class="sd-vs-join">
+          <input type="text" id="sd-vs-code-input" maxlength="4" placeholder="CÓDIGO" />
+          <button type="button" class="sd-btn-sm" id="btn-vs-join">Unirse</button>
+        </div>
+      </div>
+
+      <div id="sd-vs-lobby" class="hidden">
+        <div class="sd-vs-code-box">
+          <span>Sala: <strong id="sd-vs-code-display">----</strong></span>
+          <button type="button" class="sd-btn-sm" id="btn-vs-copy">📋 Invitar</button>
+        </div>
+        <ul class="sd-vs-players" id="sd-vs-players"></ul>
+        <div class="sd-vs-actions">
+          <button type="button" class="sd-btn-sm sd-btn-primary" id="btn-vs-start">▶ Iniciar Carrera</button>
+          <button type="button" class="sd-btn-sm" id="btn-vs-leave">Salir de sala</button>
+        </div>
+      </div>
+      <p class="sd-vs-err" id="sd-vs-err"></p>
+    </div>
   </div>
 
   <div class="sd-modal hidden" id="sd-modal">

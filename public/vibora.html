@@ -29,6 +29,7 @@
         <button type="button" class="vb-btn-sm" id="btn-theme" title="Cambiar estilo">📟 LCD</button>
       </div>
       <div class="vb-top-right">
+        <button type="button" class="vb-btn-sm vb-btn-vs" id="btn-versus">⚔️ Versus</button>
         <button type="button" class="vb-btn-sm" id="btn-pause">⏸ Pausa</button>
         <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-restart">↻ Reiniciar</button>
         <a href="/" class="vb-btn-sm">← Juegos</a>
@@ -36,8 +37,11 @@
     </header>
 
     <main class="vb-stage">
+      <div class="vb-vs-bar hidden" id="vb-vs-bar" aria-label="Supervivientes Versus"></div>
       <div class="vb-board-wrap" id="vb-board-wrap" data-dg-zoom>
         <div class="vb-bezel" id="vb-bezel">
+          <div class="vb-nokia-speaker" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div class="vb-nokia-brand" aria-hidden="true">DIGI 3310</div>
           <div class="vb-lcd-bar">
             <span id="vb-hud-score">SCORE 000</span>
             <span id="vb-hud-speed">NORMAL</span>
@@ -67,6 +71,36 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- Versus Survival Modal -->
+  <div class="vb-modal hidden" id="vb-vs-modal">
+    <div class="vb-modal-card">
+      <div class="vb-vs-head">
+        <h2>⚔️ Víbora Versus</h2>
+        <button type="button" class="vb-btn-sm" id="btn-vs-close">✕</button>
+      </div>
+      <p class="vb-vs-sub">Supervivencia en vivo: todos arrancan a la vez. ¡Gana quien sobreviva más tiempo!</p>
+      <div id="vb-vs-entry">
+        <button type="button" class="vb-btn-sm vb-btn-primary vb-vs-full" id="btn-vs-create">Crear Sala Versus</button>
+        <div class="vb-vs-join">
+          <input type="text" id="vb-vs-code-input" maxlength="4" placeholder="CÓDIGO" />
+          <button type="button" class="vb-btn-sm" id="btn-vs-join">Unirse</button>
+        </div>
+      </div>
+      <div id="vb-vs-lobby" class="hidden">
+        <div class="vb-vs-code-box">
+          <span>Sala: <strong id="vb-vs-code-display">----</strong></span>
+          <button type="button" class="vb-btn-sm" id="btn-vs-copy">📋 Invitar</button>
+        </div>
+        <ul class="vb-vs-players" id="vb-vs-players"></ul>
+        <div class="vb-vs-actions">
+          <button type="button" class="vb-btn-sm vb-btn-primary" id="btn-vs-start">▶ Iniciar Supervivencia</button>
+          <button type="button" class="vb-btn-sm" id="btn-vs-leave">Salir de sala</button>
+        </div>
+      </div>
+      <p class="vb-vs-err" id="vb-vs-err"></p>
+    </div>
   </div>
 
   <script src="digigames-polish.js"></script>

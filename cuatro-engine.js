@@ -125,37 +125,107 @@ class CuatroGame {
 
   playBotTurn() {
     if (this.phase !== 'playing' || !this.currentPlayer.isBot) return null;
-    const bot = this.currentPlayer;
-    const opp = this.players.find((p) => p.id !== bot.id);
-    const validCols = [];
-    for (let c = 0; c < COLS; c++) {
-      if (findDropRow(this.board, c) !== -1) validCols.push(c);
-    }
+    const botId = this.currentPlayer.id;
+    const opp = this.players.find((p) => p.id !== botId);
+    const oppId = opp ? opp.id : '__opp__';
+    const centerOrder = [3, 2, 4, 1, 5, 0, 6];
+
+    const getValidCols = (b) => centerOrder.filter((c) => findDropRow(b, c) !== -1);
+
+    const scoreWindow = (cells) => {
+      let botC = 0; let oppC = 0; let emptyC = 0;
+      for (const v of cells) {
+        if (v === botId) botC++;
+        else if (v === oppId) oppC++;
+        else emptyC++;
+      }
+      if (botC === 4) return 10000;
+      if (oppC === 4) return -10000;
+      if (botC === 3 && emptyC === 1) return 18;
+      if (botC === 2 && emptyC === 2) return 4;
+      if (oppC === 3 && emptyC === 1) return -22;
+      if (oppC === 2 && emptyC === 2) return -3;
+      return 0;
+    };
+
+    const evaluate = (b) => {
+      let total = 0;
+      for (let r = 0; r < ROWS; r++) {
+        if (b[r][3] === botId) total += 4;
+        else if (b[r][3] === oppId) total -= 4;
+      }
+      // Horizontal
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c <= COLS - 4; c++) {
+          total += scoreWindow([b[r][c], b[r][c + 1], b[r][c + 2], b[r][c + 3]]);
+        }
+      }
+      // Vertical
+      for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r <= ROWS - 4; r++) {
+          total += scoreWindow([b[r][c], b[r + 1][c], b[r + 2][c], b[r + 3][c]]);
+        }
+      }
+      // Diagonals
+      for (let r = 0; r <= ROWS - 4; r++) {
+        for (let c = 0; c <= COLS - 4; c++) {
+          total += scoreWindow([b[r][c], b[r + 1][c + 1], b[r + 2][c + 2], b[r + 3][c + 3]]);
+          total += scoreWindow([b[r + 3][c], b[r + 2][c + 1], b[r + 1][c + 2], b[r][c + 3]]);
+        }
+      }
+      return total;
+    };
+
+    const minimax = (b, depth, alpha, beta, maximizing) => {
+      if (findWinningCells(b, botId)) return 50000 + depth * 100;
+      if (findWinningCells(b, oppId)) return -50000 - depth * 100;
+      const valid = getValidCols(b);
+      if (valid.length === 0) return 0;
+      if (depth === 0) return evaluate(b);
+
+      if (maximizing) {
+        let best = -Infinity;
+        for (const c of valid) {
+          const r = findDropRow(b, c);
+          b[r][c] = botId;
+          const val = minimax(b, depth - 1, alpha, beta, false);
+          b[r][c] = null;
+          if (val > best) best = val;
+          if (best > alpha) alpha = best;
+          if (alpha >= beta) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const c of valid) {
+          const r = findDropRow(b, c);
+          b[r][c] = oppId;
+          const val = minimax(b, depth - 1, alpha, beta, true);
+          b[r][c] = null;
+          if (val < best) best = val;
+          if (best < beta) beta = best;
+          if (alpha >= beta) break;
+        }
+        return best;
+      }
+    };
+
+    const validCols = getValidCols(this.board);
     if (validCols.length === 0) return null;
 
-    // 1. Winning move
+    let bestCol = validCols[0];
+    let bestScore = -Infinity;
     for (const c of validCols) {
       const r = findDropRow(this.board, c);
-      this.board[r][c] = bot.id;
-      const win = findWinningCells(this.board, bot.id);
+      this.board[r][c] = botId;
+      const val = minimax(this.board, 4, -Infinity, Infinity, false) + (Math.random() * 0.4);
       this.board[r][c] = null;
-      if (win) return this.dropDisc(bot.id, c);
-    }
-    // 2. Block opponent winning move
-    if (opp) {
-      for (const c of validCols) {
-        const r = findDropRow(this.board, c);
-        this.board[r][c] = opp.id;
-        const win = findWinningCells(this.board, opp.id);
-        this.board[r][c] = null;
-        if (win) return this.dropDisc(bot.id, c);
+      if (val > bestScore) {
+        bestScore = val;
+        bestCol = c;
       }
     }
-    // 3. Prefer center column
-    const centerOrder = [3, 2, 4, 1, 5, 0, 6];
-    const best = centerOrder.filter((c) => validCols.includes(c));
-    const pick = Math.random() < 0.72 ? best[0] : validCols[Math.floor(Math.random() * validCols.length)];
-    return this.dropDisc(bot.id, pick);
+    return this.dropDisc(botId, bestCol);
   }
 
   getStateFor() {
