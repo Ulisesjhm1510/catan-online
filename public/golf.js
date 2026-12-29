@@ -147,10 +147,33 @@
   }
 
   let aimOrigin = null;
+  const MAX_PULL = 180;
+  const CANCEL_PULL = 12;
+
+  function computeShot(origin, current) {
+    const dx = origin.x - current.x;
+    const dy = origin.y - current.y;
+    const rawDist = Math.hypot(dx, dy);
+    if (rawDist < CANCEL_PULL) {
+      return { canceled: true, pct: 0, speed: 0, ang: 0, pull: rawDist };
+    }
+    const pull = Math.min(MAX_PULL, rawDist);
+    const t = (pull - CANCEL_PULL) / (MAX_PULL - CANCEL_PULL);
+    // Smooth curve: fine control for short putts, strong drive at 100%
+    const speed = 1.4 + Math.pow(t, 1.35) * 12.1;
+    const ang = Math.atan2(dy, dx);
+    return { canceled: false, pct: Math.round(t * 100), t, speed, ang, pull };
+  }
+
+  function powerColor(t) {
+    if (t < 0.45) return '#4ade80';
+    if (t < 0.8) return '#facc15';
+    return '#f87171';
+  }
 
   canvas.addEventListener('pointerdown', (e) => {
     if (!state.game || state.game.phase !== 'playing' || ball.sunk || submittedThisHole) return;
-    if (Math.hypot(ball.vx, ball.vy) > 0.15) return;
+    if (Math.hypot(ball.vx, ball.vy) > 0.09) return;
     const pt = canvasPt(e);
     aiming = true;
     aimOrigin = pt;
@@ -165,19 +188,15 @@
 
   canvas.addEventListener('pointerup', () => {
     if (!aiming || !dragPt || !aimOrigin) return;
+    const shot = computeShot(aimOrigin, dragPt);
     aiming = false;
-    const dx = aimOrigin.x - dragPt.x;
-    const dy = aimOrigin.y - dragPt.y;
-    const dist = Math.min(150, Math.hypot(dx, dy));
     aimOrigin = null;
     dragPt = null;
-    if (dist < 10) return;
-    const power = dist * 0.115;
-    const ang = Math.atan2(dy, dx);
+    if (shot.canceled) return;
     ball.safeX = ball.x;
     ball.safeY = ball.y;
-    ball.vx = Math.cos(ang) * power;
-    ball.vy = Math.sin(ang) * power;
+    ball.vx = Math.cos(shot.ang) * shot.speed;
+    ball.vy = Math.sin(shot.ang) * shot.speed;
     strokes += 1;
     $('hud-strokes').textContent = `Golpes: ${strokes}`;
     if (window.DGSfx) window.DGSfx.play();
@@ -189,76 +208,177 @@
     dragPt = null;
   });
 
-  // Physics + Render Loop
-  function stepPhysics() {
-    if (!state.game || state.game.phase !== 'playing' || !state.game.hole) return;
-    const hole = state.game.hole;
-    if (!ball.sunk) {
-      ball.x += ball.vx;
-      ball.y += ball.vy;
+  function resolveWalls(b, hole) {
+    // Outer border bounce
+    if (b.x - BALL_R < PAD) { b.x = PAD + BALL_R; b.vx = Math.abs(b.vx) * 0.82; }
+    if (b.x + BALL_R > W - PAD) { b.x = W - PAD - BALL_R; b.vx = -Math.abs(b.vx) * 0.82; }
+    if (b.y - BALL_R < PAD) { b.y = PAD + BALL_R; b.vy = Math.abs(b.vy) * 0.82; }
+    if (b.y + BALL_R > H - PAD) { b.y = H - PAD - BALL_R; b.vy = -Math.abs(b.vy) * 0.82; }
 
-      // Sand friction vs grass friction
-      let inSand = false;
-      for (const s of hole.sand) {
-        if (Math.hypot(ball.x - s.x, ball.y - s.y) < s.r) { inSand = true; break; }
-      }
-      const friction = inSand ? 0.92 : 0.982;
-      ball.vx *= friction;
-      ball.vy *= friction;
-      if (Math.hypot(ball.vx, ball.vy) < 0.08) { ball.vx = 0; ball.vy = 0; }
-
-      // Outer border bounce
-      if (ball.x - BALL_R < PAD) { ball.x = PAD + BALL_R; ball.vx = Math.abs(ball.vx) * 0.85; }
-      if (ball.x + BALL_R > W - PAD) { ball.x = W - PAD - BALL_R; ball.vx = -Math.abs(ball.vx) * 0.85; }
-      if (ball.y - BALL_R < PAD) { ball.y = PAD + BALL_R; ball.vy = Math.abs(ball.vy) * 0.85; }
-      if (ball.y + BALL_R > H - PAD) { ball.y = H - PAD - BALL_R; ball.vy = -Math.abs(ball.vy) * 0.85; }
-
-      // Water hazard
-      for (const wt of hole.water) {
-        if (ball.x > wt.x && ball.x < wt.x + wt.w && ball.y > wt.y && ball.y < wt.y + wt.h) {
-          ball.x = ball.safeX;
-          ball.y = ball.safeY;
-          ball.vx = 0;
-          ball.vy = 0;
-          strokes += 1;
-          $('hud-strokes').textContent = `Golpes: ${strokes}`;
-          showToast('💧 ¡Agua! +1 golpe de penalización.');
-          break;
+    // Wall rectangle collisions
+    for (const wl of hole.walls) {
+      const cx = Math.max(wl.x, Math.min(b.x, wl.x + wl.w));
+      const cy = Math.max(wl.y, Math.min(b.y, wl.y + wl.h));
+      const dx = b.x - cx;
+      const dy = b.y - cy;
+      const d = Math.hypot(dx, dy);
+      if (d < BALL_R) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          b.x = dx > 0 ? wl.x + wl.w + BALL_R : wl.x - BALL_R;
+          b.vx = -b.vx * 0.82;
+        } else {
+          b.y = dy > 0 ? wl.y + wl.h + BALL_R : wl.y - BALL_R;
+          b.vy = -b.vy * 0.82;
         }
       }
+    }
+  }
 
-      // Wall rectangle collisions
-      for (const wl of hole.walls) {
-        const cx = Math.max(wl.x, Math.min(ball.x, wl.x + wl.w));
-        const cy = Math.max(wl.y, Math.min(ball.y, wl.y + wl.h));
-        const dx = ball.x - cx;
-        const dy = ball.y - cy;
-        const d = Math.hypot(dx, dy);
-        if (d < BALL_R) {
-          if (Math.abs(dx) > Math.abs(dy)) {
-            ball.x = dx > 0 ? wl.x + wl.w + BALL_R : wl.x - BALL_R;
-            ball.vx = -ball.vx * 0.85;
-          } else {
-            ball.y = dy > 0 ? wl.y + wl.h + BALL_R : wl.y - BALL_R;
-            ball.vy = -ball.vy * 0.85;
-          }
-        }
-      }
+  function advancePhysicsTick(hole) {
+    if (ball.sunk) return;
+    const speed = Math.hypot(ball.vx, ball.vy);
+    if (speed === 0) return;
 
-      // Cup check
-      const cupDist = Math.hypot(ball.x - hole.cup.x, ball.y - hole.cup.y);
-      if (cupDist < CUP_R && Math.hypot(ball.vx, ball.vy) < 7.5) {
-        ball.sunk = true;
+    // Sub-step movement so fast shots never tunnel through walls
+    const subSteps = 4;
+    for (let s = 0; s < subSteps; s++) {
+      ball.x += ball.vx / subSteps;
+      ball.y += ball.vy / subSteps;
+      resolveWalls(ball, hole);
+    }
+
+    // Sand friction vs grass friction
+    let inSand = false;
+    for (const s of hole.sand) {
+      if (Math.hypot(ball.x - s.x, ball.y - s.y) < s.r) { inSand = true; break; }
+    }
+    const friction = inSand ? 0.915 : 0.980;
+    ball.vx *= friction;
+    ball.vy *= friction;
+    if (Math.hypot(ball.vx, ball.vy) < 0.07) { ball.vx = 0; ball.vy = 0; }
+
+    // Water hazard
+    for (const wt of hole.water) {
+      if (ball.x > wt.x && ball.x < wt.x + wt.w && ball.y > wt.y && ball.y < wt.y + wt.h) {
+        ball.x = ball.safeX;
+        ball.y = ball.safeY;
         ball.vx = 0;
         ball.vy = 0;
-        ball.x = hole.cup.x;
-        ball.y = hole.cup.y;
-        if (!submittedThisHole) {
-          submittedThisHole = true;
-          if (window.DGSfx) window.DGSfx.turn();
-          send({ type: 'hole_done', strokes });
-        }
+        strokes += 1;
+        $('hud-strokes').textContent = `Golpes: ${strokes}`;
+        showToast('💧 ¡Agua! +1 golpe de penalización.');
+        return;
       }
+    }
+
+    // Cup gravity + sink check
+    const cupDx = hole.cup.x - ball.x;
+    const cupDy = hole.cup.y - ball.y;
+    const cupDist = Math.hypot(cupDx, cupDy);
+    const curSpeed = Math.hypot(ball.vx, ball.vy);
+    if (cupDist < CUP_R + 4 && curSpeed < 6.8 && cupDist > 0.5) {
+      ball.vx += (cupDx / cupDist) * 0.22;
+      ball.vy += (cupDy / cupDist) * 0.22;
+    }
+    if (cupDist < CUP_R && curSpeed < 7.2) {
+      ball.sunk = true;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.x = hole.cup.x;
+      ball.y = hole.cup.y;
+      if (!submittedThisHole) {
+        submittedThisHole = true;
+        if (window.DGSfx) window.DGSfx.turn();
+        send({ type: 'hole_done', strokes });
+      }
+    }
+  }
+
+  function drawAimPreview(hole, shot) {
+    const col = powerColor(shot.t);
+
+    // Pullback indicator behind the ball
+    const pullLen = Math.min(72, shot.pull * 0.45);
+    const backX = ball.x - Math.cos(shot.ang) * pullLen;
+    const backY = ball.y - Math.sin(shot.ang) * pullLen;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(ball.x, ball.y);
+    ctx.lineTo(backX, backY);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(backX, backY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+
+    // Simulate forward path (with wall bounces) for intuitive distance + bounce preview
+    const ghost = {
+      x: ball.x,
+      y: ball.y,
+      vx: Math.cos(shot.ang) * shot.speed,
+      vy: Math.sin(shot.ang) * shot.speed
+    };
+    const totalTicks = 28;
+    for (let tick = 1; tick <= totalTicks; tick++) {
+      for (let s = 0; s < 3; s++) {
+        ghost.x += ghost.vx / 3;
+        ghost.y += ghost.vy / 3;
+        resolveWalls(ghost, hole);
+      }
+      ghost.vx *= 0.980;
+      ghost.vy *= 0.980;
+      if (tick % 3 === 0) {
+        const alpha = Math.max(0.15, 1 - tick / (totalTicks + 4));
+        const r = Math.max(2.2, 4.6 - tick * 0.08);
+        ctx.beginPath();
+        ctx.arc(ghost.x, ghost.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.globalAlpha = alpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Power percentage badge + mini bar near the ball
+    const bx = Math.max(58, Math.min(W - 58, ball.x));
+    const by = ball.y > 72 ? ball.y - 38 : ball.y + 38;
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx - 42, by - 14, 84, 24, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Fuerza ${shot.pct}%`, bx, by - 1);
+    // Mini bar
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(bx - 34, by + 3, 68, 4);
+    ctx.fillStyle = col;
+    ctx.fillRect(bx - 34, by + 3, Math.round(68 * shot.t), 4);
+    ctx.restore();
+  }
+
+  // Fixed-timestep Physics + Render Loop (identical on 60Hz, 120Hz, 144Hz screens)
+  let lastFrameMs = 0;
+  let accumMs = 0;
+  const STEP_MS = 1000 / 60;
+
+  function renderFrame(now) {
+    if (!state.game || state.game.phase !== 'playing' || !state.game.hole) return;
+    const hole = state.game.hole;
+
+    if (!lastFrameMs) lastFrameMs = now;
+    const dt = Math.min(50, now - lastFrameMs);
+    lastFrameMs = now;
+    accumMs += dt;
+    while (accumMs >= STEP_MS) {
+      advancePhysicsTick(hole);
+      accumMs -= STEP_MS;
     }
 
     // Draw course
@@ -325,21 +445,33 @@
     ctx.closePath();
     ctx.fill();
 
-    // Aim slingshot line
+    // Ready-to-shoot subtle pulse ring around ball
+    const isStill = !ball.sunk && !submittedThisHole && Math.hypot(ball.vx, ball.vy) <= 0.09;
+    if (isStill && !aiming) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, BALL_R + 5 + pulse * 4, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(254, 240, 138, ${0.25 + pulse * 0.35})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Aim slingshot + simulated trajectory preview
     if (aiming && dragPt && aimOrigin) {
-      const dx = aimOrigin.x - dragPt.x;
-      const dy = aimOrigin.y - dragPt.y;
-      const dist = Math.min(150, Math.hypot(dx, dy));
-      if (dist >= 10) {
-        const ang = Math.atan2(dy, dx);
-        ctx.strokeStyle = dist > 105 ? '#f87171' : '#fde047';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([6, 4]);
+      const shot = computeShot(aimOrigin, dragPt);
+      if (!shot.canceled) {
+        drawAimPreview(hole, shot);
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
         ctx.beginPath();
-        ctx.moveTo(ball.x, ball.y);
-        ctx.lineTo(ball.x + Math.cos(ang) * dist * 1.1, ball.y + Math.sin(ang) * dist * 1.1);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.roundRect(ball.x - 38, ball.y - 36, 76, 20, 7);
+        ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Cancelar tiro', ball.x, ball.y - 23);
+        ctx.restore();
       }
     }
 
@@ -359,8 +491,8 @@
     }
   }
 
-  function loop() {
-    stepPhysics();
+  function loop(now) {
+    renderFrame(now);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
