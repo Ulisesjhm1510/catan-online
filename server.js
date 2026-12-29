@@ -3952,19 +3952,40 @@ function attachViboraSocket(ws) {
   });
 }
 
-setInterval(() => {
+// Unified abandoned-room reaper across all 13 games (checks every 60s)
+const EMPTY_ROOM_TTL_MS = 5 * 60 * 1000;          // 5 min with 0 connected humans
+const FINISHED_EMPTY_TTL_MS = 2 * 60 * 1000;      // 2 min if game already finished and empty
+const ALL_ROOM_MAPS = [
+  rooms, scrabbleRooms, cartasRooms, filtroRooms, broteRooms,
+  flotaRooms, cuatroRooms, ajedrezRooms, goRooms, dibujaRooms,
+  golfRooms, sudokuRooms, viboraRooms
+];
+
+const roomReaper = setInterval(() => {
   const now = Date.now();
-  for (const mapRef of [flotaRooms, cuatroRooms, ajedrezRooms, goRooms, dibujaRooms, golfRooms, sudokuRooms, viboraRooms]) {
+  for (const mapRef of ALL_ROOM_MAPS) {
     for (const [code, room] of mapRef.entries()) {
-      const anyConnected = room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
-      if (!anyConnected && now - room.createdAt > 4 * 60 * 60 * 1000) {
-        if (room.botTimer) clearTimeout(room.botTimer);
-        if (room.roundTimer) clearTimeout(room.roundTimer);
+      const anyConnected = Array.isArray(room.players) &&
+        room.players.some((p) => !p.isBot && p.ws && p.ws.readyState === 1);
+      if (anyConnected) {
+        room.emptySince = null;
+        continue;
+      }
+      if (!room.emptySince) {
+        room.emptySince = now;
+        continue;
+      }
+      const isFinished = Boolean(room.game && room.game.phase === 'finished');
+      const ttl = isFinished ? FINISHED_EMPTY_TTL_MS : EMPTY_ROOM_TTL_MS;
+      if (now - room.emptySince >= ttl) {
+        if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
+        if (room.roundTimer) { clearTimeout(room.roundTimer); room.roundTimer = null; }
         mapRef.delete(code);
       }
     }
   }
-}, 15 * 60 * 1000);
+}, 60 * 1000);
+roomReaper.unref();
 
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
