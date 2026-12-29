@@ -46,7 +46,7 @@
         <a href="#ranking" class="hub-rank-jump">🏆 Ranking</a>
         <span class="hub-live-pill">
           <span class="live-dot"></span>
-          <span id="hub-live-text">15 juegos en vivo</span>
+          <span id="hub-live-text">19 juegos en vivo</span>
         </span>
       </div>
     </header>
@@ -54,16 +54,75 @@
     <!-- Category Filters + Quick Search -->
     <section class="hub-controls" aria-label="Filtrar juegos">
       <div class="hub-filters" role="tablist">
-        <button type="button" class="hub-filter-btn active" data-cat="all">🎮 Todos (15)</button>
+        <button type="button" class="hub-filter-btn active" data-cat="all">🎮 Todos (19)</button>
         <button type="button" class="hub-filter-btn" data-cat="party">👥 Mesa & Cartas</button>
         <button type="button" class="hub-filter-btn" data-cat="strategy">♟️ Estrategia</button>
-        <button type="button" class="hub-filter-btn" data-cat="quick">⚡ Rápidos & Solo</button>
+        <button type="button" class="hub-filter-btn" data-cat="quick">⚡ Rápidos & Apuestas</button>
       </div>
       <input type="search" id="hub-search" class="hub-search" placeholder="🔍 Buscar juego..." aria-label="Buscar juego">
     </section>
 
-    <!-- Compact Multi-Column Games Grid (15 Games) -->
+    <!-- Compact Multi-Column Games Grid (19 Games) -->
     <main class="hub-grid" id="hub-grid" aria-label="Juegos disponibles">
+      <a href="/vuelo" class="game-tile" data-cat="quick" data-name="vuelo x avion crash aviator multiplicador fichas apuestas">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#881337,#e11d48);">
+          ✈️
+          <span class="tile-new">NUEVO</span>
+          <span class="tile-players">🪙 Fichas</span>
+        </div>
+        <div class="tile-info">
+          <h2>Vuelo X</h2>
+          <p>Multiplicador desde 1.00x · Retira antes que se estrelle</p>
+        </div>
+      </a>
+
+      <a href="/caballos" class="game-tile" data-cat="quick" data-name="hipodromo pro carrera de caballos apuestas fichas cuotas">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#14532d,#ca8a04);">
+          🐎
+          <span class="tile-new">NUEVO</span>
+          <span class="tile-players">🪙 Fichas</span>
+        </div>
+        <div class="tile-info">
+          <h2>Hipódromo Pro</h2>
+          <p>6 caballos en vivo con cuotas y apuestas con fichas</p>
+        </div>
+      </a>
+
+      <a href="/bloques" class="game-tile" data-cat="quick strategy" data-name="bloque mania blockbuster block blast puzzle 8x8">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#312e81,#7c3aed);">
+          🧱
+          <span class="tile-new">NUEVO</span>
+          <span class="tile-players">Solo</span>
+        </div>
+        <div class="tile-info">
+          <h2>Bloque Mania</h2>
+          <p>Encaja bloques en 8×8 y haz combos de filas/columnas</p>
+        </div>
+      </a>
+
+      <a href="/ahorcado" class="game-tile" data-cat="quick" data-name="el ahorcado ahogado hangman palabras categorias">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#701a75,#db2777);">
+          🪢
+          <span class="tile-new">NUEVO</span>
+          <span class="tile-players">Solo</span>
+        </div>
+        <div class="tile-info">
+          <h2>El Ahorcado</h2>
+          <p>6 vidas, categorías, pistas y modo Español / Inglés</p>
+        </div>
+      </a>
+
+      <a href="/mahjong" class="game-tile" data-cat="quick strategy" data-name="mahjong solitario fichas 3d parejas">
+        <div class="tile-banner" style="background:linear-gradient(135deg,#065f46,#047857);">
+          🀄
+          <span class="tile-players">Solo</span>
+        </div>
+        <div class="tile-info">
+          <h2>Mahjong Solitario</h2>
+          <p>3 diseños 3D solucionables con zoom táctil y ratón</p>
+        </div>
+      </a>
+
       <a href="/islas" class="game-tile" data-cat="party strategy" data-name="islas de comercio catan navegantes caballeros">
         <div class="tile-banner" style="background:linear-gradient(135deg,#0c4a6e,#b45309);">
           🏝️
@@ -116,18 +175,6 @@
         <div class="tile-info">
           <h2>Brote Lab</h2>
           <p>Junta 4 órganos sanos, vacuna e infecta rivales</p>
-        </div>
-      </a>
-
-      <a href="/mahjong" class="game-tile" data-cat="quick strategy" data-name="mahjong solitario fichas 3d parejas">
-        <div class="tile-banner" style="background:linear-gradient(135deg,#065f46,#047857);">
-          🀄
-          <span class="tile-new">NUEVO</span>
-          <span class="tile-players">Solo</span>
-        </div>
-        <div class="tile-info">
-          <h2>Mahjong Solitario</h2>
-          <p>3 diseños 3D solucionables: Templo, Tortuga y Dragón</p>
         </div>
       </a>
 
@@ -215,7 +262,7 @@
         </div>
         <div class="tile-info">
           <h2>Sudoku Maestro</h2>
-          <p>Solo o carrera Versus online con ranking semanal</p>
+          <p>Solo o carrera Versus online con ranking por nivel</p>
         </div>
       </a>
 
@@ -231,22 +278,28 @@
       </a>
     </main>
 
-    <!-- Weekly Leaderboard -->
+    <!-- Weekly Leaderboard (Separated by Difficulty) -->
     <section class="hub-leaderboard" id="ranking" aria-label="Récords semanales">
       <div class="lb-head">
         <div>
           <h2 class="lb-title">🏆 Récords de la Semana</h2>
-          <p class="lb-sub" id="lb-week-label">Se reinicia cada lunes automáticamente</p>
+          <p class="lb-sub" id="lb-week-label">Separado por dificultad · Se reinicia cada lunes</p>
         </div>
         <div class="lb-actions">
           <div class="lb-tabs" role="tablist">
             <button type="button" class="lb-tab active" data-lb-tab="overall">🏆 Victorias</button>
-            <button type="button" class="lb-tab" data-lb-tab="vibora">🐍 Víbora</button>
             <button type="button" class="lb-tab" data-lb-tab="sudoku">🔢 Sudoku</button>
+            <button type="button" class="lb-tab" data-lb-tab="scores">🪙 Puntos/Fichas</button>
             <button type="button" class="lb-tab" data-lb-tab="bygame">🎮 Por juego</button>
           </div>
           <button type="button" class="lb-refresh" id="lb-refresh" title="Actualizar récords">↻</button>
         </div>
+      </div>
+
+      <div class="lb-diff-row" id="lb-diff-row" role="group" aria-label="Dificultad del ranking">
+        <button type="button" class="lb-diff-btn active" data-lb-diff="hard">🔥 Difícil / PvP</button>
+        <button type="button" class="lb-diff-btn" data-lb-diff="medium">⚡ Medio</button>
+        <button type="button" class="lb-diff-btn" data-lb-diff="easy">🌱 Fácil</button>
       </div>
 
       <div class="lb-game-picker hidden" id="lb-game-picker">
@@ -260,7 +313,7 @@
     </section>
 
     <footer class="hub-footer">
-      <span><strong>DigiGames</strong> · 15 juegos online</span>
+      <span><strong>DigiGames</strong> · 19 juegos online</span>
       <span id="hub-rooms-info">Listo para jugar</span>
     </footer>
   </div>
@@ -275,7 +328,7 @@
       backdrop-filter: blur(14px);
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
     }
-    .lb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .lb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
     .lb-title { margin: 0; font-size: 1.12rem; font-weight: 800; color: #fef08a; }
     .lb-sub { margin: 2px 0 0; font-size: 0.78rem; color: #94a3b8; }
     .lb-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -288,6 +341,18 @@
       padding: 5px 10px; border-radius: 7px; cursor: pointer;
     }
     .lb-tab.active { background: linear-gradient(135deg, #facc15, #f59e0b); color: #1c1917; }
+    .lb-diff-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
+    }
+    .lb-diff-row.hidden { display: none; }
+    .lb-diff-btn {
+      padding: 6px 8px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.72); color: #cbd5e1;
+      font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    }
+    .lb-diff-btn.active {
+      border-color: #f59e0b; background: rgba(245, 158, 11, 0.2); color: #fef3c7;
+    }
     .lb-refresh {
       background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.25);
       color: #f8fafc; border-radius: 9px; width: 32px; height: 32px; cursor: pointer; font-weight: 800;
@@ -361,14 +426,19 @@
         })
         .catch(() => {});
 
-      // Weekly Leaderboard UI
+      // Weekly Leaderboard UI (Separated by Difficulty)
       let lbData = null;
       let activeTab = 'overall';
+      let activeDiff = 'hard';
       let selectedGame = 'islas';
+      let selectedScoreGame = 'bloques';
       const bodyEl = document.getElementById('lb-body');
       const weekEl = document.getElementById('lb-week-label');
+      const diffRow = document.getElementById('lb-diff-row');
       const pickerWrap = document.getElementById('lb-game-picker');
       const gameSelect = document.getElementById('lb-game-select');
+
+      const DIFF_LABELS = { hard: '🔥 Difícil / PvP', medium: '⚡ Medio', easy: '🌱 Fácil' };
 
       function esc(s) {
         return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -394,34 +464,72 @@
           </table>`;
       }
 
+      function populatePicker() {
+        if (!lbData || !gameSelect) return;
+        gameSelect.innerHTML = '';
+        if (activeTab === 'scores') {
+          const opts = [
+            ['bloques', '🧱 Bloque Mania (Puntos)'],
+            ['vuelo', '✈️ Vuelo X (Fichas)'],
+            ['caballos', '🐎 Hipódromo Pro (Fichas)'],
+            ['vibora', '🐍 Víbora Retro (Puntos)']
+          ];
+          opts.forEach(([val, lbl]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = lbl;
+            gameSelect.appendChild(opt);
+          });
+          gameSelect.value = selectedScoreGame;
+        } else if (lbData.winsByGame) {
+          Object.entries(lbData.winsByGame).forEach(([id, meta]) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = `${meta.icon} ${meta.label}`;
+            gameSelect.appendChild(opt);
+          });
+          gameSelect.value = selectedGame;
+        }
+      }
+
       function renderLeaderboard() {
         if (!lbData) return;
         const daysLeft = Math.max(0, Math.floor((lbData.resetInMs || 0) / 86400000));
         const hrsLeft = Math.max(0, Math.floor(((lbData.resetInMs || 0) % 86400000) / 3600000));
         weekEl.textContent = `${lbData.weekLabel} · Se reinicia en ${daysLeft}d ${hrsLeft}h`;
-        pickerWrap.classList.toggle('hidden', activeTab !== 'bygame');
+
+        const showDiff = activeTab !== 'scores';
+        if (diffRow) diffRow.classList.toggle('hidden', !showDiff);
+        pickerWrap.classList.toggle('hidden', activeTab !== 'bygame' && activeTab !== 'scores');
+
+        const diffBucket = (lbData.byDifficulty && lbData.byDifficulty[activeDiff]) || lbData;
+        const diffLbl = DIFF_LABELS[activeDiff] || activeDiff;
 
         if (activeTab === 'overall') {
-          const rows = (lbData.topWinsOverall || []).map((r, i) =>
+          const rows = (diffBucket.topWinsOverall || []).map((r, i) =>
             `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.gamesWon} ${r.gamesWon === 1 ? 'juego' : 'juegos'}</td><td class="lb-val">${r.wins} ${r.wins === 1 ? 'victoria' : 'victorias'}</td></tr>`
           );
-          renderTable(['Pos', 'Jugador', 'Variedad', 'Victorias'], rows, 'Aún no hay victorias registradas esta semana. ¡Sé el primero en ganar!');
-        } else if (activeTab === 'vibora') {
-          const rows = (lbData.viboraTop || []).map((r, i) =>
-            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.games} part.</td><td class="lb-val">${r.bestScore} pts</td></tr>`
-          );
-          renderTable(['Pos', 'Jugador', 'Partidas', 'Mejor Puntaje'], rows, 'Aún no hay puntajes de Víbora Retro esta semana.');
+          renderTable(['Pos', 'Jugador', 'Variedad', `Victorias (${diffLbl})`], rows, `Aún no hay victorias en ${diffLbl} esta semana.`);
         } else if (activeTab === 'sudoku') {
-          const rows = (lbData.sudokuTop || []).map((r, i) =>
+          const rows = (diffBucket.sudokuTop || []).map((r, i) =>
             `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>⏱ ${fmtSec(r.bestSeconds)}</td><td class="lb-val">${r.solved} ${r.solved === 1 ? 'resuelto' : 'resueltos'}</td></tr>`
           );
-          renderTable(['Pos', 'Jugador', 'Mejor Tiempo', 'Completados'], rows, 'Aún no hay Sudokus completados esta semana.');
+          renderTable(['Pos', 'Jugador', 'Mejor Tiempo', `Sudoku (${diffLbl})`], rows, `Aún no hay Sudokus en ${diffLbl} esta semana.`);
+        } else if (activeTab === 'scores') {
+          const list = selectedScoreGame === 'vibora'
+            ? (lbData.viboraTop || [])
+            : ((lbData.highScores && lbData.highScores[selectedScoreGame]) || []);
+          const unit = (selectedScoreGame === 'vuelo' || selectedScoreGame === 'caballos') ? '🪙' : 'pts';
+          const rows = list.map((r, i) =>
+            `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td>${r.games} part.</td><td class="lb-val">${r.bestScore.toLocaleString('es-ES')} ${unit}</td></tr>`
+          );
+          renderTable(['Pos', 'Jugador', 'Partidas', 'Mejor Récord'], rows, 'Aún no hay récords registrados en este juego esta semana.');
         } else {
-          const entry = (lbData.winsByGame && lbData.winsByGame[selectedGame]) || { label: selectedGame, top: [] };
+          const entry = (diffBucket.winsByGame && diffBucket.winsByGame[selectedGame]) || { label: selectedGame, top: [] };
           const rows = (entry.top || []).map((r, i) =>
             `<tr><td class="lb-rank">${medal(i)}</td><td>${esc(r.name)}</td><td class="lb-val">${r.wins} ${r.wins === 1 ? 'victoria' : 'victorias'}</td></tr>`
           );
-          renderTable(['Pos', 'Jugador', 'Victorias'], rows, `Sin victorias en ${entry.label} esta semana.`);
+          renderTable(['Pos', 'Jugador', `Victorias (${diffLbl})`], rows, `Sin victorias en ${entry.label} (${diffLbl}) esta semana.`);
         }
       }
 
@@ -430,15 +538,7 @@
           .then((r) => r.json())
           .then((d) => {
             lbData = d;
-            if (gameSelect && !gameSelect.options.length && d.winsByGame) {
-              Object.entries(d.winsByGame).forEach(([id, meta]) => {
-                const opt = document.createElement('option');
-                opt.value = id;
-                opt.textContent = `${meta.icon} ${meta.label}`;
-                gameSelect.appendChild(opt);
-              });
-              gameSelect.value = selectedGame;
-            }
+            populatePicker();
             renderLeaderboard();
           })
           .catch(() => {
@@ -450,12 +550,21 @@
         btn.addEventListener('click', () => {
           activeTab = btn.dataset.lbTab;
           document.querySelectorAll('[data-lb-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+          populatePicker();
+          renderLeaderboard();
+        });
+      });
+      document.querySelectorAll('[data-lb-diff]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeDiff = btn.dataset.lbDiff;
+          document.querySelectorAll('[data-lb-diff]').forEach((b) => b.classList.toggle('active', b === btn));
           renderLeaderboard();
         });
       });
       if (gameSelect) {
         gameSelect.addEventListener('change', () => {
-          selectedGame = gameSelect.value;
+          if (activeTab === 'scores') selectedScoreGame = gameSelect.value;
+          else selectedGame = gameSelect.value;
           renderLeaderboard();
         });
       }

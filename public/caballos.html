@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hipódromo Pro — DigiGames</title>
+  <link rel="stylesheet" href="caballos.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="cb-lobby">
+    <section class="cb-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="cb-brand-row">
+        <div class="cb-logo" aria-hidden="true">🐎</div>
+        <div>
+          <h1 class="cb-title">Hipódromo Pro</h1>
+          <p class="cb-sub">Apuesta tus fichas de puntos al caballo ganador · 6 carriles en vivo</p>
+        </div>
+      </div>
+
+      <div class="cb-panel">
+        <label class="cb-label" for="cb-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="cb-player-name" class="cb-input" placeholder="Ej. Ulises" maxlength="22" />
+        <div class="cb-wallet-preview">
+          <span>Saldo virtual compartido (Hipódromo + Vuelo X)</span>
+          <strong id="cb-lobby-chips">🪙 1,000 fichas</strong>
+        </div>
+        <button type="button" class="cb-btn-lg cb-btn-primary" id="btn-play">🏁 Entrar al Hipódromo</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="cb-game hidden">
+    <header class="cb-topbar">
+      <div class="cb-top-left">
+        <span class="cb-badge cb-chips" id="cb-chips-badge">🪙 1,000</span>
+        <span class="cb-badge" id="cb-race-badge">Carrera #1</span>
+      </div>
+      <div class="cb-top-right">
+        <button type="button" class="cb-btn-sm hidden" id="btn-refill">+500 🪙</button>
+        <button type="button" class="cb-btn-sm cb-btn-danger" id="btn-back-lobby">Salir</button>
+      </div>
+    </header>
+
+    <main class="cb-stage">
+      <!-- Live 6-Lane Race Track -->
+      <section class="cb-track" id="cb-track" aria-label="Pista de carreras"></section>
+
+      <!-- Result Banner -->
+      <div class="cb-result hidden" id="cb-result" role="status" aria-live="polite"></div>
+
+      <!-- Betting Controls -->
+      <section class="cb-bet-panel">
+        <div class="cb-stake-row">
+          <span class="cb-stake-label">Apuesta:</span>
+          <button type="button" class="cb-chip-btn" data-stake="10">10</button>
+          <button type="button" class="cb-chip-btn active" data-stake="50">50</button>
+          <button type="button" class="cb-chip-btn" data-stake="100">100</button>
+          <button type="button" class="cb-chip-btn" data-stake="250">250</button>
+          <button type="button" class="cb-chip-btn" data-stake="all">ALL IN</button>
+        </div>
+
+        <div class="cb-horses-grid" id="cb-horses-grid"></div>
+
+        <button type="button" class="cb-btn-lg cb-btn-primary" id="btn-start-race">🏁 ¡Arrancar Carrera!</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="caballos.js"></script>
+</body>
+</html>

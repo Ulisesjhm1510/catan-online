@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>El Ahorcado — DigiGames</title>
+  <link rel="stylesheet" href="ahorcado.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="ah-lobby">
+    <section class="ah-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="ah-brand-row">
+        <div class="ah-logo" aria-hidden="true">🪢</div>
+        <div>
+          <h1 class="ah-title">El Ahorcado</h1>
+          <p class="ah-sub">Adivina la palabra antes de 6 fallos · Español o Inglés</p>
+        </div>
+      </div>
+
+      <div class="ah-panel">
+        <label class="ah-label" for="ah-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="ah-player-name" class="ah-input" placeholder="Ej. Ulises" maxlength="22" />
+
+        <div class="ah-lang-row" role="group" aria-label="Idioma">
+          <button type="button" class="ah-lang-btn active" data-ah-lang="es">🇪🇸 Español</button>
+          <button type="button" class="ah-lang-btn" data-ah-lang="en">🇺🇸 English</button>
+        </div>
+
+        <div class="ah-cat-grid" role="group" aria-label="Categoría">
+          <button type="button" class="ah-cat-btn active" data-ah-cat="all">🎲 Mixto</button>
+          <button type="button" class="ah-cat-btn" data-ah-cat="animales">🐾 Animales</button>
+          <button type="button" class="ah-cat-btn" data-ah-cat="paises">🌍 Países</button>
+          <button type="button" class="ah-cat-btn" data-ah-cat="deportes">⚽ Deportes</button>
+          <button type="button" class="ah-cat-btn" data-ah-cat="cultura">🎬 Cultura</button>
+          <button type="button" class="ah-cat-btn" data-ah-cat="apuestas">🎰 Apuestas</button>
+        </div>
+
+        <button type="button" class="ah-btn-lg ah-btn-primary" id="btn-play">▶ Jugar Ahorcado</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="ah-game hidden">
+    <header class="ah-topbar">
+      <div class="ah-top-left">
+        <span class="ah-badge" id="ah-cat-badge">🎲 Mixto</span>
+        <span class="ah-badge ah-lives" id="ah-lives-badge">❤️ 6/6</span>
+        <span class="ah-badge ah-streak" id="ah-streak-badge">🔥 0</span>
+      </div>
+      <div class="ah-top-right">
+        <button type="button" class="ah-btn-sm" id="btn-hint">💡 Pista</button>
+        <button type="button" class="ah-btn-sm ah-btn-primary" id="btn-new" title="Nueva palabra">↻</button>
+        <button type="button" class="ah-btn-sm ah-btn-danger" id="btn-back-lobby">Salir</button>
+      </div>
+    </header>
+
+    <main class="ah-stage">
+      <div class="ah-figure-wrap">
+        <svg viewBox="0 0 200 185" class="ah-svg" aria-hidden="true">
+          <!-- Gallows -->
+          <line x1="20" y1="172" x2="110" y2="172" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+          <line x1="50" y1="172" x2="50" y2="18" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+          <line x1="50" y1="18" x2="132" y2="18" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+          <line x1="132" y1="18" x2="132" y2="40" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" />
+          <!-- Body parts (revealed on mistakes 1..6) -->
+          <circle id="ah-part-1" class="ah-part hidden" cx="132" cy="56" r="16" fill="none" stroke="#f8fafc" stroke-width="4" />
+          <line id="ah-part-2" class="ah-part hidden" x1="132" y1="72" x2="132" y2="118" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+          <line id="ah-part-3" class="ah-part hidden" x1="132" y1="84" x2="108" y2="104" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+          <line id="ah-part-4" class="ah-part hidden" x1="132" y1="84" x2="156" y2="104" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+          <line id="ah-part-5" class="ah-part hidden" x1="132" y1="118" x2="112" y2="148" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+          <line id="ah-part-6" class="ah-part hidden" x1="132" y1="118" x2="152" y2="148" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <div class="ah-hint-pill hidden" id="ah-hint-pill"></div>
+      <div class="ah-word" id="ah-word" aria-label="Palabra oculta"></div>
+      <div class="ah-keyboard" id="ah-keyboard" aria-label="Teclado"></div>
+    </main>
+  </div>
+
+  <!-- END MODAL -->
+  <div class="ah-modal hidden" id="ah-modal">
+    <div class="ah-modal-card">
+      <div class="ah-modal-icon" id="ah-m-icon">🏆</div>
+      <h2 id="ah-m-title">¡Salvado!</h2>
+      <p id="ah-m-word" class="ah-m-word"></p>
+      <p id="ah-m-sub" class="ah-m-sub"></p>
+      <div class="ah-modal-actions">
+        <button type="button" class="ah-btn-sm ah-btn-primary ah-modal-btn" id="btn-modal-next">▶ Siguiente</button>
+        <button type="button" class="ah-btn-sm ah-modal-btn" id="btn-modal-lobby">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="ahorcado.js"></script>
+</body>
+</html>

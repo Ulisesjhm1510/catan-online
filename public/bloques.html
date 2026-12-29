@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bloque Mania — DigiGames</title>
+  <link rel="stylesheet" href="bloques.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="bl-lobby">
+    <section class="bl-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="bl-brand-row">
+        <div class="bl-logo" aria-hidden="true">🧱</div>
+        <div>
+          <h1 class="bl-title">Bloque Mania</h1>
+          <p class="bl-sub">Encaja bloques en 8×8 · Completa filas y columnas para combos</p>
+        </div>
+      </div>
+
+      <div class="bl-panel">
+        <label class="bl-label" for="bl-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="bl-player-name" class="bl-input" placeholder="Ej. Ulises" maxlength="22" />
+        <p class="bl-tip">💡 Toca una pieza abajo y luego la casilla en el tablero (o arrastra directo al 8×8).</p>
+        <button type="button" class="bl-btn-lg bl-btn-primary" id="btn-play">▶ Jugar Bloque Mania</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="bl-game hidden">
+    <header class="bl-topbar">
+      <div class="bl-top-left">
+        <span class="bl-badge" id="bl-score-badge">Pts: 0</span>
+        <span class="bl-badge bl-best" id="bl-best-badge">Récord: 0</span>
+        <span class="bl-badge bl-combo hidden" id="bl-combo-badge">🔥 Combo ×2</span>
+      </div>
+      <div class="bl-top-right">
+        <button type="button" class="bl-btn-sm bl-btn-primary" id="btn-restart" title="Reiniciar">↻</button>
+        <button type="button" class="bl-btn-sm bl-btn-danger" id="btn-back-lobby">Salir</button>
+      </div>
+    </header>
+
+    <main class="bl-stage">
+      <div class="bl-board-shell">
+        <div id="bl-board" class="bl-board" role="grid" aria-label="Tablero 8x8"></div>
+      </div>
+      <div id="bl-tray" class="bl-tray" aria-label="Piezas disponibles"></div>
+    </main>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div class="bl-modal hidden" id="bl-modal">
+    <div class="bl-modal-card">
+      <div class="bl-modal-icon">🧱</div>
+      <h2>¡Sin espacio!</h2>
+      <p id="bl-m-score" class="bl-m-score">0 pts</p>
+      <p id="bl-m-sub" class="bl-m-sub"></p>
+      <div class="bl-modal-actions">
+        <button type="button" class="bl-btn-sm bl-btn-primary bl-modal-btn" id="btn-modal-retry">▶ Jugar otra vez</button>
+        <button type="button" class="bl-btn-sm bl-modal-btn" id="btn-modal-lobby">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="bloques.js"></script>
+</body>
+</html>

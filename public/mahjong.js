@@ -352,10 +352,11 @@
     const pName = ((nameInput ? nameInput.value : '') || getSavedName()).trim().slice(0, 22);
     if (pName) {
       localStorage.setItem('dg_player_name', pName);
+      const diff = layout === 'dragon' ? 'hard' : (layout === 'turtle' ? 'medium' : 'easy');
       fetch('/api/leaderboard/score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ game: 'mahjong', name: pName, seconds: sec })
+        body: JSON.stringify({ game: 'mahjong', name: pName, seconds: sec, diff })
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((res) => {

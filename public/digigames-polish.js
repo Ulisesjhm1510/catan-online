@@ -97,7 +97,7 @@
   function mountMuteBtn() {
     if (document.querySelector('.dg-mute-btn')) return;
     const anchor = document.getElementById('btn-copy-game-link');
-    const soloBar = !anchor ? document.querySelector('.vb-top-right, .sd-top-right, .pl-top-right, .mj-top-right') : null;
+    const soloBar = !anchor ? document.querySelector('.vb-top-right, .sd-top-right, .pl-top-right, .mj-top-right, .bl-top-right, .ah-top-right, .cb-top-right, .vl-top-right') : null;
     if ((!anchor || !anchor.parentNode) && !soloBar) return;
     muteBtn = document.createElement('button');
     muteBtn.type = 'button';

@@ -205,6 +205,22 @@ app.get(['/mahjong', '/mahjong/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'mahjong.html'));
 });
 
+app.get(['/bloques', '/bloques/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'bloques.html'));
+});
+
+app.get(['/ahorcado', '/ahorcado/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'ahorcado.html'));
+});
+
+app.get(['/caballos', '/caballos/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'caballos.html'));
+});
+
+app.get(['/vuelo', '/vuelo/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'vuelo.html'));
+});
+
 app.use(express.json({ limit: '16kb' }));
 app.use(express.static(path.join(__dirname, 'public'), {
   etag: true,
@@ -251,10 +267,13 @@ app.post('/api/leaderboard/score', async (req, res) => {
     ok = leaderboard.recordViboraScore(name, score);
   } else if (game === 'sudoku') {
     ok = leaderboard.recordSudokuSolve(name, seconds, diff);
-  } else if (game === 'palabra') {
-    ok = leaderboard.recordWin('palabra', name, false);
-  } else if (game === 'mahjong') {
-    ok = leaderboard.recordWin('mahjong', name, false);
+  } else if (game === 'palabra' || game === 'mahjong' || game === 'ahorcado') {
+    ok = leaderboard.recordWin(game, name, false, diff || 'medium');
+  } else if (game === 'bloques' || game === 'caballos' || game === 'vuelo') {
+    ok = leaderboard.recordHighScore(game, name, score);
+    if (ok && (game === 'caballos' || game === 'vuelo')) {
+      leaderboard.recordWin(game, name, false, 'medium');
+    }
   } else {
     return res.status(400).json({ ok: false, error: 'Juego no soportado.' });
   }
@@ -271,7 +290,9 @@ function maybeRecordWin(room, gameId) {
   const list = Array.isArray(g.players) ? g.players : (room.players || []);
   const winner = list.find((p) => p && p.id === wId);
   if (winner) {
-    leaderboard.recordWin(gameId, winner.name, Boolean(winner.isBot));
+    const hasBots = list.some((p) => p && p.isBot);
+    const diff = hasBots ? (room.botLevel || g.botLevel || 'medium') : 'hard';
+    leaderboard.recordWin(gameId, winner.name, Boolean(winner.isBot), diff);
   }
 }
 

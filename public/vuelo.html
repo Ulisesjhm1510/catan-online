@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vuelo X — DigiGames</title>
+  <link rel="stylesheet" href="vuelo.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="vl-lobby">
+    <section class="vl-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="vl-brand-row">
+        <div class="vl-logo" aria-hidden="true">✈️</div>
+        <div>
+          <h1 class="vl-title">Vuelo X</h1>
+          <p class="vl-sub">El multiplicador sube desde 1.00x · Retira tus fichas antes que se estrelle</p>
+        </div>
+      </div>
+
+      <div class="vl-panel">
+        <label class="vl-label" for="vl-player-name">Tu nombre (para el ranking semanal)</label>
+        <input type="text" id="vl-player-name" class="vl-input" placeholder="Ej. Ulises" maxlength="22" />
+        <div class="vl-wallet-preview">
+          <span>Saldo virtual compartido (Vuelo X + Hipódromo)</span>
+          <strong id="vl-lobby-chips">🪙 1,000 fichas</strong>
+        </div>
+        <button type="button" class="vl-btn-lg vl-btn-go" id="btn-play">✈️ Entrar a la Pista</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="vl-game hidden">
+    <header class="vl-topbar">
+      <div class="vl-top-left">
+        <span class="vl-badge vl-chips" id="vl-chips-badge">🪙 1,000</span>
+        <span class="vl-badge" id="vl-best-badge">Máx: 1.00x</span>
+      </div>
+      <div class="vl-top-right">
+        <button type="button" class="vl-btn-sm hidden" id="btn-refill">+500 🪙</button>
+        <button type="button" class="vl-btn-sm vl-btn-danger" id="btn-back-lobby">Salir</button>
+      </div>
+    </header>
+
+    <main class="vl-stage">
+      <div class="vl-history" id="vl-history" aria-label="Últimos vuelos"></div>
+
+      <div class="vl-radar-shell">
+        <canvas id="vl-canvas" width="640" height="340" class="vl-canvas"></canvas>
+        <div class="vl-overlay">
+          <div class="vl-mult" id="vl-mult">1.00x</div>
+          <div class="vl-status" id="vl-status">Listo para despegar</div>
+        </div>
+      </div>
+
+      <section class="vl-controls">
+        <div class="vl-stake-row">
+          <button type="button" class="vl-chip-btn" data-stake="10">10</button>
+          <button type="button" class="vl-chip-btn active" data-stake="50">50</button>
+          <button type="button" class="vl-chip-btn" data-stake="100">100</button>
+          <button type="button" class="vl-chip-btn" data-stake="250">250</button>
+          <button type="button" class="vl-chip-btn" data-stake="half">½</button>
+          <button type="button" class="vl-chip-btn" data-stake="double">2×</button>
+          <button type="button" class="vl-chip-btn" data-stake="max">MAX</button>
+        </div>
+
+        <div class="vl-auto-row">
+          <label class="vl-auto-check">
+            <input type="checkbox" id="vl-auto-enabled" />
+            <span>Auto-retiro en</span>
+          </label>
+          <input type="number" id="vl-auto-target" class="vl-auto-input" value="2.00" min="1.10" max="100" step="0.10" />
+          <span class="vl-auto-x">x</span>
+        </div>
+
+        <button type="button" class="vl-btn-lg vl-btn-go" id="btn-action">✈️ DESPEGAR (🪙 50)</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="digigames-polish.js"></script>
+  <script src="vuelo.js"></script>
+</body>
+</html>

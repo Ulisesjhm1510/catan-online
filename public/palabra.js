@@ -611,10 +611,11 @@
     const pName = ((nameInput ? nameInput.value : '') || getSavedName()).trim().slice(0, 22);
     if (!pName) return Promise.resolve({ ok: false });
     localStorage.setItem('dg_player_name', pName);
+    const diff = wordLen >= 10 ? 'hard' : (wordLen >= 7 ? 'medium' : 'easy');
     return fetch('/api/leaderboard/score', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ game: 'palabra', name: pName, attempts, mode })
+      body: JSON.stringify({ game: 'palabra', name: pName, attempts, mode, diff })
     })
       .then((r) => (r.ok ? r.json() : { ok: false }))
       .catch(() => ({ ok: false }));
