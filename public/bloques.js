@@ -44,6 +44,7 @@
   const mSub = document.getElementById('bl-m-sub');
 
   let grid = [];
+  let cellEls = [];
   let tray = [];
   let selectedIdx = -1;
   let score = 0;
@@ -51,6 +52,7 @@
   let combo = 0;
   let gameOver = false;
   let hoverAnchor = null;
+  let dragState = null;
 
   function getSavedName() {
     for (const k of NAME_KEYS) {
@@ -61,6 +63,16 @@
   }
   const initName = getSavedName();
   if (initName && nameInput) nameInput.value = initName;
+
+  function pieceBounds(piece) {
+    let maxR = 0;
+    let maxC = 0;
+    for (const [r, c] of piece.cells) {
+      if (r > maxR) maxR = r;
+      if (c > maxC) maxC = c;
+    }
+    return { rows: maxR + 1, cols: maxC + 1 };
+  }
 
   function randomPiece() {
     const cells = SHAPES[Math.floor(Math.random() * SHAPES.length)];
@@ -96,7 +108,42 @@
     return false;
   }
 
+  // Build the 8x8 board cells ONCE so hover/preview updates never destroy DOM nodes mid-tap!
+  function ensureBoardBuilt() {
+    if (cellEls.length === SIZE) return;
+    boardEl.innerHTML = '';
+    cellEls = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'bl-cell';
+        cell.dataset.r = String(r);
+        cell.dataset.c = String(c);
+        cell.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse' && !dragState && selectedIdx >= 0) {
+            hoverAnchor = { r, c };
+            updateBoardCells();
+          }
+        });
+        cell.addEventListener('click', () => {
+          if (dragState) return;
+          placeSelectedAt(r, c);
+        });
+        boardEl.appendChild(cell);
+        cellEls[r][c] = cell;
+      }
+    }
+    boardEl.addEventListener('pointerleave', () => {
+      if (!dragState && hoverAnchor) {
+        hoverAnchor = null;
+        updateBoardCells();
+      }
+    });
+  }
+
   function startGame() {
+    cleanupDrag();
+    ensureBoardBuilt();
     grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
     score = 0;
     combo = 0;
@@ -105,15 +152,15 @@
     modal.classList.add('hidden');
     comboBadge.classList.add('hidden');
     refillTray();
-    render();
+    renderAll();
   }
 
   function placeSelectedAt(r0, c0) {
-    if (gameOver || selectedIdx < 0) return;
+    if (gameOver || selectedIdx < 0) return false;
     const piece = tray[selectedIdx];
     if (!canPlace(piece, r0, c0)) {
       if (window.DGSfx) window.DGSfx.error();
-      return;
+      return false;
     }
     for (const [dr, dc] of piece.cells) {
       grid[r0 + dr][c0 + dc] = piece.color;
@@ -138,8 +185,18 @@
       combo += 1;
       const bonus = lines * 100 * combo;
       score += bonus;
-      for (const r of fullRows) for (let c = 0; c < SIZE; c++) grid[r][c] = null;
-      for (const c of fullCols) for (let r = 0; r < SIZE; r++) grid[r][c] = null;
+      for (const r of fullRows) {
+        for (let c = 0; c < SIZE; c++) {
+          grid[r][c] = null;
+          flashCell(r, c);
+        }
+      }
+      for (const c of fullCols) {
+        for (let r = 0; r < SIZE; r++) {
+          grid[r][c] = null;
+          flashCell(r, c);
+        }
+      }
       comboBadge.textContent = `🔥 Combo ×${combo} (+${bonus})`;
       comboBadge.classList.remove('hidden');
       if (window.DGSfx) window.DGSfx.turn();
@@ -160,15 +217,25 @@
       selectedIdx = tray.findIndex((p) => !p.used);
     }
     hoverAnchor = null;
-    render();
+    renderAll();
 
     if (!anyMoveAvailable()) {
       triggerGameOver();
     }
+    return true;
+  }
+
+  function flashCell(r, c) {
+    const el = cellEls[r] && cellEls[r][c];
+    if (!el) return;
+    el.classList.remove('clearing');
+    void el.offsetWidth;
+    el.classList.add('clearing');
   }
 
   function triggerGameOver() {
     gameOver = true;
+    cleanupDrag();
     if (window.DGSfx) window.DGSfx.error();
     mScore.textContent = `${score} pts`;
     mSub.textContent = `Récord personal: ${best} pts`;
@@ -190,10 +257,8 @@
     }
   }
 
-  function render() {
-    scoreBadge.textContent = `Pts: ${score}`;
-    bestBadge.textContent = `Récord: ${best}`;
-
+  function updateBoardCells() {
+    if (cellEls.length !== SIZE) return;
     const previewSet = new Set();
     let previewOk = false;
     if (hoverAnchor && selectedIdx >= 0 && tray[selectedIdx] && !tray[selectedIdx].used) {
@@ -205,40 +270,33 @@
       }
     }
 
-    boardEl.innerHTML = '';
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
-        const cell = document.createElement('div');
-        cell.className = 'bl-cell';
-        if (grid[r][c]) {
-          cell.classList.add('filled');
-          cell.style.background = grid[r][c];
-        }
-        if (previewSet.has(`${r},${c}`)) {
-          cell.classList.add(previewOk ? 'preview-ok' : 'preview-bad');
-        }
-        cell.addEventListener('pointerenter', () => {
-          if (selectedIdx >= 0) { hoverAnchor = { r, c }; render(); }
-        });
-        cell.addEventListener('click', () => placeSelectedAt(r, c));
-        boardEl.appendChild(cell);
+        const cell = cellEls[r][c];
+        const color = grid[r][c];
+        cell.classList.toggle('filled', Boolean(color));
+        cell.style.background = color || '';
+        const isPreview = previewSet.has(`${r},${c}`);
+        cell.classList.toggle('preview-ok', isPreview && previewOk);
+        cell.classList.toggle('preview-bad', isPreview && !previewOk);
       }
     }
+  }
 
+  function renderTray() {
     trayEl.innerHTML = '';
     tray.forEach((piece, idx) => {
       const slot = document.createElement('button');
       slot.type = 'button';
       slot.className = `bl-piece-slot${idx === selectedIdx && !piece.used ? ' selected' : ''}${piece.used ? ' used' : ''}`;
       if (!piece.used) {
-        const maxR = Math.max(...piece.cells.map(([r]) => r)) + 1;
-        const maxC = Math.max(...piece.cells.map(([, c]) => c)) + 1;
+        const { rows, cols } = pieceBounds(piece);
         const mini = document.createElement('div');
         mini.className = 'bl-mini-grid';
-        mini.style.gridTemplateColumns = `repeat(${maxC}, 15px)`;
+        mini.style.gridTemplateColumns = `repeat(${cols}, 15px)`;
         const set = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
-        for (let r = 0; r < maxR; r++) {
-          for (let c = 0; c < maxC; c++) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
             const mc = document.createElement('span');
             mc.className = `bl-mini-cell${set.has(`${r},${c}`) ? '' : ' empty'}`;
             if (set.has(`${r},${c}`)) mc.style.background = piece.color;
@@ -246,14 +304,163 @@
           }
         }
         slot.appendChild(mini);
-        slot.addEventListener('click', () => {
-          selectedIdx = idx;
-          hoverAnchor = null;
-          render();
-        });
+        slot.addEventListener('pointerdown', (e) => beginPiecePointer(e, idx, slot));
       }
       trayEl.appendChild(slot);
     });
+  }
+
+  function renderAll() {
+    scoreBadge.textContent = `Pts: ${score}`;
+    bestBadge.textContent = `Récord: ${best}`;
+    updateBoardCells();
+    renderTray();
+  }
+
+  // ===== Drag-and-Drop (Touch + Mouse) + Tap-to-Select =====
+  function cleanupDrag() {
+    if (!dragState) return;
+    if (dragState.ghost && dragState.ghost.parentNode) {
+      dragState.ghost.parentNode.removeChild(dragState.ghost);
+    }
+    if (dragState.slotEl) {
+      dragState.slotEl.classList.remove('dragging-source');
+    }
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    window.removeEventListener('pointercancel', onDragCancel);
+    dragState = null;
+  }
+
+  function createDragGhost(piece) {
+    const rect = boardEl.getBoundingClientRect();
+    const cellSize = Math.max(24, (rect.width - (SIZE - 1) * 3) / SIZE);
+    const { rows, cols } = pieceBounds(piece);
+    const ghost = document.createElement('div');
+    ghost.className = 'bl-drag-ghost';
+    ghost.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
+    ghost.style.gridTemplateRows = `repeat(${rows}, ${cellSize}px)`;
+    const set = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const gc = document.createElement('div');
+        const filled = set.has(`${r},${c}`);
+        gc.className = `bl-ghost-cell${filled ? '' : ' empty'}`;
+        if (filled) gc.style.background = piece.color;
+        ghost.appendChild(gc);
+      }
+    }
+    document.body.appendChild(ghost);
+    return {
+      ghost,
+      cellSize,
+      width: cols * cellSize + (cols - 1) * 3,
+      height: rows * cellSize + (rows - 1) * 3
+    };
+  }
+
+  function computeAnchorFromPoint(clientX, clientY, piece, ghostW, ghostH, liftY) {
+    const rect = boardEl.getBoundingClientRect();
+    const step = (rect.width + 3) / SIZE;
+    const topLeftX = clientX - ghostW / 2;
+    const topLeftY = clientY - liftY - ghostH / 2;
+    const c0 = Math.round((topLeftX - rect.left) / step);
+    const r0 = Math.round((topLeftY - rect.top) / step);
+    const { rows, cols } = pieceBounds(piece);
+    // Check if the piece overlaps the board area at all
+    if (r0 + rows <= 0 || r0 >= SIZE || c0 + cols <= 0 || c0 >= SIZE) return null;
+    return { r: r0, c: c0 };
+  }
+
+  function beginPiecePointer(e, idx, slotEl) {
+    if (gameOver || !tray[idx] || tray[idx].used) return;
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+
+    selectedIdx = idx;
+    hoverAnchor = null;
+    // Highlight selected slot immediately without rebuilding tray during drag
+    trayEl.querySelectorAll('.bl-piece-slot').forEach((el, i) => {
+      el.classList.toggle('selected', i === idx);
+    });
+    updateBoardCells();
+
+    const liftY = e.pointerType === 'touch' ? 72 : 12;
+    dragState = {
+      pointerId: e.pointerId,
+      idx,
+      slotEl,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false,
+      liftY,
+      ghost: null,
+      ghostW: 0,
+      ghostH: 0
+    };
+
+    window.addEventListener('pointermove', onDragMove, { passive: false });
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragCancel);
+  }
+
+  function onDragMove(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.dragging && Math.hypot(dx, dy) >= 6) {
+      dragState.dragging = true;
+      const info = createDragGhost(tray[dragState.idx]);
+      dragState.ghost = info.ghost;
+      dragState.ghostW = info.width;
+      dragState.ghostH = info.height;
+      if (dragState.slotEl) dragState.slotEl.classList.add('dragging-source');
+    }
+    if (!dragState.dragging) return;
+    e.preventDefault();
+
+    const gx = e.clientX - dragState.ghostW / 2;
+    const gy = e.clientY - dragState.liftY - dragState.ghostH / 2;
+    dragState.ghost.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+
+    const anchor = computeAnchorFromPoint(
+      e.clientX,
+      e.clientY,
+      tray[dragState.idx],
+      dragState.ghostW,
+      dragState.ghostH,
+      dragState.liftY
+    );
+    const changed =
+      (!anchor && hoverAnchor) ||
+      (anchor && (!hoverAnchor || hoverAnchor.r !== anchor.r || hoverAnchor.c !== anchor.c));
+    if (changed) {
+      hoverAnchor = anchor;
+      updateBoardCells();
+    }
+  }
+
+  function onDragEnd(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const wasDragging = dragState.dragging;
+    const anchor = hoverAnchor;
+    cleanupDrag();
+
+    if (wasDragging) {
+      if (anchor && canPlace(tray[selectedIdx], anchor.r, anchor.c)) {
+        placeSelectedAt(anchor.r, anchor.c);
+      } else {
+        hoverAnchor = null;
+        updateBoardCells();
+      }
+    }
+  }
+
+  function onDragCancel(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    cleanupDrag();
+    hoverAnchor = null;
+    updateBoardCells();
   }
 
   document.getElementById('btn-play').addEventListener('click', () => {
@@ -266,6 +473,7 @@
   document.getElementById('btn-restart').addEventListener('click', startGame);
   document.getElementById('btn-modal-retry').addEventListener('click', startGame);
   const goLobby = () => {
+    cleanupDrag();
     modal.classList.add('hidden');
     gameView.classList.add('hidden');
     lobbyView.classList.remove('hidden');
