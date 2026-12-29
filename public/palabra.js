@@ -187,8 +187,200 @@
     { w: 'JUICE', h: '⚡ Sportsbook vig or commission' },
     { w: 'ROYAL', h: '👑 Highest possible poker hand (A-K-Q-J-10)' },
     { w: 'BONUS', h: '🎁 Promo bankroll boost or free spins' },
-    { w: 'ODDS', h: '📊 Price and implied probability of a bet' }
+    { w: 'STAKE', h: '💵 Amount risked on a single bet' }
   ];
+
+  const EXTRA_BANKS = {
+    es: {
+      normal: {
+        7: [
+          { w: 'PLANETA', h: 'Cuerpo celeste que orbita una estrella' },
+          { w: 'VENTANA', h: 'Abertura con vidrio en la pared' },
+          { w: 'MONTAÑA', h: 'Gran elevación natural del terreno' },
+          { w: 'BOTELLA', h: 'Recipiente para guardar líquidos' },
+          { w: 'NARANJA', h: 'Fruta cítrica dulce y color' },
+          { w: 'CORAZON', h: 'Órgano que bombea la sangre' },
+          { w: 'FAMILIA', h: 'Padres, hijos y seres queridos' },
+          { w: 'TESOROS', h: 'Cofres llenos de oro y joyas' },
+          { w: 'CEREBRO', h: 'Órgano principal del pensamiento' },
+          { w: 'PALACIO', h: 'Residencia gigante de reyes' },
+          { w: 'ESPEJOS', h: 'Superficies donde ves tu reflejo' },
+          { w: 'SONRISA', h: 'Gesto alegre de la boca' },
+          { w: 'PINTURA', h: 'Arte de crear cuadros con color' },
+          { w: 'CULTURA', h: 'Tradiciones y arte de un pueblo' },
+          { w: 'DESTINO', h: 'Lugar al que llegas en un viaje' },
+          { w: 'CAMPEON', h: 'Quien gana el primer lugar' },
+          { w: 'ESTADIO', h: 'Gran recinto para deportes' },
+          { w: 'CABALLO', h: 'Animal veloz que se monta' },
+          { w: 'TORTUGA', h: 'Reptil lento con caparazón' },
+          { w: 'BALLENA', h: 'El mamífero más grande del mar' },
+          { w: 'CANGURO', h: 'Animal australiano que salta' },
+          { w: 'TIBURON', h: 'Depredador marino con aleta' },
+          { w: 'MANZANA', h: 'Fruta roja o verde muy común' },
+          { w: 'ESCUELA', h: 'Lugar donde estudian los niños' },
+          { w: 'AMISTAD', h: 'Afecto sincero entre amigos' }
+        ],
+        10: [
+          { w: 'ASTRONAUTA', h: 'Viajero profesional del espacio' },
+          { w: 'TELEVISION', h: 'Pantalla para ver canales y series' },
+          { w: 'COMPUTADOR', h: 'Máquina electrónica para trabajar' },
+          { w: 'BICICLETAS', h: 'Vehículos de dos ruedas a pedal' },
+          { w: 'CHOCOLATES', h: 'Dulces hechos a base de cacao' },
+          { w: 'DINOSAURIO', h: 'Reptil gigante de la prehistoria' },
+          { w: 'ESTUDIANTE', h: 'Persona que asiste a clases' },
+          { w: 'PRESIDENTE', h: 'Jefe de Estado de un país' },
+          { w: 'CARPINTERO', h: 'Artesano que trabaja la madera' },
+          { w: 'ARQUITECTO', h: 'Diseña edificios y ciudades' },
+          { w: 'PERIODISTA', h: 'Investiga y publica noticias' },
+          { w: 'MATEMATICA', h: 'Ciencia de los números y fórmulas' },
+          { w: 'LITERATURA', h: 'Arte de la escritura y novelas' },
+          { w: 'TECNOLOGIA', h: 'Innovación, software y máquinas' },
+          { w: 'NATURALEZA', h: 'Bosques, ríos, fauna y flora' },
+          { w: 'VACACIONES', h: 'Días libres para descansar y viajar' },
+          { w: 'AVENTURERO', h: 'Explorador amante del riesgo' },
+          { w: 'FOTOGRAFIA', h: 'Arte de capturar imágenes con cámara' },
+          { w: 'AEROPUERTO', h: 'Terminal donde despegan aviones' },
+          { w: 'BIBLIOTECA', h: 'Lugar lleno de libros para leer' },
+          { w: 'CALENDARIO', h: 'Muestra los días y meses del año' },
+          { w: 'CONTINENTE', h: 'Gran masa de tierra como América' }
+        ]
+      },
+      gambling: {
+        7: [
+          { w: 'JACKPOT', h: '💰 Premio mayor acumulado' },
+          { w: 'APUESTA', h: '🎟️ Dinero que arriesgas a un resultado' },
+          { w: 'RULETAS', h: '🎡 Ruedas giratorias rojas y negras' },
+          { w: 'CASINOS', h: '🏛️ Templos de cartas y tragamonedas' },
+          { w: 'CRUPIER', h: '🤵 Quien dirige la mesa y reparte' },
+          { w: 'LOTERIA', h: '🎱 Sorteo de números con premio' },
+          { w: 'FORTUNA', h: '🍀 Gran riqueza o golpe de suerte' },
+          { w: 'TORNEOS', h: '🏆 Competencias de póker por rondas' },
+          { w: 'PREMIOS', h: '💵 Lo que cobras al acertar' },
+          { w: 'BOLETOS', h: '🎫 Tickets sellados con tus picks' },
+          { w: 'JUGADAS', h: '🃏 Movimientos clave en la mesa' },
+          { w: 'GANADOR', h: '🥇 Quien se lleva el bote final' },
+          { w: 'SORTEOS', h: '🎲 Elección al azar de ganadores' },
+          { w: 'EMPATES', h: '🤝 Resultado igualado en el marcador' },
+          { w: 'VENTAJA', h: '📈 Margen a favor de la casa o jugador' },
+          { w: 'RETIROS', h: '🏦 Sacar tus ganancias al banco' },
+          { w: 'TICKETS', h: '🧾 Comprobantes de apuestas deportivas' },
+          { w: 'PARLAYS', h: '🔗 Combinadas de varios partidos' },
+          { w: 'DEALERS', h: '♠️ Repartidores oficiales de mesa' },
+          { w: 'CAJEROS', h: '💳 Donde cambias fichas por efectivo' }
+        ],
+        10: [
+          { w: 'BLACKJACKS', h: '🃏 Manos perfectas de 21 puntos' },
+          { w: 'COMBINADAS', h: '🎟️ Varios picks unidos en un ticket' },
+          { w: 'PRONOSTICO', h: '📊 Predicción antes del partido' },
+          { w: 'RESULTADOS', h: '✅ Marcadores finales que definen pagos' },
+          { w: 'MARCADORES', h: '⚽ Goles o puntos exactos del juego' },
+          { w: 'RECOMPENSA', h: '🎁 Beneficio por fidelidad o victoria' },
+          { w: 'MILLONARIO', h: '💰 Quien pega un jackpot gigante' },
+          { w: 'ACUMULADOS', h: '🔥 Pozos que crecen cada ronda' },
+          { w: 'DESEMPATES', h: '⏱️ Tiempo extra o ronda decisiva' },
+          { w: 'APOSTANTES', h: '🎯 Jugadores que meten sus picks' },
+          { w: 'DIVIDENDOS', h: '📈 Pagos proporcionales por acierto' },
+          { w: 'COTIZACION', h: '📉 Valor o momio de un equipo' },
+          { w: 'ESTRATEGIA', h: '🧠 Plan matemático para vencer la mesa' },
+          { w: 'BONIFICADO', h: '✨ Saldo extra con promo activa' },
+          { w: 'COMPETIDOR', h: '🥊 Rival directo en el torneo' },
+          { w: 'PLATAFORMA', h: '💻 Sitio o app donde se apuesta' }
+        ]
+      }
+    },
+    en: {
+      normal: {
+        7: [
+          { w: 'PLANETS', h: 'Worlds orbiting around a star' },
+          { w: 'RAINBOW', h: 'Seven-color arc after the rain' },
+          { w: 'DIAMOND', h: 'Hardest sparkling precious gem' },
+          { w: 'CAPTAIN', h: 'Leader of a ship or team' },
+          { w: 'DOLPHIN', h: 'Smart playful ocean mammal' },
+          { w: 'VOLCANO', h: 'Mountain that erupts hot lava' },
+          { w: 'MORNING', h: 'Early part of the day at sunrise' },
+          { w: 'JOURNEY', h: 'Long trip from one place to another' },
+          { w: 'FREEDOM', h: 'Power to act and speak freely' },
+          { w: 'MYSTERY', h: 'Secret puzzle waiting to be solved' },
+          { w: 'BALANCE', h: 'Steady equilibrium without falling' },
+          { w: 'CRYSTAL', h: 'Clear faceted mineral or glass' },
+          { w: 'HARMONY', h: 'Pleasing blend of musical notes' },
+          { w: 'KINGDOM', h: 'Realm ruled by a monarch' },
+          { w: 'LANTERN', h: 'Portable glowing lamp with handle' },
+          { w: 'MONSTER', h: 'Scary imaginary creature' },
+          { w: 'PANTHER', h: 'Sleek dark jungle big cat' },
+          { w: 'SILENCE', h: 'Complete absence of sound' },
+          { w: 'THUNDER', h: 'Loud boom following lightning' },
+          { w: 'VICTORY', h: 'Winning a match or battle' },
+          { w: 'WARRIOR', h: 'Brave fighter in ancient tales' }
+        ],
+        10: [
+          { w: 'ASTRONAUTS', h: 'Explorers who travel into space' },
+          { w: 'BASKETBALL', h: 'Court sport played with hoops' },
+          { w: 'ADVENTURER', h: 'Bold traveler seeking thrills' },
+          { w: 'CHOCOLATES', h: 'Sweet treats made from cocoa' },
+          { w: 'PLAYGROUND', h: 'Park area with swings and slides' },
+          { w: 'EVERYTHING', h: 'All things without exception' },
+          { w: 'FRIENDSHIP', h: 'Close bond between true friends' },
+          { w: 'GENERATION', h: 'People born around the same era' },
+          { w: 'HELICOPTER', h: 'Aircraft with spinning overhead blades' },
+          { w: 'INCREDIBLE', h: 'So amazing it is hard to believe' },
+          { w: 'JOURNALIST', h: 'Reporter who writes news stories' },
+          { w: 'LIGHTHOUSE', h: 'Coastal tower guiding ships at night' },
+          { w: 'MICROPHONE', h: 'Device that captures your voice' },
+          { w: 'NEWSPAPERS', h: 'Printed daily sheets of news' },
+          { w: 'PHOTOGRAPH', h: 'Picture captured with a camera' },
+          { w: 'RESTAURANT', h: 'Place where chefs serve meals' },
+          { w: 'STRAWBERRY', h: 'Sweet red berry with tiny seeds' },
+          { w: 'TECHNOLOGY', h: 'Computers, apps, and modern science' },
+          { w: 'UNIVERSITY', h: 'Higher education college campus' },
+          { w: 'WATERFALLS', h: 'Rivers cascading down tall cliffs' },
+          { w: 'WONDERLAND', h: 'Magical place full of marvels' }
+        ]
+      },
+      gambling: {
+        7: [
+          { w: 'JACKPOT', h: '💰 Massive top prize payout' },
+          { w: 'CASINOS', h: '🏛️ Houses of tables and reels' },
+          { w: 'DEALERS', h: '🤵 Staff who deal cards at tables' },
+          { w: 'PARLAYS', h: '🎟️ Multi-leg combined sports bets' },
+          { w: 'PAYOUTS', h: '💵 Cash winnings returned to players' },
+          { w: 'BETTORS', h: '🎯 People placing wagers on games' },
+          { w: 'SPREADS', h: '📏 Point handicap betting lines' },
+          { w: 'TICKETS', h: '🧾 Receipts for your active bets' },
+          { w: 'WINNERS', h: '🏆 Players who cash their slips' },
+          { w: 'SHUFFLE', h: '🔀 Mixing the deck before dealing' },
+          { w: 'MATCHUP', h: '⚔️ Head-to-head game on the board' },
+          { w: 'DOUBLES', h: '✌️ Two-leg combo or Blackjack move' },
+          { w: 'POCKETS', h: '♠️ Your two hidden Holdem hole cards' },
+          { w: 'BLUFFED', h: '🃏 Won the pot with a weak hand' },
+          { w: 'RAISING', h: '⬆️ Bumping the bet size higher' },
+          { w: 'FOLDING', h: '🏳️ Giving up your hand in poker' },
+          { w: 'FORTUNE', h: '🍀 Huge lucky bankroll run' },
+          { w: 'GAMBLER', h: '🎲 Someone who loves taking risks' },
+          { w: 'BOOKIES', h: '📊 Operators taking sports wagers' },
+          { w: 'NUMBERS', h: '🎱 Key values on roulette or keno' }
+        ],
+        10: [
+          { w: 'BLACKJACKS', h: '🃏 Natural 21 hands paying 3 to 2' },
+          { w: 'SPORTSBOOK', h: '🏟️ Venue or app for sports betting' },
+          { w: 'HIGHROLLER', h: '🐋 VIP player betting huge stakes' },
+          { w: 'BOOKMAKERS', h: '📊 Pros who set the betting odds' },
+          { w: 'MULTIPLIER', h: '✨ Boosts slot or parlay payouts' },
+          { w: 'TOURNAMENT', h: '🏆 Multi-table poker competition' },
+          { w: 'MONEYLINES', h: '💵 Straight-up pick to win a game' },
+          { w: 'STRATEGIES', h: '🧠 Math plans to beat the house' },
+          { w: 'CARDPLAYER', h: '♠️ Regular grinder at poker tables' },
+          { w: 'ROYALFLUSH', h: '👑 Unbeatable A-K-Q-J-10 suited' },
+          { w: 'FULLHOUSES', h: '🏠 Three of a kind plus a pair' },
+          { w: 'STRAIGHTUP', h: '🎡 Single-number roulette wager' },
+          { w: 'HOUSEEDGES', h: '🏦 Built-in casino math advantage' },
+          { w: 'ODDSMAKERS', h: '📈 Analysts pricing every matchup' },
+          { w: 'WINNINGBET', h: '✅ A ticket that cashes out' },
+          { w: 'SIDEWAGERS', h: '🎲 Optional extra bets on a table' }
+        ]
+      }
+    }
+  };
 
   const MAX_ROWS = 6;
   const KB_ROWS_ES = [
@@ -223,10 +415,12 @@
   const mSub = document.getElementById('pl-m-sub');
 
   let lang = localStorage.getItem('dg_palabra_lang') === 'en' ? 'en' : 'es';
+  const savedLen = parseInt(localStorage.getItem('dg_palabra_len') || '5', 10);
+  let selectedLen = [5, 7, 10].includes(savedLen) ? savedLen : 5;
   let mode = 'normal'; // 'normal' | 'gambling'
   let targetEntry = null;
   let targetWord = '';
-  let wordLen = 5;
+  let wordLen = selectedLen;
   let guesses = [];
   let evaluations = [];
   let current = '';
@@ -239,6 +433,11 @@
     document.querySelectorAll('[data-pl-lang]').forEach((b) => {
       b.classList.toggle('active', b.dataset.plLang === lang);
     });
+    document.querySelectorAll('[data-pl-len]').forEach((b) => {
+      const n = parseInt(b.dataset.plLen, 10);
+      b.classList.toggle('active', n === selectedLen);
+      b.textContent = lang === 'en' ? `${n} letters` : `${n} letras`;
+    });
     const isEn = lang === 'en';
     const nt = document.getElementById('pl-mode-normal-title');
     const ns = document.getElementById('pl-mode-normal-sub');
@@ -249,7 +448,7 @@
     const bb = document.getElementById('btn-back-lobby');
     const bn = document.getElementById('btn-modal-next');
     if (nt) nt.textContent = isEn ? 'Classic Mode' : 'Modo Normal';
-    if (ns) ns.textContent = isEn ? 'Classic 5-letter English words' : 'Palabras clásicas de 5 letras';
+    if (ns) ns.textContent = isEn ? `Classic ${selectedLen}-letter English words` : `Palabras clásicas de ${selectedLen} letras`;
     if (gt) gt.textContent = isEn ? 'Gambling Mode' : 'Modo Apuestas';
     if (gs) gs.textContent = isEn ? 'Poker, casino, odds, parlay & more' : 'Póker, casino, cuotas, parlay y más';
     if (bp) bp.textContent = isEn ? '▶ Play' : '▶ Jugar';
@@ -295,9 +494,15 @@
   }
 
   function pickNextWord() {
-    const bank = lang === 'en'
-      ? (mode === 'gambling' ? GAMBLING_WORDS_EN : NORMAL_WORDS_EN)
-      : (mode === 'gambling' ? GAMBLING_WORDS : NORMAL_WORDS);
+    let bank;
+    if (selectedLen === 5) {
+      const raw = lang === 'en'
+        ? (mode === 'gambling' ? GAMBLING_WORDS_EN : NORMAL_WORDS_EN)
+        : (mode === 'gambling' ? GAMBLING_WORDS : NORMAL_WORDS);
+      bank = raw.filter((e) => normalizeWord(e.w).length === 5);
+    } else {
+      bank = EXTRA_BANKS[lang][mode][selectedLen];
+    }
     let pick = bank[Math.floor(Math.random() * bank.length)];
     if (targetEntry && bank.length > 1 && pick.w === targetEntry.w) {
       pick = bank[(bank.indexOf(pick) + 1) % bank.length];
@@ -360,6 +565,8 @@
 
   function renderBoard(shakeRow = -1) {
     boardEl.innerHTML = '';
+    boardEl.className = `pl-board${wordLen >= 10 ? ' len-10' : (wordLen >= 7 ? ' len-7' : '')}`;
+    const sizeCls = wordLen >= 10 ? ' len-10' : (wordLen >= 7 ? ' len-7' : '');
     for (let r = 0; r < MAX_ROWS; r++) {
       const row = document.createElement('div');
       row.className = `pl-row${r === shakeRow ? ' shake' : ''}`;
@@ -368,7 +575,7 @@
       const evalRow = evaluations[r] || null;
       for (let c = 0; c < wordLen; c++) {
         const tile = document.createElement('div');
-        tile.className = `pl-tile${wordLen >= 6 ? ' wide' : ''}`;
+        tile.className = `pl-tile${sizeCls}`;
         const ch = word[c] || '';
         tile.textContent = ch;
         if (ch && !evalRow) tile.classList.add('filled');
@@ -505,6 +712,15 @@
     btn.addEventListener('click', () => {
       lang = btn.dataset.plLang === 'en' ? 'en' : 'es';
       localStorage.setItem('dg_palabra_lang', lang);
+      syncLangUI();
+    });
+  });
+
+  document.querySelectorAll('[data-pl-len]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const n = parseInt(btn.dataset.plLen, 10);
+      selectedLen = [5, 7, 10].includes(n) ? n : 5;
+      localStorage.setItem('dg_palabra_len', String(selectedLen));
       syncLangUI();
     });
   });

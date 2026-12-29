@@ -62,13 +62,26 @@ html, body {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
 .pl-lang-btn {
-  padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--border);
+  padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border);
   background: rgba(30, 41, 59, 0.55); color: #cbd5e1;
-  font-size: 0.84rem; font-weight: 800; cursor: pointer;
+  font-size: 0.82rem; font-weight: 800; cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 .pl-lang-btn.active {
   border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); color: #e0f2fe;
+}
+
+.pl-len-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.pl-len-btn {
+  padding: 8px 6px; border-radius: 10px; border: 1.5px solid var(--border);
+  background: rgba(30, 41, 59, 0.55); color: #cbd5e1;
+  font-size: 0.78rem; font-weight: 800; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.pl-len-btn.active {
+  border-color: #a78bfa; background: rgba(139, 92, 246, 0.22); color: #ede9fe;
 }
 
 .pl-mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -149,6 +162,9 @@ html, body {
 .pl-row {
   display: grid; gap: 5px;
 }
+.pl-board.len-10, .pl-board.len-10 .pl-row {
+  gap: 3px;
+}
 .pl-row.shake { animation: plShake 0.32s ease; }
 
 .pl-tile {
@@ -165,10 +181,16 @@ html, body {
   user-select: none;
   transition: border-color 0.1s;
 }
-.pl-tile.wide {
-  width: min(48px, 11.4vw, 6.6dvh);
-  height: min(48px, 11.4vw, 6.6dvh);
-  font-size: clamp(0.95rem, min(4.2vw, 2.6dvh), 1.45rem);
+.pl-tile.len-7 {
+  width: min(48px, 11.8vw, 6.8dvh);
+  height: min(48px, 11.8vw, 6.8dvh);
+  font-size: clamp(0.95rem, min(4.2vw, 2.7dvh), 1.45rem);
+}
+.pl-tile.len-10 {
+  width: min(42px, 8.6vw, 6.2dvh);
+  height: min(42px, 8.6vw, 6.2dvh);
+  border-radius: 6px;
+  font-size: clamp(0.78rem, min(3.4vw, 2.2dvh), 1.25rem);
 }
 .pl-tile.filled { border-color: #94a3b8; background: rgba(30, 41, 59, 0.75); animation: plPop 0.12s ease; }
 .pl-tile.correct { background: var(--green); border-color: var(--green); animation: plFlip 0.45s ease both; }
