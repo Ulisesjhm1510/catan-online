@@ -8,6 +8,7 @@ const express = require('express');
 const { WebSocketServer } = require('ws');
 const { leaderboard } = require('./leaderboard-store');
 const wallet = require('./wallet-engine');
+const { PokerGame, POKER_COLORS } = require('./poker-engine');
 const {
   CatanGame,
   RESOURCES,
@@ -222,16 +223,19 @@ app.get(['/vuelo', '/vuelo/'], (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'vuelo.html'));
 });
 
+app.get(['/poker', '/poker/'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'poker.html'));
+});
+
 app.use(express.json({ limit: '16kb' }));
 app.use(express.static(path.join(__dirname, 'public'), {
   etag: true,
   lastModified: true,
-  maxAge: '5m',
   setHeaders: (res, filePath) => {
-    if (/\.(css|js|svg|png|webp|ico)$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
-    } else if (/\.html$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    if (/\.(svg|png|webp|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    } else if (/\.(css|js|html)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     }
   }
 }));
@@ -253,7 +257,7 @@ function allowScorePost(ip) {
 
 app.get('/api/leaderboard', async (_req, res) => {
   await leaderboard.ensureLoaded();
-  res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+  res.setHeader('Cache-Control', 'no-store');
   res.json(leaderboard.getSummary());
 });
 
@@ -453,7 +457,8 @@ app.get('/health', (_req, res) => {
     dibujaRooms: dibujaRooms.size,
     golfRooms: golfRooms.size,
     sudokuRooms: sudokuRooms.size,
-    viboraRooms: viboraRooms.size
+    viboraRooms: viboraRooms.size,
+    pokerRooms: pokerRooms.size
   });
 });
 
@@ -470,6 +475,7 @@ const dibujaRooms = new Map();
 const golfRooms = new Map();
 const sudokuRooms = new Map();
 const viboraRooms = new Map();
+const pokerRooms = new Map();
 
 function defaultSettings() {
   return {
@@ -1255,6 +1261,7 @@ wss.on('connection', (ws, req) => {
   if (wsPath === '/ws-dibuja') { attachDibujaSocket(ws); return; }
   if (wsPath === '/ws-sudoku') { attachSudokuSocket(ws); return; }
   if (wsPath === '/ws-vibora') { attachViboraSocket(ws); return; }
+  if (wsPath === '/ws-poker') { attachPokerSocket(ws); return; }
   let currentRoom = null;
   let currentPlayer = null;
 
@@ -4230,13 +4237,283 @@ function attachViboraSocket(ws) {
   });
 }
 
-// Unified abandoned-room reaper across all 13 games (checks every 60s)
+// --- Póker Chain Provably Fair (/ws-poker) ---
+function serializePokerRoom(room) {
+  return {
+    code: room.code,
+    hostId: room.hostId,
+    started: Boolean(room.game),
+    botLevel: room.botLevel || 'medium',
+    clientSeed: room.clientSeed || 'digigames-chain-v1',
+    players: room.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      color: p.color,
+      isBot: Boolean(p.isBot),
+      connected: Boolean(p.isBot || (p.ws && p.ws.readyState === 1))
+    })),
+    chat: room.chat.slice(-40)
+  };
+}
+
+function broadcastPokerRoom(room) {
+  if (room.game && room.game.stage === 'showdown' && room.game.lastShowdown && room._lastRecordedHand !== room.game.handNumber) {
+    room._lastRecordedHand = room.game.handNumber;
+    const hasBots = room.players.some((p) => p.isBot);
+    const diff = hasBots ? (room.botLevel || 'medium') : 'hard';
+    for (const wId of room.game.lastShowdown.winnerIds || []) {
+      const winner = room.players.find((p) => p.id === wId);
+      if (winner && !winner.isBot) {
+        leaderboard.recordWin('poker', winner.name, false, diff);
+        leaderboard.recordCoinsEarned(winner.name, Math.max(50, Math.floor(room.game.lastShowdown.pot / 2)), 0);
+      }
+    }
+  }
+  const meta = serializePokerRoom(room);
+  for (const p of room.players) {
+    if (p.ws && p.ws.readyState === 1) {
+      sendJson(p.ws, {
+        type: 'room_state',
+        room: meta,
+        youId: p.id,
+        game: room.game ? room.game.getStateFor(p.id) : null
+      });
+    }
+  }
+}
+
+function schedulePokerBotTurn(room) {
+  if (room.botTimer) { clearTimeout(room.botTimer); room.botTimer = null; }
+  if (!room.game || room.game.stage === 'showdown') return;
+  const cur = room.game.getCurrentPlayer();
+  if (!cur || !cur.isBot) return;
+
+  room.botTimer = setTimeout(() => {
+    room.botTimer = null;
+    if (!room.game || room.game.stage === 'showdown') return;
+    const active = room.game.getCurrentPlayer();
+    if (!active || !active.isBot) return;
+    const move = room.game.computeBotAction();
+    if (move) {
+      room.game.applyAction(active.id, move.action, move.raiseTo || 0);
+      broadcastPokerRoom(room);
+      schedulePokerBotTurn(room);
+    }
+  }, 850 + Math.floor(Math.random() * 450));
+}
+
+function attachPokerSocket(ws) {
+  let currentRoom = null;
+  let currentPlayer = null;
+
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch { return; }
+    if (!msg || typeof msg.type !== 'string') return;
+
+    try {
+      switch (msg.type) {
+        case 'create_room': {
+          const name = wallet.cleanWalletName(msg.name);
+          const code = generateSimpleCode(pokerRooms);
+          const player = {
+            id: generateId(8),
+            token: generateId(16),
+            name,
+            color: POKER_COLORS[0],
+            isBot: false,
+            ws
+          };
+          const seed = String(msg.clientSeed || `mesa-${code.toLowerCase()}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || `mesa-${code.toLowerCase()}`;
+          const room = {
+            code,
+            hostId: player.id,
+            botLevel: ['easy', 'medium', 'hard'].includes(msg.botLevel) ? msg.botLevel : 'medium',
+            clientSeed: seed,
+            players: [player],
+            chat: [],
+            game: null,
+            botTimer: null,
+            _lastRecordedHand: 0
+          };
+          pokerRooms.set(code, room);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', roomCode: code, playerId: player.id, token: player.token });
+          broadcastPokerRoom(room);
+          break;
+        }
+        case 'join_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const room = pokerRooms.get(code);
+          if (!room) { sendJson(ws, { type: 'error', message: `Sala ${code} no encontrada.` }); break; }
+          if (msg.token) {
+            const existing = room.players.find((p) => p.token === msg.token && !p.isBot);
+            if (existing) {
+              existing.ws = ws;
+              currentRoom = room;
+              currentPlayer = existing;
+              sendJson(ws, { type: 'joined', roomCode: code, playerId: existing.id, token: existing.token });
+              broadcastPokerRoom(room);
+              break;
+            }
+          }
+          if (room.game) { sendJson(ws, { type: 'error', message: 'Esta mesa ya comenzó.' }); break; }
+          if (room.players.length >= 6) { sendJson(ws, { type: 'error', message: 'La mesa está llena (máx. 6).' }); break; }
+          const player = {
+            id: generateId(8),
+            token: generateId(16),
+            name: wallet.cleanWalletName(msg.name),
+            color: POKER_COLORS[room.players.length % POKER_COLORS.length],
+            isBot: false,
+            ws
+          };
+          room.players.push(player);
+          currentRoom = room;
+          currentPlayer = player;
+          sendJson(ws, { type: 'joined', roomCode: code, playerId: player.id, token: player.token });
+          broadcastPokerRoom(room);
+          break;
+        }
+        case 'set_bot_level': {
+          if (!currentRoom || !currentPlayer || currentRoom.hostId !== currentPlayer.id || currentRoom.game) break;
+          if (['easy', 'medium', 'hard'].includes(msg.level)) {
+            currentRoom.botLevel = msg.level;
+            broadcastPokerRoom(currentRoom);
+          }
+          break;
+        }
+        case 'set_client_seed': {
+          if (!currentRoom || !currentPlayer) break;
+          const clean = String(msg.seed || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+          if (!clean) break;
+          currentRoom.clientSeed = clean;
+          if (currentRoom.game) currentRoom.game.setClientSeed(clean);
+          broadcastPokerRoom(currentRoom);
+          break;
+        }
+        case 'add_bot': {
+          if (!currentRoom || !currentPlayer || currentRoom.hostId !== currentPlayer.id || currentRoom.game) break;
+          if (currentRoom.players.length >= 6) break;
+          const botNames = ['🤖 Satoshi', '🤖 Vitalik', '🤖 Ada', '🤖 Nakamoto', '🤖 Cipher'];
+          const used = new Set(currentRoom.players.map((p) => p.name));
+          const botName = botNames.find((n) => !used.has(n)) || `🤖 Bot ${currentRoom.players.length}`;
+          currentRoom.players.push({
+            id: generateId(8),
+            token: generateId(16),
+            name: botName,
+            color: POKER_COLORS[currentRoom.players.length % POKER_COLORS.length],
+            isBot: true,
+            ws: null
+          });
+          broadcastPokerRoom(currentRoom);
+          break;
+        }
+        case 'remove_bot': {
+          if (!currentRoom || !currentPlayer || currentRoom.hostId !== currentPlayer.id || currentRoom.game) break;
+          const idx = currentRoom.players.findIndex((p) => p.isBot && (!msg.botId || p.id === msg.botId));
+          if (idx >= 0) {
+            currentRoom.players.splice(idx, 1);
+            broadcastPokerRoom(currentRoom);
+          }
+          break;
+        }
+        case 'start_game': {
+          if (!currentRoom || !currentPlayer || currentRoom.hostId !== currentPlayer.id) break;
+          if (currentRoom.players.length < 2) {
+            sendJson(ws, { type: 'error', message: 'Agrega al menos 1 Bot IA o espera otro jugador.' });
+            break;
+          }
+          currentRoom.game = new PokerGame(currentRoom.players, {
+            botLevel: currentRoom.botLevel,
+            clientSeed: currentRoom.clientSeed
+          });
+          broadcastPokerRoom(currentRoom);
+          schedulePokerBotTurn(currentRoom);
+          break;
+        }
+        case 'poker_action': {
+          if (!currentRoom || !currentPlayer || !currentRoom.game) break;
+          const res = currentRoom.game.applyAction(currentPlayer.id, msg.action, msg.raiseTo);
+          if (!res.ok) {
+            sendJson(ws, { type: 'error', message: res.error });
+            break;
+          }
+          broadcastPokerRoom(currentRoom);
+          schedulePokerBotTurn(currentRoom);
+          break;
+        }
+        case 'next_hand': {
+          if (!currentRoom || !currentPlayer || !currentRoom.game) break;
+          if (currentRoom.game.stage !== 'showdown') break;
+          currentRoom.game.startNewHand();
+          broadcastPokerRoom(currentRoom);
+          schedulePokerBotTurn(currentRoom);
+          break;
+        }
+        case 'rebuy': {
+          if (!currentRoom || !currentPlayer || !currentRoom.game) break;
+          const res = currentRoom.game.rebuyPlayer(currentPlayer.id);
+          if (!res.ok) sendJson(ws, { type: 'error', message: res.error });
+          else broadcastPokerRoom(currentRoom);
+          break;
+        }
+        case 'chat': {
+          if (!currentRoom || !currentPlayer) break;
+          const text = String(msg.text || '').trim().slice(0, 180);
+          if (!text) break;
+          currentRoom.chat.push({
+            id: generateId(6),
+            name: currentPlayer.name,
+            color: currentPlayer.color,
+            text,
+            ts: Date.now()
+          });
+          if (currentRoom.chat.length > 60) currentRoom.chat.shift();
+          broadcastPokerRoom(currentRoom);
+          break;
+        }
+        case 'leave_room': {
+          if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
+          const room = currentRoom;
+          const leaving = currentPlayer;
+          currentRoom = null;
+          currentPlayer = null;
+          leaving.ws = null;
+          room.players = room.players.filter((p) => p.id !== leaving.id);
+          const humansLeft = room.players.filter((p) => !p.isBot);
+          if (humansLeft.length === 0) {
+            if (room.botTimer) clearTimeout(room.botTimer);
+            pokerRooms.delete(room.code);
+          } else {
+            if (room.hostId === leaving.id) room.hostId = humansLeft[0].id;
+            broadcastPokerRoom(room);
+          }
+          sendJson(ws, { type: 'left_room' });
+          break;
+        }
+        default: break;
+      }
+    } catch (err) {
+      sendJson(ws, { type: 'error', message: err.message || 'Error en Póker Chain.' });
+    }
+  });
+
+  ws.on('close', () => {
+    if (currentRoom && currentPlayer) {
+      if (currentPlayer.ws === ws) currentPlayer.ws = null;
+      broadcastPokerRoom(currentRoom);
+    }
+  });
+}
+
+// Unified abandoned-room reaper across all 14 games (checks every 60s)
 const EMPTY_ROOM_TTL_MS = 5 * 60 * 1000;          // 5 min with 0 connected humans
 const FINISHED_EMPTY_TTL_MS = 2 * 60 * 1000;      // 2 min if game already finished and empty
 const ALL_ROOM_MAPS = [
   rooms, scrabbleRooms, cartasRooms, filtroRooms, broteRooms,
   flotaRooms, cuatroRooms, ajedrezRooms, goRooms, dibujaRooms,
-  golfRooms, sudokuRooms, viboraRooms
+  golfRooms, sudokuRooms, viboraRooms, pokerRooms
 ];
 
 const roomReaper = setInterval(() => {

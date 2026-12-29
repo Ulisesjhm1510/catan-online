@@ -291,7 +291,7 @@
     const v = nameInput ? nameInput.value.trim().slice(0, 22) : '';
     if (v) {
       localStorage.setItem('dg_player_name', v);
-      if (window.DGWallet) window.DGWallet.sync(v);
+      if (window.DGWallet && v !== window.DGWallet.name) window.DGWallet.sync(v);
     }
     lobbyView.classList.add('hidden');
     gameView.classList.remove('hidden');

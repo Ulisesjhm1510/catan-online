@@ -28,6 +28,7 @@ const GAME_META = {
   ahorcado: { label: 'El Ahorcado', icon: '🪢' },
   caballos: { label: 'Hipódromo Pro', icon: '🐎' },
   vuelo: { label: 'Vuelo X', icon: '✈️' },
+  poker: { label: 'Póker Chain', icon: '♠️' },
 };
 
 const VALID_DIFFS = ['easy', 'medium', 'hard'];

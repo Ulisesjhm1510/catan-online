@@ -81,56 +81,84 @@
     return data;
   }
 
+  let txQueue = Promise.resolve();
+  let mutationSeq = 0;
+
+  function enqueueTx(fn) {
+    const run = txQueue.then(fn, fn);
+    txQueue = run.then(() => {}, () => {});
+    return run;
+  }
+
   async function sync(overrideName) {
-    const name = (overrideName || readSavedName() || state.name || 'Jugador').trim().slice(0, 22);
-    const data = await postJson('/api/wallet/sync', { token: state.token, name });
-    if (data && data.ok) {
-      applyState(data);
-    }
-    return data;
+    const startMut = mutationSeq;
+    return enqueueTx(async () => {
+      if (mutationSeq !== startMut) return { ok: true, skipped: true, chips: state.chips, token: state.token, name: state.name };
+      const name = (overrideName || readSavedName() || state.name || 'Jugador').trim().slice(0, 22);
+      const data = await postJson('/api/wallet/sync', { token: state.token, name });
+      if (data && data.ok && mutationSeq === startMut) {
+        applyState(data);
+      }
+      return data;
+    });
   }
 
   async function importCode(code, overrideName) {
-    const clean = String(code || '').trim();
-    if (!clean) return { ok: false, error: 'Pega un código de cartera válido.' };
-    const name = (overrideName || '').trim().slice(0, 22);
-    const data = await postJson('/api/wallet/sync', { importCode: clean, name });
-    if (data && data.ok) {
-      applyState(data);
-    }
-    return data;
+    return enqueueTx(async () => {
+      const clean = String(code || '').trim();
+      if (!clean) return { ok: false, error: 'Pega un código de cartera válido.' };
+      const name = (overrideName || '').trim().slice(0, 22);
+      const data = await postJson('/api/wallet/sync', { importCode: clean, name });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+      }
+      return data;
+    });
   }
 
   async function refill(overrideName) {
-    if (!state.token) await sync(overrideName);
-    const name = (overrideName || readSavedName() || state.name).trim().slice(0, 22);
-    const data = await postJson('/api/wallet/refill', { token: state.token, name });
-    if (data && data.ok) applyState(data);
-    return data;
+    return enqueueTx(async () => {
+      const name = (overrideName || readSavedName() || state.name).trim().slice(0, 22);
+      const data = await postJson('/api/wallet/refill', { token: state.token, name });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+      }
+      return data;
+    });
   }
 
   async function betCaballos({ stake, horseIdx, oddsList, name }) {
-    if (!state.token) await sync(name);
-    const data = await postJson('/api/wallet/caballos/bet', {
-      token: state.token,
-      name: (name || readSavedName() || state.name).trim().slice(0, 22),
-      stake,
-      horseIdx,
-      oddsList
+    return enqueueTx(async () => {
+      const data = await postJson('/api/wallet/caballos/bet', {
+        token: state.token,
+        name: (name || readSavedName() || state.name).trim().slice(0, 22),
+        stake,
+        horseIdx,
+        oddsList
+      });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+      }
+      return data;
     });
-    if (data && data.ok) applyState(data);
-    return data;
   }
 
   async function startVuelo({ stake, name }) {
-    if (!state.token) await sync(name);
-    const data = await postJson('/api/wallet/vuelo/start', {
-      token: state.token,
-      name: (name || readSavedName() || state.name).trim().slice(0, 22),
-      stake
+    return enqueueTx(async () => {
+      const data = await postJson('/api/wallet/vuelo/start', {
+        token: state.token,
+        name: (name || readSavedName() || state.name).trim().slice(0, 22),
+        stake
+      });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+      }
+      return data;
     });
-    if (data && data.ok) applyState(data);
-    return data;
   }
 
   async function watchVuelo(roundId, signal) {
@@ -139,36 +167,45 @@
   }
 
   async function cashoutVuelo({ roundId, autoTarget }) {
-    const data = await postJson('/api/wallet/vuelo/cashout', { roundId, autoTarget });
-    if (data && data.ok) applyState(data);
-    return data;
+    return enqueueTx(async () => {
+      const data = await postJson('/api/wallet/vuelo/cashout', { roundId, autoTarget });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+      }
+      return data;
+    });
   }
 
   async function enterGame(overrideName) {
-    if (!state.token) await sync(overrideName);
-    const name = (overrideName || readSavedName() || state.name).trim().slice(0, 22);
-    const data = await postJson('/api/wallet/game/enter', { token: state.token, name });
-    if (data && data.ok) {
-      applyState(data);
-      if (data.fee > 0) showCoinToast(`-🪙 ${data.fee} entrada`, false);
-    }
-    return data;
+    return enqueueTx(async () => {
+      const name = (overrideName || readSavedName() || state.name).trim().slice(0, 22);
+      const data = await postJson('/api/wallet/game/enter', { token: state.token, name });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+        if (data.fee > 0) showCoinToast(`-🪙 ${data.fee} entrada`, false);
+      }
+      return data;
+    });
   }
 
   async function claimReward({ diff, score, name }) {
-    if (!state.token) await sync(name);
-    const finalName = (name || readSavedName() || state.name).trim().slice(0, 22);
-    const data = await postJson('/api/wallet/game/reward', {
-      token: state.token,
-      name: finalName,
-      diff,
-      score
+    return enqueueTx(async () => {
+      const finalName = (name || readSavedName() || state.name).trim().slice(0, 22);
+      const data = await postJson('/api/wallet/game/reward', {
+        token: state.token,
+        name: finalName,
+        diff,
+        score
+      });
+      if (data && data.ok) {
+        mutationSeq += 1;
+        applyState(data);
+        if (data.reward > 0) showCoinToast(`+🪙 ${data.reward} ¡Premio!`, true);
+      }
+      return data;
     });
-    if (data && data.ok) {
-      applyState(data);
-      if (data.reward > 0) showCoinToast(`+🪙 ${data.reward} ¡Premio!`, true);
-    }
-    return data;
   }
 
   function showCoinToast(text, positive = true) {

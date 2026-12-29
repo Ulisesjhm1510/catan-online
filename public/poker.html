@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Póker Chain — DigiGames</title>
+  <link rel="stylesheet" href="poker.css" />
+  <link rel="stylesheet" href="digigames-polish.css" />
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="pk-lobby">
+    <section class="pk-card" id="entry-panel">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="pk-brand-row">
+        <div class="pk-logo" aria-hidden="true">♠️</div>
+        <div>
+          <h1 class="pk-title">Póker Chain</h1>
+          <p class="pk-sub">Texas Hold'em · Barajado Provably Fair en cadena SHA-256 (anti-trampas)</p>
+        </div>
+      </div>
+
+      <div class="pk-panel">
+        <label class="pk-label" for="pk-player-name">Tu nombre</label>
+        <input type="text" id="pk-player-name" class="pk-input" placeholder="Ej. Ulises" maxlength="22" autocomplete="off" />
+
+        <label class="pk-label" for="pk-client-seed">Semilla pública de mesa (opcional · verifica la baraja)</label>
+        <input type="text" id="pk-client-seed" class="pk-input mono" placeholder="Ej. mi-semilla-2026" maxlength="32" autocomplete="off" />
+
+        <button type="button" class="pk-btn-lg pk-btn-primary" id="btn-create-room">♠️ Crear Mesa de Póker</button>
+
+        <div class="pk-divider"><span>o únete con código</span></div>
+        <div class="pk-join-row">
+          <input type="text" id="room-code-input" class="pk-input mono" placeholder="ABCD" maxlength="4" aria-label="Código de sala" />
+          <button type="button" class="pk-btn-sm pk-btn-secondary" id="btn-join-room">Unirse</button>
+        </div>
+        <p id="lobby-error" class="pk-error hidden" role="alert"></p>
+      </div>
+    </section>
+
+    <section class="pk-card hidden" id="waiting-panel">
+      <div class="pk-room-head">
+        <div>
+          <span class="pk-kicker">Mesa Póker Chain</span>
+          <h2 class="pk-code" id="lobby-code">----</h2>
+        </div>
+        <div class="pk-head-actions">
+          <button type="button" class="pk-btn-sm pk-btn-secondary" id="btn-copy-link">Invitar</button>
+          <button type="button" class="pk-btn-sm pk-btn-danger" id="btn-leave-lobby">Salir</button>
+        </div>
+      </div>
+
+      <div class="pk-chain-note">
+        ⛓️ Cada mano publica su <strong>Hash SHA-256</strong> antes de repartir y revela la semilla al terminar para verificar que nadie alteró las cartas.
+      </div>
+
+      <h3 class="pk-sec-title">Jugadores (<span id="seat-count">0</span>/6) · Mín. 2</h3>
+      <ul id="lobby-players" class="pk-seat-list"></ul>
+
+      <div id="host-controls" class="pk-host-box hidden">
+        <div class="dg-bot-level-box">
+          <span class="dg-bot-level-label">Dificultad de Bots IA</span>
+          <div class="dg-bot-level-row" id="bot-level-row">
+            <button type="button" class="dg-bot-lvl" data-lvl="easy">🌱 Fácil</button>
+            <button type="button" class="dg-bot-lvl active" data-lvl="medium">⚡ Medio</button>
+            <button type="button" class="dg-bot-lvl" data-lvl="hard">🔥 Difícil</button>
+          </div>
+        </div>
+        <div class="pk-host-actions">
+          <button type="button" class="pk-btn-sm pk-btn-secondary" id="btn-add-bot">+ Bot IA</button>
+          <button type="button" class="pk-btn-lg pk-btn-primary" id="btn-start-game" disabled>▶ Repartir Cartas</button>
+        </div>
+      </div>
+      <p id="guest-wait-msg" class="pk-wait hidden">Esperando al anfitrión...</p>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="pk-game hidden">
+    <header class="pk-topbar">
+      <div class="pk-top-left">
+        <span class="pk-badge" id="hud-code">----</span>
+        <span class="pk-badge pk-block-badge" id="hud-block">⛓️ Bloque #1</span>
+        <button type="button" class="pk-btn-sm pk-btn-chain" id="btn-open-chain" title="Verificar baraja con SHA-256">🔍 Verificar</button>
+      </div>
+      <div class="pk-top-right">
+        <button type="button" class="pk-btn-sm pk-btn-secondary" id="btn-toggle-chat">Chat</button>
+        <button type="button" class="pk-btn-sm pk-btn-danger" id="btn-leave-game">Salir</button>
+      </div>
+    </header>
+
+    <main class="pk-stage">
+      <!-- Opponents Row -->
+      <section class="pk-opponents" id="pk-opponents" aria-label="Rivales en la mesa"></section>
+
+      <!-- Felt Table Center -->
+      <section class="pk-table-felt">
+        <div class="pk-table-meta">
+          <span class="pk-stage-pill" id="pk-stage-pill">PREFLOP</span>
+          <span class="pk-pot-pill" id="pk-pot-pill">🪙 Bote: 0</span>
+        </div>
+
+        <div class="pk-community" id="pk-community" aria-label="Cartas comunitarias"></div>
+
+        <div class="pk-commit-bar" id="pk-commit-bar" title="Hash SHA-256 publicado antes de repartir">
+          🔒 Commit: <code id="pk-commit-short">--------</code>
+        </div>
+
+        <div class="pk-banner hidden" id="pk-showdown-banner" role="status"></div>
+      </section>
+
+      <!-- My Seat & Action Bar -->
+      <section class="pk-me-dock">
+        <div class="pk-me-top">
+          <div class="pk-my-cards" id="pk-my-cards"></div>
+          <div class="pk-me-info">
+            <div class="pk-me-name-row">
+              <strong id="pk-me-name">Tú</strong>
+              <span class="pk-me-stack" id="pk-me-stack">🪙 1,000</span>
+            </div>
+            <div class="pk-me-hand" id="pk-me-hand">—</div>
+            <div class="pk-me-turn" id="pk-me-turn">Esperando...</div>
+          </div>
+        </div>
+
+        <div class="pk-actions" id="pk-actions">
+          <button type="button" class="pk-act-btn pk-act-fold" id="btn-fold">Retirar</button>
+          <button type="button" class="pk-act-btn pk-act-call" id="btn-call">Pasar</button>
+          <button type="button" class="pk-act-btn pk-act-raise" id="btn-raise">Subir +40</button>
+          <button type="button" class="pk-act-btn pk-act-allin" id="btn-allin">ALL IN</button>
+        </div>
+
+        <div class="pk-next-bar hidden" id="pk-next-bar">
+          <button type="button" class="pk-btn-lg pk-btn-primary" id="btn-next-hand">▶ Siguiente Mano (Nuevo Bloque ⛓️)</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BLOCKCHAIN VERIFIER MODAL -->
+  <div class="pk-modal hidden" id="chain-modal">
+    <div class="pk-modal-card" role="dialog" aria-modal="true" aria-label="Verificador Blockchain SHA-256">
+      <div class="pk-modal-head">
+        <h3>⛓️ Cadena de Bloques SHA-256</h3>
+        <button type="button" class="pk-btn-sm" id="btn-close-chain">✕</button>
+      </div>
+      <p class="pk-modal-desc">
+        Antes de repartir cada mano, el servidor sella el orden de las 52 cartas publicando <code>SHA256(serverSeed)</code>. Al terminar la mano se revela <code>serverSeed</code> y tu navegador recalcula el hash y la baraja completa para probar que no hubo trampas.
+      </p>
+      <div class="pk-seed-edit">
+        <input type="text" id="pk-live-seed" class="pk-input mono" maxlength="32" placeholder="Semilla pública de mesa" />
+        <button type="button" class="pk-btn-sm pk-btn-primary" id="btn-update-seed">Cambiar</button>
+      </div>
+      <div id="pk-chain-list" class="pk-chain-list"></div>
+    </div>
+  </div>
+
+  <!-- CHAT DRAWER -->
+  <div class="pk-modal hidden" id="chat-modal">
+    <div class="pk-modal-card pk-chat-card" role="dialog" aria-modal="true" aria-label="Chat y Registro">
+      <div class="pk-modal-head">
+        <h3>💬 Chat & Historial</h3>
+        <button type="button" class="pk-btn-sm" id="btn-close-chat">✕</button>
+      </div>
+      <ul id="pk-log-list" class="pk-log-list"></ul>
+      <ul id="pk-chat-list" class="pk-chat-list"></ul>
+      <form id="pk-chat-form" class="pk-chat-form">
+        <input type="text" id="pk-chat-input" class="pk-input" maxlength="160" placeholder="Escribe un mensaje..." autocomplete="off" />
+        <button type="submit" class="pk-btn-sm pk-btn-primary">Enviar</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="digigames-polish.js?v=4"></script>
+  <script src="dg-wallet.js?v=4"></script>
+  <script src="poker.js?v=2"></script>
+</body>
+</html>

@@ -375,7 +375,7 @@ dialog::backdrop {
   .uc-topbar, .fl-topbar, .br-topbar, .flota-topbar, .cuatro-topbar,
   .aj-topbar, .go-topbar, .dib-topbar, .gf-topbar, .scr-topbar,
   .pl-topbar, .sd-topbar, .vb-topbar, .mj-topbar,
-  .bl-topbar, .ah-topbar, .cb-topbar, .vl-topbar {
+  .bl-topbar, .ah-topbar, .cb-topbar, .vl-topbar, .pk-topbar {
     width: 100% !important;
     max-width: 100vw !important;
     box-sizing: border-box !important;
@@ -401,7 +401,7 @@ dialog::backdrop {
   .gf-top-left, .gf-top-right, .scr-top-left, .scr-top-right,
   .pl-top-left, .pl-top-right, .sd-top-left, .sd-top-right, .vb-top-left, .vb-top-right,
   .mj-top-left, .mj-top-right, .bl-top-left, .bl-top-right, .ah-top-left, .ah-top-right,
-  .cb-top-left, .cb-top-right, .vl-top-left, .vl-top-right {
+  .cb-top-left, .cb-top-right, .vl-top-left, .vl-top-right, .pk-top-left, .pk-top-right {
     display: flex !important;
     align-items: center !important;
     gap: 4px !important;
@@ -413,7 +413,7 @@ dialog::backdrop {
   .uc-top-right, .fl-top-right, .br-top-right, .flota-top-right, .cuatro-top-right,
   .aj-top-right, .go-top-right, .dib-top-right, .gf-top-right, .scr-top-right,
   .pl-top-right, .sd-top-right, .vb-top-right, .mj-top-right,
-  .bl-top-right, .ah-top-right, .cb-top-right, .vl-top-right {
+  .bl-top-right, .ah-top-right, .cb-top-right, .vl-top-right, .pk-top-right {
     margin-left: auto !important;
     justify-content: flex-end !important;
   }
@@ -421,7 +421,7 @@ dialog::backdrop {
   .uc-topbar .btn-sm, .fl-topbar .btn-sm, .br-topbar .btn-sm, .flota-topbar .btn-sm,
   .cuatro-topbar .btn-sm, .aj-topbar .btn-sm, .go-topbar .btn-sm, .dib-top-sm, .dib-topbar .btn-sm,
   .gf-topbar .btn-sm, .scr-topbar .btn-sm, .pl-topbar .pl-btn-sm, .sd-topbar .sd-btn-sm, .vb-topbar .vb-btn-sm,
-  .mj-topbar .mj-btn-sm, .bl-topbar .bl-btn-sm, .ah-topbar .ah-btn-sm, .cb-topbar .cb-btn-sm, .vl-topbar .vl-btn-sm {
+  .mj-topbar .mj-btn-sm, .bl-topbar .bl-btn-sm, .ah-topbar .ah-btn-sm, .cb-topbar .cb-btn-sm, .vl-topbar .vl-btn-sm, .pk-topbar .pk-btn-sm {
     padding: 4px 8px !important;
     min-height: 28px !important;
     font-size: 0.72rem !important;
@@ -445,7 +445,7 @@ dialog::backdrop {
   }
 
   .uc-pill, .fl-pill, .br-pill, .flota-pill, .cuatro-pill, .aj-pill, .go-pill, .dib-pill, .gf-pill, .scr-pill,
-  .pl-badge, .sd-badge, .vb-badge, .mj-badge, .bl-badge, .ah-badge, .cb-badge, .vl-badge {
+  .pl-badge, .sd-badge, .vb-badge, .mj-badge, .bl-badge, .ah-badge, .cb-badge, .vl-badge, .pk-badge {
     padding: 3px 7px !important;
     font-size: 0.7rem !important;
     max-width: 46vw !important;
