@@ -354,7 +354,7 @@
         <div class="dgw-sec">
           <label class="dgw-label" for="dgw-import-input">¿Ya tienes un código? Pégalo aquí para cargar tus fichas</label>
           <div class="dgw-code-row">
-            <input id="dgw-import-input" class="dgw-input mono" type="text" placeholder="DG1.eyJ2Ijox..." autocomplete="off" />
+            <input id="dgw-import-input" class="dgw-input mono" type="text" placeholder="DG2.eyJ2Ijox..." autocomplete="off" />
             <button type="button" class="dgw-btn dgw-btn-blue" id="dgw-import-btn">Cargar</button>
           </div>
         </div>

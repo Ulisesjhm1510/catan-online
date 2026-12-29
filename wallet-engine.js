@@ -12,7 +12,7 @@ const SIGNING_KEY = crypto
   .update(process.env.WALLET_SECRET || 'digigames-starlit-axis-m8spf-wallet-v1-hmac')
   .digest();
 
-const TOKEN_PREFIX = 'DG1';
+const TOKEN_PREFIX = 'DG2';
 
 function cleanWalletName(raw) {
   const s = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 22);
