@@ -155,6 +155,7 @@
     if (document.querySelector('.dg-zoom-bar')) return;
     const target = findZoomTarget();
     if (!target) return;
+    target.classList.add('dg-zoom-target');
     const host = target.parentNode || document.body;
     host.classList.add('dg-zoom-host');
 
@@ -188,16 +189,64 @@
     host.appendChild(bar);
     syncZoomBarVisibility(bar);
 
-    // Mouse wheel zoom
+    // Mouse wheel zoom (works on first tick anywhere inside the board host)
     host.addEventListener('wheel', (e) => {
       if (!isGameVisible()) return;
-      if (!e.ctrlKey && !e.metaKey && zoomScale === 1 && !e.target.closest('.dg-zoom-target, #scrabble-board, .scr-board, .uc-table, .fl-arena, .br-table')) return;
+      if (e.target.closest('input, select, textarea, .uc-drawer, .fl-drawer, .br-drawer')) return;
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      const delta = e.deltaY < 0 ? 0.16 : -0.16;
       applyZoom(zoomScale + delta);
     }, { passive: false });
 
-    // Drag to pan when zoomed in (ignores UI buttons/rack tiles/inputs, allows board cells with 5px drag threshold)
+    // 2-finger pinch-to-zoom + 2-finger pan on touchscreens (Catan-style intuitive pinch)
+    let pinching = false;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+    let pinchStartPanX = 0;
+    let pinchStartPanY = 0;
+
+    host.addEventListener('touchstart', (e) => {
+      if (!isGameVisible() || e.touches.length !== 2) return;
+      if (e.target.closest('.dg-zoom-bar, input, select, textarea')) return;
+      pinching = true;
+      panCandidate = false;
+      isPanning = false;
+      const [t0, t1] = [e.touches[0], e.touches[1]];
+      pinchStartDist = Math.max(10, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+      pinchStartScale = zoomScale;
+      pinchStartMidX = (t0.clientX + t1.clientX) / 2;
+      pinchStartMidY = (t0.clientY + t1.clientY) / 2;
+      pinchStartPanX = panX;
+      pinchStartPanY = panY;
+    }, { passive: true });
+
+    host.addEventListener('touchmove', (e) => {
+      if (!pinching || e.touches.length !== 2) return;
+      e.preventDefault();
+      const [t0, t1] = [e.touches[0], e.touches[1]];
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const midX = (t0.clientX + t1.clientX) / 2;
+      const midY = (t0.clientY + t1.clientY) / 2;
+      const nextScale = pinchStartScale * (dist / pinchStartDist);
+      panX = pinchStartPanX + (midX - pinchStartMidX);
+      panY = pinchStartPanY + (midY - pinchStartMidY);
+      applyZoom(nextScale);
+    }, { passive: false });
+
+    host.addEventListener('touchend', (e) => {
+      if (pinching && e.touches.length < 2) {
+        pinching = false;
+        if (zoomScale <= 1.03) {
+          panX = 0;
+          panY = 0;
+          applyZoom(1);
+        }
+      }
+    }, { passive: true });
+
+    // Drag to pan when zoomed in (ignores UI buttons/rack tiles/inputs, allows board cells/tiles with 6px threshold)
     let panCandidate = false;
     let isPanning = false;
     let startX = 0;
@@ -206,11 +255,19 @@
     let origY = 0;
 
     host.addEventListener('pointerdown', (e) => {
-      if (!isGameVisible()) return;
-      if (e.button !== 0 && e.button !== 1) return;
+      if (!isGameVisible() || pinching) return;
+      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
       if (e.target.closest('.dg-zoom-bar, input, select, textarea, canvas, .scr-tile, .uc-card-btn, .fl-answer-card, .br-card-btn')) return;
       const btn = e.target.closest('button');
-      if (btn && !btn.classList.contains('scr-cell') && !btn.classList.contains('aj-sq')) return;
+      const isBoardTile = btn && (
+        btn.classList.contains('scr-cell') ||
+        btn.classList.contains('aj-sq') ||
+        btn.classList.contains('mj-tile') ||
+        btn.classList.contains('flota-cell') ||
+        btn.classList.contains('go-cell') ||
+        btn.classList.contains('sd-cell')
+      );
+      if (btn && !isBoardTile) return;
       if (zoomScale <= 1.01 && e.button !== 1) return;
       panCandidate = true;
       isPanning = false;
@@ -221,11 +278,11 @@
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!panCandidate) return;
+      if (!panCandidate || pinching) return;
       const dx = e.clientX - startX;
       const dy = e.clientY - startY;
       if (!isPanning) {
-        if (Math.hypot(dx, dy) < 5) return;
+        if (Math.hypot(dx, dy) < 6) return;
         isPanning = true;
         host.style.cursor = 'grabbing';
       }
@@ -240,10 +297,10 @@
       if (isPanning) {
         isPanning = false;
         host.style.cursor = '';
-        // Suppress accidental click on a cell right after panning
+        // Suppress accidental click on a cell/tile right after panning
         const suppressClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
         host.addEventListener('click', suppressClick, { capture: true, once: true });
-        setTimeout(() => host.removeEventListener('click', suppressClick, { capture: true }), 50);
+        setTimeout(() => host.removeEventListener('click', suppressClick, { capture: true }), 60);
       }
     });
 

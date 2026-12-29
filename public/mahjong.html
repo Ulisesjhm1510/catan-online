@@ -65,7 +65,9 @@
 
     <main class="mj-stage">
       <div class="mj-board-viewport" id="mj-viewport">
-        <div class="mj-board" id="mj-board" role="application" aria-label="Tablero de Mahjong"></div>
+        <div class="mj-zoom-layer" data-dg-zoom>
+          <div class="mj-board" id="mj-board" role="application" aria-label="Tablero de Mahjong"></div>
+        </div>
       </div>
       <div class="mj-toast hidden" id="mj-toast" role="status" aria-live="polite"></div>
     </main>
