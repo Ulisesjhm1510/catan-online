@@ -5,7 +5,8 @@ const STORE_PATH = process.env.LEADERBOARD_FILE || path.join('/tmp', 'digigames-
 const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCP_PROJECT || 'starlit-axis-m8spf';
 const FIRESTORE_DB = process.env.FIRESTORE_DB || 'digigames-db';
 const FIRESTORE_COLLECTION = 'weekly_records';
-const DISABLE_FIRESTORE = process.env.LEADERBOARD_DISABLE_FIRESTORE === '1';
+// Firestore disabled intentionally so DigiGames consumes 0% of shared project Firestore quota
+const DISABLE_FIRESTORE = true;
 
 const GAME_META = {
   islas: { label: 'Islas de Comercio', icon: '🏝️' },
@@ -75,6 +76,7 @@ function normKey(name) {
 function createEmptyWeek(weekKey) {
   return {
     weekKey,
+    coins: {},       // { [key]: { name, earned, bestBalance, wins, lastAt } }
     wins: {},        // legacy/medium wins
     winsByDiff: { easy: {}, medium: {}, hard: {} },
     vibora: {},      // { [key]: { name, bestScore, games, lastAt } }
@@ -109,6 +111,7 @@ class WeeklyLeaderboard {
       if (fs.existsSync(STORE_PATH)) {
         const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
         if (parsed && parsed.weekKey === weekKey) {
+          parsed.coins = parsed.coins || {};
           parsed.wins = parsed.wins || {};
           parsed.vibora = parsed.vibora || {};
           parsed.sudoku = parsed.sudoku || {};
@@ -472,14 +475,43 @@ class WeeklyLeaderboard {
     return { topWinsOverall, winsByGame, sudokuTop };
   }
 
+  recordCoinsEarned(playerName, gainedCoins, currentBalance = 0) {
+    const name = cleanName(playerName);
+    const gained = Math.floor(Number(gainedCoins));
+    const bal = Math.max(0, Math.floor(Number(currentBalance) || 0));
+    if (!name || !Number.isFinite(gained) || gained <= 0 || gained > 50000000) return false;
+    this._ensureCurrentWeek();
+    if (!this.data.coins) this.data.coins = {};
+    const k = normKey(name);
+    const cur = this.data.coins[k] || { name, earned: 0, bestBalance: 0, wins: 0, lastAt: 0 };
+    cur.name = name;
+    cur.earned += gained;
+    if (bal > cur.bestBalance) cur.bestBalance = bal;
+    cur.wins += 1;
+    cur.lastAt = Date.now();
+    this.data.coins[k] = cur;
+    this._persist();
+    return true;
+  }
+
   getSummary() {
     this._ensureCurrentWeek();
     this._ensureDiffBuckets();
     const now = Date.now();
-    if (this._cachedSummary && now - this._cachedSummaryAt < 30000) {
+    if (this._cachedSummary && now - this._cachedSummaryAt < 15000) {
       return this._cachedSummary;
     }
     const info = getISOWeekInfo();
+
+    const coinsTop = Object.values(this.data.coins || {})
+      .sort((a, b) => b.earned - a.earned || b.bestBalance - a.bestBalance || a.lastAt - b.lastAt)
+      .slice(0, 20)
+      .map((e) => ({
+        name: e.name,
+        earned: e.earned,
+        bestBalance: e.bestBalance || 0,
+        wins: e.wins || 0,
+      }));
 
     const byDifficulty = {
       hard: this._buildDiffSummary('hard'),
@@ -505,7 +537,8 @@ class WeeklyLeaderboard {
       weekKey: info.weekKey,
       weekLabel: info.weekLabel,
       resetInMs: info.resetInMs,
-      storage: this._remoteAvailable ? 'firestore' : 'local',
+      storage: 'local',
+      coinsTop,
       byDifficulty,
       // Backward-compatible top-level aliases (defaulting to hard/medium)
       topWinsOverall: byDifficulty.hard.topWinsOverall,

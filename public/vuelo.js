@@ -223,6 +223,9 @@
     const cashMult = Number(res.mult) || currentMult;
     const win = Number(res.payout) || 0;
     syncChipsDisplay(res.chips);
+    if (window.DGWallet && window.DGWallet.showCoinToast) {
+      window.DGWallet.showCoinToast(`+🪙 ${win.toLocaleString('es-ES')} (${cashMult.toFixed(2)}x)`, true);
+    }
     if (cashMult > bestMult) {
       bestMult = cashMult;
       localStorage.setItem('dg_vuelo_best', bestMult.toFixed(2));
@@ -285,8 +288,14 @@
     window.DGWallet.watchVuelo(myRoundId, watchAbort.signal)
       .then((watchRes) => {
         if (activeRoundId !== myRoundId || phase !== 'flying') return;
-        const elapsedSec = Math.max(0, (performance.now() - flightStartMs) / 1000);
-        triggerCrash((watchRes && watchRes.crashAt) || currentMult, elapsedSec);
+        const applyCrash = () => {
+          if (activeRoundId !== myRoundId || phase !== 'flying') return;
+          const elapsedSec = Math.max(0, (performance.now() - flightStartMs) / 1000);
+          triggerCrash((watchRes && watchRes.crashAt) || currentMult, elapsedSec);
+        };
+        // If cashOut is in-flight, wait briefly so cashout completes first!
+        if (cashingOut) setTimeout(applyCrash, 320);
+        else applyCrash();
       })
       .catch(() => {});
 

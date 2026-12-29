@@ -202,16 +202,19 @@ function cashoutVueloRound({ roundId, autoTarget }) {
     return { ok: false, error: 'Este vuelo ya fue cobrado.' };
   }
 
-  const elapsedSec = Math.max(0, (Date.now() - round.startMs) / 1000);
-  // Allow tiny 180ms network grace for auto-cashout if autoTarget < crashAt
+  const now = Date.now();
+  const elapsedSec = Math.max(0, (now - round.startMs) / 1000);
   let liveMult = Math.floor(Math.exp(VUELO_GROWTH_K * elapsedSec) * 100) / 100;
+
+  // Network latency grace (350ms) so tapping Retirar right before crash still counts fairly
   const target = Number(autoTarget);
   if (Number.isFinite(target) && target >= 1.1 && target < round.crashAt) {
     const targetMs = (Math.log(target) / VUELO_GROWTH_K) * 1000;
-    if (Date.now() - round.startMs + 250 >= targetMs) {
-      liveMult = Math.min(liveMult, Math.floor(target * 100) / 100);
-      if (liveMult < target) liveMult = Math.floor(target * 100) / 100;
+    if (now - round.startMs + 350 >= targetMs) {
+      liveMult = Math.floor(target * 100) / 100;
     }
+  } else if (liveMult >= round.crashAt && now - round.startMs <= round.crashDurationMs + 350 && round.crashAt > 1.02) {
+    liveMult = Math.floor((round.crashAt - 0.01) * 100) / 100;
   }
 
   if (liveMult >= round.crashAt) {
@@ -220,6 +223,8 @@ function cashoutVueloRound({ roundId, autoTarget }) {
       cashedOut: false,
       crashed: true,
       crashAt: round.crashAt,
+      stake: round.stake,
+      name: round.name,
       chips: round.chipsAfterBet,
       token: issueToken(round.name, round.chipsAfterBet)
     };
@@ -236,9 +241,42 @@ function cashoutVueloRound({ roundId, autoTarget }) {
     cashedOut: true,
     crashed: false,
     mult: cashMult,
+    stake: round.stake,
+    name: round.name,
     payout,
     chips: newChips,
     token
+  };
+}
+
+// ===== Arcade / Board Game Entry (50 coins) & Win Rewards =====
+const GAME_ENTRY_FEE = 50;
+const DIFF_REWARDS = { easy: 75, medium: 100, hard: 150 };
+
+function enterGameFee({ wallet }) {
+  // Never lock out a player with < 50 coins; charge 50 only if they have >= 50
+  const fee = wallet.chips >= GAME_ENTRY_FEE ? GAME_ENTRY_FEE : 0;
+  const newChips = clampChips(wallet.chips - fee);
+  return {
+    ok: true,
+    fee,
+    chips: newChips,
+    token: issueToken(wallet.name, newChips)
+  };
+}
+
+function grantGameReward({ wallet, diff, score }) {
+  let reward = DIFF_REWARDS[diff] || 100;
+  if (Number.isFinite(Number(score)) && Number(score) > 0 && !diff) {
+    // Score-based games (Bloque Mania, Vibora): 1 coin per 15 pts, clamped 25..250
+    reward = Math.max(25, Math.min(250, Math.floor(Number(score) / 15)));
+  }
+  const newChips = clampChips(wallet.chips + reward);
+  return {
+    ok: true,
+    reward,
+    chips: newChips,
+    token: issueToken(wallet.name, newChips)
   };
 }
 
@@ -247,6 +285,8 @@ module.exports = {
   REFILL_AMOUNT,
   REFILL_THRESHOLD,
   MAX_CHIPS,
+  GAME_ENTRY_FEE,
+  DIFF_REWARDS,
   cleanWalletName,
   clampChips,
   issueToken,
@@ -254,5 +294,7 @@ module.exports = {
   resolveCaballosRace,
   startVueloRound,
   getVueloRound,
-  cashoutVueloRound
+  cashoutVueloRound,
+  enterGameFee,
+  grantGameReward
 };

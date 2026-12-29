@@ -339,6 +339,9 @@ app.post('/api/wallet/caballos/bet', (req, res) => {
   }
   const result = wallet.resolveCaballosRace({ wallet: verified, stake, horseIdx, oddsList });
   if (!result.ok) return res.status(400).json(result);
+  if (result.won && result.payout > result.stake) {
+    leaderboard.recordCoinsEarned(verified.name, result.payout - result.stake, result.chips);
+  }
   return res.json(result);
 });
 
@@ -380,7 +383,39 @@ app.post('/api/wallet/vuelo/cashout', (req, res) => {
   const { roundId, autoTarget } = req.body || {};
   const result = wallet.cashoutVueloRound({ roundId, autoTarget });
   if (!result.ok) return res.status(400).json(result);
+  if (result.cashedOut && result.payout > 0) {
+    const net = Math.max(1, result.payout - (result.stake || 0));
+    leaderboard.recordCoinsEarned(result.name, net, result.chips);
+  }
   return res.json(result);
+});
+
+app.post('/api/wallet/game/enter', (req, res) => {
+  const { token, name } = req.body || {};
+  let verified = wallet.verifyToken(token);
+  if (!verified) {
+    verified = { name: wallet.cleanWalletName(name), chips: wallet.INITIAL_CHIPS };
+  } else if (name && String(name).trim()) {
+    verified.name = wallet.cleanWalletName(name);
+  }
+  const result = wallet.enterGameFee({ wallet: verified });
+  return res.json({ ...result, name: verified.name });
+});
+
+app.post('/api/wallet/game/reward', (req, res) => {
+  if (!allowScorePost(req.ip)) {
+    return res.status(429).json({ ok: false, error: 'Espera un momento antes de reclamar otro premio.' });
+  }
+  const { token, name, diff, score } = req.body || {};
+  let verified = wallet.verifyToken(token);
+  if (!verified) {
+    verified = { name: wallet.cleanWalletName(name), chips: wallet.INITIAL_CHIPS };
+  } else if (name && String(name).trim()) {
+    verified.name = wallet.cleanWalletName(name);
+  }
+  const result = wallet.grantGameReward({ wallet: verified, diff, score });
+  leaderboard.recordCoinsEarned(verified.name, result.reward, result.chips);
+  return res.json({ ...result, name: verified.name });
 });
 
 function maybeRecordWin(room, gameId) {
@@ -396,6 +431,10 @@ function maybeRecordWin(room, gameId) {
     const hasBots = list.some((p) => p && p.isBot);
     const diff = hasBots ? (room.botLevel || g.botLevel || 'medium') : 'hard';
     leaderboard.recordWin(gameId, winner.name, Boolean(winner.isBot), diff);
+    if (!winner.isBot) {
+      const bonus = wallet.DIFF_REWARDS[diff] || 100;
+      leaderboard.recordCoinsEarned(winner.name, bonus, 0);
+    }
   }
 }
 

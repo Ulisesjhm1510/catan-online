@@ -407,11 +407,69 @@
     });
   }
 
+  function mountGameCoinEconomy() {
+    const path = (window.location && window.location.pathname) || '';
+    // Caballos and Vuelo manage their own custom bet stakes directly via DGWallet
+    const isBettingGame = path.includes('caballos') || path.includes('vuelo') || path === '/';
+
+    if (!window.DGWallet && !document.querySelector('script[src*="dg-wallet.js"]')) {
+      const s = document.createElement('script');
+      s.src = '/dg-wallet.js';
+      s.async = true;
+      document.head.appendChild(s);
+    }
+
+    if (isBettingGame) return;
+
+    // Charge 50-coin entry (free if < 50) when starting a new match/game
+    let lastEntryAt = 0;
+    const triggerEntry = () => {
+      const now = Date.now();
+      if (now - lastEntryAt < 4000) return;
+      lastEntryAt = now;
+      if (window.DGWallet && window.DGWallet.enterGame) {
+        window.DGWallet.enterGame().catch(() => {});
+      }
+    };
+    ['btn-play', 'btn-start-game', 'btn-start', 'btn-new-game'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', triggerEntry);
+    });
+
+    // Automatically award signed coins whenever a non-betting game submits a win/score to /api/leaderboard/score
+    if (!window.__dgFetchRewardWrapped && typeof window.fetch === 'function') {
+      window.__dgFetchRewardWrapped = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        const resPromise = origFetch(input, init);
+        if (url.includes('/api/leaderboard/score') && init && init.body && typeof init.body === 'string') {
+          try {
+            const payload = JSON.parse(init.body);
+            if (payload && payload.game && payload.game !== 'caballos' && payload.game !== 'vuelo') {
+              resPromise.then((resp) => {
+                if (resp && resp.ok && window.DGWallet && window.DGWallet.claimReward) {
+                  window.DGWallet.claimReward({
+                    diff: payload.diff,
+                    score: payload.score,
+                    name: payload.name
+                  }).catch(() => {});
+                }
+              }).catch(() => {});
+            }
+          } catch {}
+        }
+        return resPromise;
+      };
+    }
+  }
+
   function mountPolish() {
     mountMuteBtn();
     mountZoomBar();
     mountRoomActionFeedback();
     mountGlobalPlayerName();
+    mountGameCoinEconomy();
   }
 
   if (document.readyState === 'loading') {

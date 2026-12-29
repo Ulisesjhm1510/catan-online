@@ -144,6 +144,66 @@
     return data;
   }
 
+  async function enterGame(overrideName) {
+    if (!state.token) await sync(overrideName);
+    const name = (overrideName || readSavedName() || state.name).trim().slice(0, 22);
+    const data = await postJson('/api/wallet/game/enter', { token: state.token, name });
+    if (data && data.ok) {
+      applyState(data);
+      if (data.fee > 0) showCoinToast(`-🪙 ${data.fee} entrada`, false);
+    }
+    return data;
+  }
+
+  async function claimReward({ diff, score, name }) {
+    if (!state.token) await sync(name);
+    const finalName = (name || readSavedName() || state.name).trim().slice(0, 22);
+    const data = await postJson('/api/wallet/game/reward', {
+      token: state.token,
+      name: finalName,
+      diff,
+      score
+    });
+    if (data && data.ok) {
+      applyState(data);
+      if (data.reward > 0) showCoinToast(`+🪙 ${data.reward} ¡Premio!`, true);
+    }
+    return data;
+  }
+
+  function showCoinToast(text, positive = true) {
+    if (!document.body) return;
+    let toast = document.getElementById('dgw-coin-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'dgw-coin-toast';
+      toast.style.cssText = [
+        'position:fixed', 'top:62px', 'left:50%', 'transform:translate(-50%,-10px)',
+        'z-index:9998', 'padding:7px 14px', 'border-radius:999px',
+        'font-family:"Plus Jakarta Sans",system-ui,sans-serif',
+        'font-size:0.82rem', 'font-weight:800', 'pointer-events:none',
+        'opacity:0', 'transition:opacity 0.22s ease, transform 0.22s ease',
+        'box-shadow:0 10px 26px rgba(0,0,0,0.45)', 'white-space:nowrap'
+      ].join(';');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    toast.style.background = positive
+      ? 'linear-gradient(135deg, #16a34a, #059669)'
+      : 'linear-gradient(135deg, #b45309, #92400e)';
+    toast.style.color = '#fff';
+    toast.style.border = positive
+      ? '1px solid rgba(134, 239, 172, 0.7)'
+      : '1px solid rgba(253, 224, 71, 0.65)';
+    toast.style.opacity = '1';
+    toast.style.transform = 'translate(-50%, 0)';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translate(-50%, -10px)';
+    }, 2400);
+  }
+
   // ===== Transfer / Backup & Global Name Modal UI =====
   let modalInjected = false;
   function ensureModal() {
@@ -332,6 +392,9 @@
     startVuelo,
     watchVuelo,
     cashoutVuelo,
+    enterGame,
+    claimReward,
+    showCoinToast,
     openModal
   };
 })();

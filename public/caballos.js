@@ -106,10 +106,10 @@
   }
 
   function updateRunnerPositions() {
-    const usable = Math.max(120, trackEl.clientWidth - 76);
+    const usable = Math.max(120, trackEl.clientWidth - 82);
     horses.forEach((h, idx) => {
       const el = document.getElementById(`cb-runner-${idx}`);
-      if (el) el.style.left = `${28 + (h.pos / 100) * usable}px`;
+      if (el) el.style.left = `${32 + (h.pos / 100) * usable}px`;
     });
   }
 
@@ -237,6 +237,9 @@
     if (res.won) {
       resultEl.className = 'cb-result win';
       resultEl.textContent = `🏆 ¡Ganó #${winner.num} ${winner.name} (${winner.odds.toFixed(1)}x)! Cobraste +🪙 ${res.payout} fichas`;
+      if (window.DGWallet && window.DGWallet.showCoinToast) {
+        window.DGWallet.showCoinToast(`+🪙 ${res.payout.toLocaleString('es-ES')} ¡Ganaste!`, true);
+      }
       if (window.DGSfx) window.DGSfx.win();
       if (window.DGConfetti) window.DGConfetti();
 
