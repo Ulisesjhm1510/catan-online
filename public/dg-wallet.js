@@ -6,7 +6,8 @@
   const NAME_KEYS = [
     'dg_player_name', 'catan_name', 'scrabble_name', 'gf_name',
     'cuatro_name', 'ajedrez_name', 'go_name', 'dibuja_name',
-    'flota_name', 'cartas_name', 'filtro_name', 'brote_name'
+    'flota_name', 'cartas_name', 'filtro_name', 'brote_name',
+    'ludo_name', 'bingo_name', 'bomba_name'
   ];
 
   let state = {

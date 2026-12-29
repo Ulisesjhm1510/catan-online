@@ -7,7 +7,15 @@
       "bestBalance": 1800,
       "wins": 17,
       "losses": 8,
-      "lastAt": 1798577275990
+      "lastAt": 1798587670526
+    },
+    "perico": {
+      "name": "PERICO",
+      "earned": 458,
+      "bestBalance": 1308,
+      "wins": 12,
+      "losses": 22,
+      "lastAt": 1798587670526
     },
     "olivia": {
       "name": "Olivia",
@@ -15,7 +23,7 @@
       "bestBalance": 1441,
       "wins": 8,
       "losses": 6,
-      "lastAt": 1798577275990
+      "lastAt": 1798587670526
     },
     "timothy": {
       "name": "Timothy",
@@ -23,7 +31,7 @@
       "bestBalance": 1050,
       "wins": 2,
       "losses": 3,
-      "lastAt": 1798577275990
+      "lastAt": 1798587670526
     }
   },
   "wins": {},
@@ -33,12 +41,19 @@
         "blake☆": {
           "name": "Blake☆",
           "wins": 11,
-          "lastAt": 1798577275990
+          "lastAt": 1798587670526
         },
         "olivia": {
           "name": "Olivia",
           "wins": 3,
-          "lastAt": 1798577275990
+          "lastAt": 1798587670526
+        }
+      },
+      "mahjong": {
+        "perico": {
+          "name": "PERICO",
+          "wins": 2,
+          "lastAt": 1798587670526
         }
       }
     },
@@ -47,14 +62,31 @@
         "timothy": {
           "name": "Timothy",
           "wins": 1,
-          "lastAt": 1798577275990
+          "lastAt": 1798587670526
+        },
+        "perico": {
+          "name": "PERICO",
+          "wins": 1,
+          "lastAt": 1798587670526
+        }
+      },
+      "caballos": {
+        "perico": {
+          "name": "PERICO",
+          "wins": 1,
+          "lastAt": 1798587670526
         }
       },
       "vuelo": {
+        "perico": {
+          "name": "PERICO",
+          "wins": 7,
+          "lastAt": 1798587670526
+        },
         "olivia": {
           "name": "Olivia",
           "wins": 5,
-          "lastAt": 1798577275990
+          "lastAt": 1798587670526
         }
       }
     },
@@ -63,7 +95,12 @@
         "timothy": {
           "name": "Timothy",
           "wins": 1,
-          "lastAt": 1798577275990
+          "lastAt": 1798587670526
+        },
+        "perico": {
+          "name": "PERICO",
+          "wins": 1,
+          "lastAt": 1798587670526
         }
       }
     }
@@ -73,7 +110,7 @@
       "name": "Blake☆",
       "bestScore": 150,
       "games": 5,
-      "lastAt": 1798577275990
+      "lastAt": 1798587670526
     }
   },
   "sudoku": {},
@@ -85,7 +122,7 @@
         "solved": 1,
         "bestSeconds": 2049,
         "diff": "medium",
-        "lastAt": 1798577275990
+        "lastAt": 1798587670526
       }
     },
     "hard": {}
@@ -96,7 +133,15 @@
         "name": "Blake☆",
         "bestScore": 7970,
         "games": 1,
-        "lastAt": 1798577275990
+        "lastAt": 1798587670526
+      }
+    },
+    "caballos": {
+      "perico": {
+        "name": "PERICO",
+        "bestScore": 1093,
+        "games": 1,
+        "lastAt": 1798587670526
       }
     },
     "vuelo": {
@@ -104,7 +149,13 @@
         "name": "Olivia",
         "bestScore": 1441,
         "games": 5,
-        "lastAt": 1798577275990
+        "lastAt": 1798587670526
+      },
+      "perico": {
+        "name": "PERICO",
+        "bestScore": 1308,
+        "games": 7,
+        "lastAt": 1798587670526
       }
     }
   }

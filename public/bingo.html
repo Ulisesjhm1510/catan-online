@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bingo Royale · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/bingo.css?v=1">
+  <link rel="stylesheet" href="/digigames-polish.css?v=1">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="dg-lobby">
+    <section class="dg-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="dg-brand-row">
+        <div class="dg-logo" aria-hidden="true">🎱</div>
+        <div>
+          <h1 class="dg-title">Bingo Royale</h1>
+          <p class="dg-sub">75 balotas en vivo · 1 a 6 jugadores · Línea, 4 Esquinas o Cartón Lleno</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="dg-panel">
+        <label class="dg-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Bingo</button>
+        <div class="dg-divider"><span>o únete con código</span></div>
+        <div class="dg-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="dg-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="dg-panel hidden">
+        <div class="dg-code-head">
+          <div>
+            <span class="dg-meta">SALA DE BINGO ROYALE</span>
+            <div id="room-code-display" class="dg-code">----</div>
+          </div>
+          <div class="dg-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <h3 class="dg-seats-title">Jugadores (<span id="seat-count">0</span>/6)</h3>
+        <div id="seats-list" class="dg-seats"></div>
+
+        <div class="bingo-opt-box">
+          <span class="dg-bot-level-label">Modo de victoria</span>
+          <div id="mode-group" class="dg-bot-level-row" role="group" aria-label="Modo de Bingo">
+            <button type="button" class="dg-level-btn active" data-mode="linea">📏 Línea</button>
+            <button type="button" class="dg-level-btn" data-mode="cuatro_esquinas">✖️ 4 Esquinas/X</button>
+            <button type="button" class="dg-level-btn" data-mode="carton_lleno">🏆 Cartón Lleno</button>
+          </div>
+        </div>
+
+        <div class="bingo-opt-row-2">
+          <div class="bingo-opt-box">
+            <span class="dg-bot-level-label">Ritmo</span>
+            <div id="speed-group" class="dg-bot-level-row" role="group" aria-label="Ritmo de balotas">
+              <button type="button" class="dg-level-btn active" data-speed="normal">⏱️ Normal</button>
+              <button type="button" class="dg-level-btn" data-speed="turbo">⚡ Turbo</button>
+            </div>
+          </div>
+          <div class="bingo-opt-box">
+            <span class="dg-bot-level-label">Nivel IA</span>
+            <div id="bot-level-group" class="dg-bot-level-row" role="group" aria-label="Nivel de bots">
+              <button type="button" class="dg-level-btn" data-level="easy">🌱</button>
+              <button type="button" class="dg-level-btn active" data-level="medium">⚡</button>
+              <button type="button" class="dg-level-btn" data-level="hard">🔥</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dg-host-actions">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Bingo</button>
+        </div>
+
+        <div class="dg-chat-box">
+          <ul id="lobby-chat-list" class="dg-chat-list"></ul>
+          <form id="lobby-chat-form" class="dg-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la sala...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game bingo-game hidden">
+    <header class="uc-topbar bingo-topbar">
+      <div class="bingo-top-left">
+        <span class="bingo-top-brand">🎱 Bingo</span>
+        <span class="bingo-pill" id="hud-code">----</span>
+        <span class="bingo-pill bingo-mode-pill" id="hud-mode">Línea</span>
+      </div>
+      <div class="bingo-top-right">
+        <button id="btn-open-board75" type="button" class="btn btn-ghost btn-sm">1–75</button>
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="bingo-stage">
+      <!-- Live Caller Bar -->
+      <section class="bingo-caller" aria-label="Balota actual">
+        <div id="current-ball" class="bingo-ball ball-idle" aria-live="polite">
+          <span id="ball-letter" class="ball-letter">B</span>
+          <span id="ball-num" class="ball-num">--</span>
+        </div>
+        <div class="bingo-caller-info">
+          <div class="bingo-caller-head">
+            <span id="caller-status" class="bingo-caller-status">Preparando tómbola...</span>
+            <span id="balls-count" class="bingo-balls-count">0 / 75</span>
+          </div>
+          <div id="recent-balls" class="bingo-recent-balls" aria-label="Últimas balotas"></div>
+        </div>
+      </section>
+
+      <!-- Players Progress Strip -->
+      <div id="players-strip" class="bingo-players-strip" aria-label="Progreso de jugadores"></div>
+
+      <!-- 5x5 Bingo Card -->
+      <section class="bingo-card-shell" aria-label="Tu cartón de Bingo">
+        <div class="bingo-card-headers" aria-hidden="true">
+          <span class="bh-b">B</span>
+          <span class="bh-i">I</span>
+          <span class="bh-n">N</span>
+          <span class="bh-g">G</span>
+          <span class="bh-o">O</span>
+        </div>
+        <div id="bingo-grid" class="bingo-grid"></div>
+      </section>
+
+      <!-- Bottom Actions -->
+      <div class="bingo-actions-bar">
+        <label class="bingo-auto-toggle">
+          <input id="chk-auto-mark" type="checkbox">
+          <span>Auto-marcar</span>
+        </label>
+        <button id="btn-claim-bingo" type="button" class="bingo-claim-btn">
+          🏆 ¡GRITAR BINGO!
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Eventos</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar panel">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- 75-BALL HISTORY DIALOG -->
+  <dialog id="board75-dialog" class="dg-dialog bingo-75-dialog" aria-labelledby="board75-title">
+    <div class="bingo-75-head">
+      <h1 id="board75-title">Tablero 1–75</h1>
+      <button id="btn-close-board75" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="board75-grid" class="bingo-75-grid"></div>
+  </dialog>
+
+  <!-- VICTORY DIALOG -->
+  <dialog id="victory-dialog" class="dg-dialog" aria-labelledby="victory-title">
+    <h1 id="victory-title">¡BINGO!</h1>
+    <p id="victory-text"></p>
+    <div class="dg-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary" autofocus>Otra ronda</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="dg-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js?v=1"></script>
+  <script src="/bingo.js?v=1"></script>
+</body>
+</html>

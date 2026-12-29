@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ludo Clásico · DigiGames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ludo.css?v=1">
+  <link rel="stylesheet" href="/digigames-polish.css?v=1">
+</head>
+<body>
+  <!-- LOBBY -->
+  <main id="lobby-view" class="dg-lobby">
+    <section class="dg-card">
+      <a href="/" class="back-hub-pill">← Volver a DigiGames</a>
+      <div class="dg-brand-row">
+        <div class="dg-logo" aria-hidden="true">🎲</div>
+        <div>
+          <h1 class="dg-title">Ludo Clásico</h1>
+          <p class="dg-sub">2 a 4 jugadores · Estrellas seguras, capturas y bots IA</p>
+        </div>
+      </div>
+
+      <div id="entry-panel" class="dg-panel">
+        <label class="dg-label" for="player-name">Tu nombre</label>
+        <input id="player-name" type="text" maxlength="18" placeholder="Ej. Ulises">
+        <button id="btn-create-room" type="button" class="btn btn-primary btn-lg">Crear Sala de Ludo</button>
+        <div class="dg-divider"><span>o únete con código</span></div>
+        <div class="dg-join-row">
+          <input id="room-code-input" type="text" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:0.2em;">
+          <button id="btn-join-room" type="button" class="btn btn-secondary">Unirse</button>
+        </div>
+        <p id="lobby-error" class="dg-error hidden" role="alert"></p>
+      </div>
+
+      <div id="waiting-panel" class="dg-panel hidden">
+        <div class="dg-code-head">
+          <div>
+            <span class="dg-meta">SALA DE LUDO CLÁSICO</span>
+            <div id="room-code-display" class="dg-code">----</div>
+          </div>
+          <div class="dg-code-actions">
+            <button id="btn-copy-link" type="button" class="btn btn-secondary btn-sm">Copiar enlace</button>
+            <button id="btn-leave-lobby" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+          </div>
+        </div>
+
+        <h3 class="dg-seats-title">Jugadores (<span id="seat-count">0</span>/4) · Mín. 2</h3>
+        <div id="seats-list" class="dg-seats"></div>
+
+        <div class="dg-bot-level-box">
+          <span class="dg-bot-level-label">Dificultad de la IA</span>
+          <div id="bot-level-group" class="dg-bot-level-row" role="group" aria-label="Dificultad de la IA">
+            <button type="button" class="dg-level-btn" data-level="easy">🌱 Fácil</button>
+            <button type="button" class="dg-level-btn active" data-level="medium">⚡ Medio</button>
+            <button type="button" class="dg-level-btn" data-level="hard">🔥 Difícil</button>
+          </div>
+        </div>
+
+        <div class="dg-host-actions">
+          <button id="btn-add-bot" type="button" class="btn btn-secondary">+ Bot IA</button>
+          <button id="btn-start-game" type="button" class="btn btn-primary btn-lg">Iniciar Partida</button>
+        </div>
+
+        <div class="dg-chat-box">
+          <ul id="lobby-chat-list" class="dg-chat-list"></ul>
+          <form id="lobby-chat-form" class="dg-chat-form">
+            <input id="lobby-chat-input" type="text" maxlength="200" placeholder="Saluda a la mesa...">
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ACTIVE GAME -->
+  <div id="game-view" class="uc-game ludo-game hidden">
+    <header class="uc-topbar ludo-topbar">
+      <div class="ludo-top-left">
+        <span class="ludo-top-brand">🎲 Ludo</span>
+        <span class="ludo-pill" id="hud-code">----</span>
+        <span class="ludo-pill ludo-turn-pill" id="hud-turn">Turno</span>
+      </div>
+      <div class="ludo-top-right">
+        <button id="btn-copy-game-link" type="button" class="btn btn-ghost btn-sm">Invitar</button>
+        <button id="btn-toggle-drawer" type="button" class="btn btn-ghost btn-sm">Chat</button>
+        <button id="btn-leave-game" type="button" class="btn btn-ghost btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <main class="ludo-stage">
+      <div id="players-strip" class="ludo-players-strip" aria-label="Jugadores"></div>
+
+      <div class="ludo-board-shell" data-dg-zoom>
+        <div id="ludo-board-wrap" class="ludo-board-wrap">
+          <svg id="ludo-board-svg" class="ludo-board-svg" viewBox="0 0 150 150" role="img" aria-label="Tablero de Ludo Clásico"></svg>
+          <div id="ludo-tokens-layer" class="ludo-tokens-layer"></div>
+        </div>
+      </div>
+
+      <div class="ludo-controls-bar">
+        <button id="btn-roll-dice" type="button" class="ludo-dice-btn" disabled>
+          <span id="dice-face" class="ludo-dice-face" aria-hidden="true">🎲</span>
+          <span id="dice-btn-label" class="ludo-dice-label">Esperando...</span>
+        </button>
+        <div id="ludo-hint" class="ludo-hint">Saca 6 para sacar una ficha de casa</div>
+      </div>
+    </main>
+  </div>
+
+  <!-- RIGHT DRAWER (DOCKED ON DESKTOP) -->
+  <aside id="right-drawer" class="uc-drawer">
+    <div class="uc-drawer-tabs">
+      <button id="tab-log" type="button" class="uc-tab active">Jugadas</button>
+      <button id="tab-chat" type="button" class="uc-tab">Chat</button>
+      <button id="btn-close-drawer" type="button" class="btn btn-ghost btn-sm" aria-label="Cerrar panel">✕</button>
+    </div>
+    <ul id="game-log" class="uc-chat-list"></ul>
+    <div id="panel-chat" class="uc-chat-wrap hidden">
+      <ul id="game-chat" class="uc-chat-list"></ul>
+      <form id="chat-form" class="uc-chat-form">
+        <input id="chat-input" type="text" maxlength="200" placeholder="Escribe un mensaje...">
+        <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+      </form>
+    </div>
+  </aside>
+
+  <dialog id="victory-dialog" class="dg-dialog" aria-labelledby="victory-title">
+    <h1 id="victory-title">¡Victoria!</h1>
+    <p id="victory-text"></p>
+    <div class="dg-dialog-actions">
+      <button id="btn-restart" type="button" class="btn btn-primary" autofocus>Jugar de nuevo</button>
+      <button id="btn-victory-leave" type="button" class="btn btn-ghost">Salir al lobby</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="dg-toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/digigames-polish.js?v=1"></script>
+  <script src="/ludo.js?v=1"></script>
+</body>
+</html>
