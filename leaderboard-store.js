@@ -2,6 +2,10 @@ const fs = require('fs');
 const path = require('path');
 
 const STORE_PATH = process.env.LEADERBOARD_FILE || path.join('/tmp', 'digigames-weekly-records.json');
+const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || process.env.GCP_PROJECT || 'starlit-axis-m8spf';
+const FIRESTORE_DB = process.env.FIRESTORE_DB || 'digigames-rank-db';
+const FIRESTORE_COLLECTION = 'weekly_records';
+const FLUSH_DEBOUNCE_MS = 60000; // Max 1 Firestore write per minute when dirty (<0.5% daily free quota)
 
 const GAME_META = {
   islas: { label: 'Islas de Comercio', icon: '🏝️' },
@@ -85,11 +89,27 @@ function createEmptyWeek(weekKey) {
   };
 }
 
+function docUrl(weekKey) {
+  return `https://firestore.googleapis.com/v1/projects/${GCP_PROJECT}/databases/${FIRESTORE_DB}/documents/${FIRESTORE_COLLECTION}/${encodeURIComponent(weekKey)}`;
+}
+
 class WeeklyLeaderboard {
   constructor() {
     this.data = this._loadLocal();
+    this._cachedToken = null;
+    this._tokenExp = 0;
+    this._remoteCheckedWeek = null;
+    this._remoteAvailable = null; // null | true | false
+    this._saveChain = Promise.resolve();
+    this._loadPromise = null;
+    this._dirty = false;
+    this._flushTimer = null;
     this._cachedSummary = null;
     this._cachedSummaryAt = 0;
+    // Pre-warm from Firestore on container startup (non-blocking)
+    if (process.env.K_SERVICE) {
+      setTimeout(() => { this.ensureLoaded().catch(() => {}); }, 250).unref();
+    }
   }
 
   _loadLocal() {
@@ -124,11 +144,179 @@ class WeeklyLeaderboard {
     }
   }
 
+  async _getAccessToken() {
+    const now = Date.now();
+    if (this._cachedToken && now < this._tokenExp - 60000) {
+      return this._cachedToken;
+    }
+    if (this._remoteAvailable === false && now < this._tokenExp) {
+      return null;
+    }
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 2000);
+      const res = await fetch(
+        'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+        { headers: { 'Metadata-Flavor': 'Google' }, signal: ctrl.signal }
+      );
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`metadata status ${res.status}`);
+      const json = await res.json();
+      if (!json || !json.access_token) throw new Error('missing access_token');
+      this._cachedToken = json.access_token;
+      this._tokenExp = now + (Number(json.expires_in) || 1800) * 1000;
+      this._remoteAvailable = true;
+      return this._cachedToken;
+    } catch {
+      this._remoteAvailable = false;
+      this._tokenExp = now + 60000;
+      return null;
+    }
+  }
+
   async ensureLoaded() {
     const { weekKey } = getISOWeekInfo();
     if (this.data.weekKey !== weekKey) {
       this.data = createEmptyWeek(weekKey);
+      this._remoteCheckedWeek = null;
+      this._cachedSummary = null;
     }
+    if (this._remoteCheckedWeek === weekKey) {
+      return;
+    }
+    if (this._loadPromise) return this._loadPromise;
+    this._loadPromise = this._loadFromFirestore(weekKey).finally(() => {
+      this._loadPromise = null;
+    });
+    return this._loadPromise;
+  }
+
+  async _loadFromFirestore(weekKey) {
+    const token = await this._getAccessToken();
+    if (!token) return;
+    try {
+      const res = await fetch(docUrl(weekKey), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 404) {
+        this._remoteCheckedWeek = weekKey;
+        // Seed remote once if we already have local/seed scores
+        const hasLocalData = Object.keys(this.data.coins || {}).length > 0 ||
+          Object.keys(this.data.vibora || {}).length > 0;
+        if (hasLocalData) {
+          this._dirty = true;
+          this.flushNow().catch(() => {});
+        }
+        return;
+      }
+      if (!res.ok) {
+        console.error('[leaderboard] firestore GET failed:', res.status);
+        return;
+      }
+      const doc = await res.json();
+      const raw = doc && doc.fields && doc.fields.payload && doc.fields.payload.stringValue;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.weekKey === weekKey) {
+          this.data = this._mergeWeekData(parsed, this.data);
+          this._cachedSummary = null;
+          this._saveLocal();
+        }
+      }
+      this._remoteCheckedWeek = weekKey;
+    } catch (err) {
+      console.error('[leaderboard] firestore load error:', err && err.message);
+    }
+  }
+
+  _mergeWeekData(remote, local) {
+    const merged = createEmptyWeek(remote.weekKey);
+    const mergeMap = (srcA, srcB, merger) => {
+      const out = { ...(srcA || {}) };
+      for (const [k, v] of Object.entries(srcB || {})) {
+        out[k] = out[k] ? merger(out[k], v) : v;
+      }
+      return out;
+    };
+
+    // Merge coins (preserve the fresher record by lastAt, keeping highest bestBalance)
+    merged.coins = mergeMap(remote.coins, local.coins, (a, b) => {
+      const newer = (b.lastAt || 0) >= (a.lastAt || 0) ? b : a;
+      return {
+        name: newer.name,
+        earned: newer.earned || 0,
+        bestBalance: Math.max(a.bestBalance || 0, b.bestBalance || 0),
+        wins: Math.max(a.wins || 0, b.wins || 0),
+        losses: Math.max(a.losses || 0, b.losses || 0),
+        lastAt: Math.max(a.lastAt || 0, b.lastAt || 0),
+      };
+    });
+
+    // Merge legacy wins
+    const allLegacyGames = new Set([...Object.keys(remote.wins || {}), ...Object.keys(local.wins || {})]);
+    for (const g of allLegacyGames) {
+      merged.wins[g] = mergeMap(remote.wins && remote.wins[g], local.wins && local.wins[g], (a, b) => ({
+        name: (b.lastAt || 0) >= (a.lastAt || 0) ? b.name : a.name,
+        wins: Math.max(a.wins || 0, b.wins || 0),
+        lastAt: Math.max(a.lastAt || 0, b.lastAt || 0),
+      }));
+    }
+
+    // Merge winsByDiff
+    for (const d of VALID_DIFFS) {
+      const rDiff = (remote.winsByDiff && remote.winsByDiff[d]) || {};
+      const lDiff = (local.winsByDiff && local.winsByDiff[d]) || {};
+      const games = new Set([...Object.keys(rDiff), ...Object.keys(lDiff)]);
+      for (const g of games) {
+        merged.winsByDiff[d][g] = mergeMap(rDiff[g], lDiff[g], (a, b) => ({
+          name: (b.lastAt || 0) >= (a.lastAt || 0) ? b.name : a.name,
+          wins: Math.max(a.wins || 0, b.wins || 0),
+          lastAt: Math.max(a.lastAt || 0, b.lastAt || 0),
+        }));
+      }
+    }
+
+    // Merge vibora
+    merged.vibora = mergeMap(remote.vibora, local.vibora, (a, b) => ({
+      name: (b.lastAt || 0) >= (a.lastAt || 0) ? b.name : a.name,
+      bestScore: Math.max(a.bestScore || 0, b.bestScore || 0),
+      games: Math.max(a.games || 0, b.games || 0),
+      lastAt: Math.max(a.lastAt || 0, b.lastAt || 0),
+    }));
+
+    // Merge sudoku & sudokuByDiff
+    const mergeSudokuEntry = (a, b) => {
+      const aSec = Number.isFinite(a.bestSeconds) ? a.bestSeconds : Infinity;
+      const bSec = Number.isFinite(b.bestSeconds) ? b.bestSeconds : Infinity;
+      return {
+        name: (b.lastAt || 0) >= (a.lastAt || 0) ? b.name : a.name,
+        solved: Math.max(a.solved || 0, b.solved || 0),
+        bestSeconds: Math.min(aSec, bSec),
+        diff: bSec <= aSec ? b.diff : a.diff,
+        lastAt: Math.max(a.lastAt || 0, b.lastAt || 0),
+      };
+    };
+    merged.sudoku = mergeMap(remote.sudoku, local.sudoku, mergeSudokuEntry);
+    for (const d of VALID_DIFFS) {
+      merged.sudokuByDiff[d] = mergeMap(
+        remote.sudokuByDiff && remote.sudokuByDiff[d],
+        local.sudokuByDiff && local.sudokuByDiff[d],
+        mergeSudokuEntry
+      );
+    }
+
+    // Merge highScores
+    const allHsGames = new Set([...Object.keys(remote.highScores || {}), ...Object.keys(local.highScores || {})]);
+    for (const g of allHsGames) {
+      merged.highScores[g] = mergeMap(remote.highScores && remote.highScores[g], local.highScores && local.highScores[g], (a, b) => ({
+        name: (b.lastAt || 0) >= (a.lastAt || 0) ? b.name : a.name,
+        bestScore: Math.max(a.bestScore || 0, b.bestScore || 0),
+        games: Math.max(a.games || 0, b.games || 0),
+        lastAt: Math.max(a.lastAt || 0, b.lastAt || 0),
+      }));
+    }
+
+    return merged;
   }
 
   _pruneBuckets() {
@@ -149,17 +337,69 @@ class WeeklyLeaderboard {
     this._cachedSummary = null;
     this._pruneBuckets();
     this._saveLocal();
-    return Promise.resolve();
+    this._dirty = true;
+    if (!this._flushTimer) {
+      this._flushTimer = setTimeout(() => {
+        this._flushTimer = null;
+        this.flushNow();
+      }, FLUSH_DEBOUNCE_MS);
+      if (this._flushTimer.unref) this._flushTimer.unref();
+    }
+    return this._saveChain;
   }
 
   flushNow() {
-    return Promise.resolve();
+    if (this._flushTimer) {
+      clearTimeout(this._flushTimer);
+      this._flushTimer = null;
+    }
+    if (!this._dirty) return this._saveChain;
+    this._dirty = false;
+    this._saveChain = this._saveChain
+      .then(async () => {
+        const weekKey = this.data.weekKey;
+        if (this._remoteCheckedWeek !== weekKey) {
+          await this.ensureLoaded();
+        }
+        const snapshot = JSON.stringify(this.data);
+        await this._saveToFirestore(weekKey, snapshot);
+      })
+      .catch(() => {});
+    return this._saveChain;
+  }
+
+  async _saveToFirestore(weekKey, snapshot) {
+    const token = await this._getAccessToken();
+    if (!token) return;
+    try {
+      const res = await fetch(docUrl(weekKey), {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            weekKey: { stringValue: weekKey },
+            updatedAt: { integerValue: String(Date.now()) },
+            payload: { stringValue: snapshot },
+          },
+        }),
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        console.error('[leaderboard] firestore PATCH failed:', res.status, txt.slice(0, 160));
+      }
+    } catch (err) {
+      console.error('[leaderboard] firestore save error:', err && err.message);
+    }
   }
 
   _ensureCurrentWeek() {
     const { weekKey } = getISOWeekInfo();
     if (this.data.weekKey !== weekKey) {
       this.data = createEmptyWeek(weekKey);
+      this._remoteCheckedWeek = null;
       this._cachedSummary = null;
       this._persist();
     }
@@ -371,7 +611,7 @@ class WeeklyLeaderboard {
       weekKey: info.weekKey,
       weekLabel: info.weekLabel,
       resetInMs: info.resetInMs,
-      storage: 'local',
+      storage: this._remoteAvailable ? 'firestore' : 'local',
       coinsTop,
       byDifficulty,
       // Backward-compatible top-level aliases (defaulting to hard/medium)
