@@ -66,6 +66,17 @@
       <input type="search" id="hub-search" class="hub-search" placeholder="🔍 Buscar juego..." aria-label="Buscar juego">
     </section>
 
+    <!-- Live Active Rooms Panel -->
+    <section id="live-rooms-panel" class="live-rooms-panel" aria-label="Salas en vivo">
+      <div class="live-rooms-head">
+        <span class="live-rooms-title"><span class="live-dot"></span> Salas en vivo <span id="live-rooms-count" class="live-rooms-count">0</span></span>
+        <button type="button" id="live-rooms-refresh" class="live-rooms-refresh" title="Actualizar salas activas">↻ Actualizar</button>
+      </div>
+      <div id="live-rooms-list" class="live-rooms-list">
+        <span class="live-rooms-empty">Sin salas activas en este momento. ¡Crea una arriba o elige un juego!</span>
+      </div>
+    </section>
+
     <!-- Compact Multi-Column Games Grid (23 Games) -->
     <main class="hub-grid" id="hub-grid" aria-label="Juegos disponibles">
       <a href="/bomba" class="game-tile" data-cat="party quick" data-name="bomba de palabras wordbomb word bomb bombparty silaba rapido ingles espanol">
@@ -633,6 +644,61 @@
       if (refBtn) refBtn.addEventListener('click', loadLeaderboard);
 
       loadLeaderboard();
+
+      // Live Active Rooms polling (0% Firestore, pauses when tab hidden)
+      const lrList = document.getElementById('live-rooms-list');
+      const lrCount = document.getElementById('live-rooms-count');
+      const lrRefresh = document.getElementById('live-rooms-refresh');
+
+      function renderLiveRooms(data) {
+        if (!lrList || !lrCount) return;
+        const rooms = (data && Array.isArray(data.rooms)) ? data.rooms : [];
+        lrCount.textContent = String(rooms.length);
+        if (rooms.length === 0) {
+          lrList.innerHTML = '<span class="live-rooms-empty">Sin salas activas ahora. ¡Elige un juego para abrir una!</span>';
+          return;
+        }
+        lrList.innerHTML = rooms.map((r) => {
+          const isPlaying = r.status === 'playing';
+          const isFinished = r.status === 'finished';
+          const badgeCls = isPlaying ? 'lr-playing' : isFinished ? 'lr-finished' : 'lr-waiting';
+          const badgeTxt = isPlaying ? 'En juego' : isFinished ? 'Finalizada' : 'En lobby';
+          const href = r.canSpectate
+            ? `${r.route}?room=${encodeURIComponent(r.code)}&watch=1`
+            : `${r.route}?room=${encodeURIComponent(r.code)}`;
+          const btnTxt = r.status === 'waiting'
+            ? '🎮 Entrar'
+            : r.canSpectate
+              ? '👁️ Ver'
+              : '↩️ Entrar';
+          const specMeta = r.spectators > 0 ? ` · 👁️ ${r.spectators}` : '';
+          const names = (r.names || []).map(esc).join(', ');
+          return `
+            <a class="lr-card" href="${href}">
+              <div class="lr-top">
+                <span class="lr-game">${r.icon} ${esc(r.title)}</span>
+                <span class="lr-badge ${badgeCls}">${badgeTxt}</span>
+              </div>
+              <div class="lr-meta">Sala <strong>${esc(r.code)}</strong> · ${r.players} jug.${specMeta}</div>
+              <div class="lr-names">${names || 'Sin jugadores'}</div>
+              <span class="lr-cta">${btnTxt}</span>
+            </a>
+          `;
+        }).join('');
+      }
+
+      function loadLiveRooms() {
+        fetch('/api/active-rooms', { cache: 'no-store' })
+          .then((r) => r.json())
+          .then(renderLiveRooms)
+          .catch(() => {});
+      }
+
+      if (lrRefresh) lrRefresh.addEventListener('click', loadLiveRooms);
+      loadLiveRooms();
+      setInterval(() => {
+        if (document.visibilityState === 'visible') loadLiveRooms();
+      }, 12000);
     })();
   </script>
   <script src="/dg-wallet.js?v=4"></script>

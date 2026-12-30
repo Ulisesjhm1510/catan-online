@@ -26,19 +26,44 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  function getSavedRoom() {
+    return sessionStorage.getItem('scr_room') || localStorage.getItem('scr_room') || '';
+  }
+  function getSavedToken() {
+    return sessionStorage.getItem('scr_token') || localStorage.getItem('scr_token') || '';
+  }
+  function saveSeat(code, token) {
+    if (code) {
+      sessionStorage.setItem('scr_room', code);
+      try { localStorage.setItem('scr_room', code); } catch (_e) {}
+    }
+    if (token) {
+      sessionStorage.setItem('scr_token', token);
+      try { localStorage.setItem('scr_token', token); } catch (_e) {}
+    }
+  }
+  function clearSeat() {
+    sessionStorage.removeItem('scr_room');
+    sessionStorage.removeItem('scr_token');
+    try {
+      localStorage.removeItem('scr_room');
+      localStorage.removeItem('scr_token');
+    } catch (_e) {}
+  }
+
   let reconnectTimer = null;
   let pingTimer = null;
   let manualClose = false;
 
   function scheduleReconnect() {
     if (manualClose || reconnectTimer) return;
-    const savedRoom = sessionStorage.getItem('scr_room');
-    const savedToken = sessionStorage.getItem('scr_token');
+    const savedRoom = getSavedRoom();
+    const savedToken = getSavedToken();
     if (!savedRoom || !savedToken) return;
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
       connectWS(() => {
-        send({ type: 'join_room', code: savedRoom, token: savedToken });
+        send({ type: 'join_room', code: savedRoom, token: savedToken, name: localStorage.getItem('scr_name') || '' });
       });
     }, 1500);
   }
@@ -70,6 +95,7 @@
       const msg = JSON.parse(ev.data);
       if (msg.type === 'pong') return;
       if (msg.type === 'error') {
+        if (/No existe la sala/i.test(msg.message || '')) clearSeat();
         if (!state.room) {
           $('lobby-error').textContent = msg.message;
           $('lobby-error').classList.remove('hidden');
@@ -79,26 +105,31 @@
         return;
       }
       if (msg.type === 'joined') {
-        sessionStorage.setItem('scr_room', msg.code);
-        sessionStorage.setItem('scr_token', msg.token);
+        state.spectator = Boolean(msg.spectator);
+        if (!msg.spectator && msg.token) {
+          saveSeat(msg.code, msg.token);
+        }
         const url = new URL(location.href);
         url.searchParams.set('room', msg.code);
+        if (msg.spectator) url.searchParams.set('watch', '1');
+        else url.searchParams.delete('watch');
         history.replaceState(null, '', url.toString());
         $('lobby-error').classList.add('hidden');
         return;
       }
       if (msg.type === 'state') {
         const prevTurn = state.game ? state.game.turnNumber : null;
-        const prevIsMine = Boolean(state.game && state.game.currentPlayerId === state.youId && state.game.phase === 'playing');
+        const prevIsMine = Boolean(!msg.spectator && state.game && state.game.currentPlayerId === state.youId && state.game.phase === 'playing');
         const prevPhase = state.game ? state.game.phase : null;
         state.room = msg.room;
         state.youId = msg.youId;
+        state.spectator = Boolean(msg.spectator);
         state.game = msg.game;
         if (prevTurn !== null && state.game && state.game.turnNumber !== prevTurn) {
           draftPlacements = [];
           selectedTileId = null;
         }
-        const nowIsMine = Boolean(state.game && state.game.currentPlayerId === state.youId && state.game.phase === 'playing');
+        const nowIsMine = Boolean(!state.spectator && state.game && state.game.currentPlayerId === state.youId && state.game.phase === 'playing');
         if (nowIsMine && !prevIsMine) {
           if (window.DGSfx) window.DGSfx.turn();
           if (window.DGBanner) window.DGBanner('¡TU TURNO!');
@@ -123,10 +154,10 @@
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      const savedRoom = sessionStorage.getItem('scr_room');
-      const savedToken = sessionStorage.getItem('scr_token');
+      const savedRoom = getSavedRoom();
+      const savedToken = getSavedToken();
       if (savedRoom && savedToken && (!ws || ws.readyState !== WebSocket.OPEN)) {
-        connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+        connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken, name: localStorage.getItem('scr_name') || '' }));
       }
     }
   });
@@ -177,7 +208,9 @@
       return;
     }
     localStorage.setItem('scr_name', name);
-    connectWS(() => send({ type: 'join_room', code, name }));
+    const savedRoom = getSavedRoom();
+    const token = savedRoom === code ? getSavedToken() : null;
+    connectWS(() => send({ type: 'join_room', code, name, token, allowSpectate: true }));
   });
 
   $('btn-add-bot').addEventListener('click', () => send({ type: 'add_bot' }));
@@ -197,12 +230,12 @@
 
   function leaveRoom() {
     send({ type: 'leave_room' });
-    sessionStorage.removeItem('scr_room');
-    sessionStorage.removeItem('scr_token');
+    clearSeat();
     const url = new URL(location.href);
     url.searchParams.delete('room');
+    url.searchParams.delete('watch');
     history.replaceState(null, '', url.pathname + url.search);
-    state = { room: null, youId: null, game: null };
+    state = { room: null, youId: null, game: null, spectator: false };
     draftPlacements = [];
     selectedTileId = null;
     victoryShown = false;
@@ -393,7 +426,9 @@
     const isMyTurn = g.currentPlayerId === state.youId && g.phase === 'playing';
 
     $('hud-code').textContent = state.room.code;
-    $('hud-turn').textContent = isMyTurn ? '★ ¡Tu turno!' : `Turno: ${cur ? cur.name : ''}`;
+    $('hud-turn').textContent = state.spectator
+      ? `👁️ Viendo · Turno: ${cur ? cur.name : ''}`
+      : isMyTurn ? '★ ¡Tu turno!' : `Turno: ${cur ? cur.name : ''}`;
     $('hud-bag').textContent = `Bolsa: ${g.bagCount}`;
 
     // Scoreboard + mobile strip
@@ -652,15 +687,19 @@
     }
   }
 
-  // Auto-reconnect from URL / session
+  // Auto-reconnect from URL / persistent storage / spectator mode
   (function init() {
     const params = new URLSearchParams(location.search);
     const urlRoom = (params.get('room') || '').toUpperCase();
-    const savedRoom = sessionStorage.getItem('scr_room');
-    const savedToken = sessionStorage.getItem('scr_token');
+    const watchMode = params.get('watch') === '1';
+    const savedRoom = getSavedRoom();
+    const savedToken = getSavedToken();
+    const playerName = localStorage.getItem('scr_name') || localStorage.getItem('dg_player_name') || '';
     if (urlRoom) $('room-code-input').value = urlRoom;
-    if (savedRoom && savedToken && (!urlRoom || urlRoom === savedRoom)) {
-      connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken }));
+    if (urlRoom && watchMode) {
+      connectWS(() => send({ type: 'spectate_room', code: urlRoom, name: playerName || 'Espectador' }));
+    } else if (savedRoom && savedToken && (!urlRoom || urlRoom === savedRoom)) {
+      connectWS(() => send({ type: 'join_room', code: savedRoom, token: savedToken, name: playerName }));
     }
   })();
 })();

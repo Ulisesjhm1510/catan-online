@@ -519,6 +519,74 @@ app.get('/health', (_req, res) => {
   });
 });
 
+// Live active rooms directory across all 17 multiplayer room games (0% Firestore)
+app.get('/api/active-rooms', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const sources = [
+    { id: 'letras', title: 'Letras Cruzadas', icon: '🔤', route: '/letras', map: scrabbleRooms, canSpectate: true },
+    { id: 'islas', title: 'Islas de Comercio', icon: '🏝️', route: '/islas', map: rooms, canSpectate: false },
+    { id: 'ludo', title: 'Ludo Clásico', icon: '🎲', route: '/ludo', map: ludoRooms, canSpectate: false },
+    { id: 'bingo', title: 'Bingo Royale', icon: '🎱', route: '/bingo', map: bingoRooms, canSpectate: false },
+    { id: 'bomba', title: 'Bomba de Palabras', icon: '💣', route: '/bomba', map: bombaRooms, canSpectate: false },
+    { id: 'poker', title: 'Póker Chain', icon: '♠️', route: '/poker', map: pokerRooms, canSpectate: false },
+    { id: 'cartas', title: 'Última Carta', icon: '🃏', route: '/cartas', map: cartasRooms, canSpectate: false },
+    { id: 'filtro', title: 'Sin Filtro', icon: '🎭', route: '/filtro', map: filtroRooms, canSpectate: false },
+    { id: 'brote', title: 'Brote Lab', icon: '🦠', route: '/brote', map: broteRooms, canSpectate: false },
+    { id: 'flota', title: 'Flota en Llamas', icon: '⚓', route: '/flota', map: flotaRooms, canSpectate: false },
+    { id: 'cuatro', title: 'Cuatro Seguidas', icon: '🔴', route: '/cuatro', map: cuatroRooms, canSpectate: false },
+    { id: 'ajedrez', title: 'Ajedrez & 960', icon: '♞', route: '/ajedrez', map: ajedrezRooms, canSpectate: false },
+    { id: 'go', title: 'Go', icon: '⚫', route: '/go', map: goRooms, canSpectate: false },
+    { id: 'dibuja', title: 'Dibuja y Adivina', icon: '🎨', route: '/dibuja', map: dibujaRooms, canSpectate: false },
+    { id: 'golf', title: 'Golfito Pro', icon: '⛳', route: '/golf', map: golfRooms, canSpectate: false },
+    { id: 'sudoku_vs', title: 'Sudoku Versus', icon: '🔢', route: '/sudoku', map: sudokuRooms, canSpectate: false },
+    { id: 'vibora_vs', title: 'Víbora Versus', icon: '🐍', route: '/vibora', map: viboraRooms, canSpectate: false }
+  ];
+
+  const active = [];
+  const now = Date.now();
+  for (const src of sources) {
+    for (const [code, room] of src.map.entries()) {
+      const players = Array.isArray(room.players) ? room.players : [];
+      const connectedHumans = players.filter((p) => !p.isBot && p.ws && p.ws.readyState === 1).length;
+      const recentlyActive = connectedHumans > 0 || (room.emptySince && now - room.emptySince < 4 * 60 * 1000);
+      if (!recentlyActive) continue;
+      const bots = players.filter((p) => p.isBot).length;
+      const humans = players.length - bots;
+      const status = !room.game
+        ? 'waiting'
+        : room.game.phase === 'finished'
+          ? 'finished'
+          : 'playing';
+      const spectators = Array.isArray(room.spectators)
+        ? room.spectators.filter((s) => s.ws && s.ws.readyState === 1).length
+        : 0;
+      active.push({
+        gameId: src.id,
+        title: src.title,
+        icon: src.icon,
+        route: src.route,
+        code,
+        status,
+        players: players.length,
+        humans,
+        bots,
+        connectedHumans,
+        spectators,
+        names: players.map((p) => String(p.name || 'Jugador').replace(/\s*\(Bot\)$/i, '')).slice(0, 6),
+        canSpectate: Boolean(src.canSpectate && status !== 'waiting'),
+        createdAt: room.createdAt || now
+      });
+    }
+  }
+
+  active.sort((a, b) => {
+    const rank = (s) => (s === 'playing' ? 0 : s === 'waiting' ? 1 : 2);
+    return rank(a.status) - rank(b.status) || b.connectedHumans - a.connectedHumans || b.createdAt - a.createdAt;
+  });
+
+  res.json({ count: active.length, rooms: active.slice(0, 40) });
+});
+
 const rooms = new Map();
 const scrabbleRooms = new Map();
 const cartasRooms = new Map();
@@ -1828,20 +1896,38 @@ function broadcastScrabbleRoom(room, skipBot = false) {
     isHost: p.id === room.hostId,
     color: SCRABBLE_COLORS[idx % SCRABBLE_COLORS.length]
   }));
+  const spectators = Array.isArray(room.spectators)
+    ? room.spectators.filter((s) => s.ws && s.ws.readyState === 1)
+    : [];
+  room.spectators = spectators;
+
+  const baseRoom = {
+    code: room.code,
+    hostId: room.hostId,
+    started: Boolean(room.game),
+    players: lobbyPlayers,
+    spectatorCount: spectators.length,
+    chat: room.chat.slice(-40)
+  };
 
   for (const p of room.players) {
     if (p.isBot || !p.ws || p.ws.readyState !== 1) continue;
     sendJson(p.ws, {
       type: 'state',
       youId: p.id,
-      room: {
-        code: room.code,
-        hostId: room.hostId,
-        started: Boolean(room.game),
-        players: lobbyPlayers,
-        chat: room.chat.slice(-40)
-      },
+      spectator: false,
+      room: baseRoom,
       game: room.game ? room.game.getStateFor(p.id) : null
+    });
+  }
+
+  for (const s of spectators) {
+    sendJson(s.ws, {
+      type: 'state',
+      youId: s.id,
+      spectator: true,
+      room: baseRoom,
+      game: room.game ? room.game.getStateFor(null) : null
     });
   }
 
@@ -1881,6 +1967,7 @@ function scheduleScrabbleBot(room) {
 function attachScrabbleSocket(ws) {
   let currentRoom = null;
   let currentPlayer = null;
+  let isSpectator = false;
 
   ws.on('message', (raw) => {
     let msg;
@@ -1892,11 +1979,12 @@ function attachScrabbleSocket(ws) {
           const name = String(msg.name || '').trim().slice(0, 18) || 'Jugador 1';
           const code = generateScrabbleCode();
           const player = { id: generateId('sp'), token: generateId('st'), name, isBot: false, ws };
-          const room = { code, hostId: player.id, players: [player], game: null, chat: [], botTimer: null, createdAt: Date.now() };
+          const room = { code, hostId: player.id, players: [player], spectators: [], game: null, chat: [], botTimer: null, createdAt: Date.now() };
           scrabbleRooms.set(code, room);
           currentRoom = room;
           currentPlayer = player;
-          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          isSpectator = false;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token, spectator: false });
           broadcastScrabbleRoom(room);
           break;
         }
@@ -1906,37 +1994,88 @@ function attachScrabbleSocket(ws) {
           const token = msg.token || null;
           const room = scrabbleRooms.get(code);
           if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (!Array.isArray(room.spectators)) room.spectators = [];
+
+          const restoreSeat = (existing) => {
+            existing.isBot = false;
+            existing.leftByChoice = false;
+            existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
+            if (room.game) {
+              const gp = room.game.players.find((p) => p.id === existing.id);
+              if (gp) { gp.isBot = false; gp.name = existing.name; }
+            }
+            existing.ws = ws;
+            currentRoom = room;
+            currentPlayer = existing;
+            isSpectator = false;
+            sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token, spectator: false });
+            broadcastScrabbleRoom(room);
+          };
 
           if (token) {
             const existing = room.players.find((p) => p.token === token);
             if (existing) {
-              existing.isBot = false;
-              existing.leftByChoice = false;
-              existing.name = String(existing.name || '').replace(/\s*\(Bot\)$/i, '');
-              if (room.game) {
-                const gp = room.game.players.find((p) => p.id === existing.id);
-                if (gp) { gp.isBot = false; gp.name = existing.name; }
-              }
-              existing.ws = ws;
-              currentRoom = room;
-              currentPlayer = existing;
-              sendJson(ws, { type: 'joined', code, playerId: existing.id, token: existing.token });
-              broadcastScrabbleRoom(room);
+              restoreSeat(existing);
               return;
             }
           }
-          if (room.game) throw new Error('La partida ya comenzó.');
+
+          // Fallback: if game already started and a human seat with the same name is disconnected or bot-replaced, let them rejoin!
+          if (room.game && name && name !== 'Jugador') {
+            const norm = (s) => String(s || '').replace(/\s*\(Bot\)$/i, '').trim().toLowerCase();
+            const target = norm(name);
+            const seatByName = room.players.find((p) =>
+              p.token &&
+              norm(p.name) === target &&
+              (!p.ws || p.ws.readyState !== 1 || p.isBot)
+            );
+            if (seatByName) {
+              restoreSeat(seatByName);
+              return;
+            }
+          }
+
+          if (room.game) {
+            // Game already started & not a returning player -> auto-enter as spectator when requested
+            if (msg.allowSpectate) {
+              const spec = { id: generateId('sv'), name, ws };
+              room.spectators.push(spec);
+              currentRoom = room;
+              currentPlayer = spec;
+              isSpectator = true;
+              sendJson(ws, { type: 'joined', code, playerId: spec.id, token: null, spectator: true });
+              broadcastScrabbleRoom(room, true);
+              return;
+            }
+            throw new Error('La partida ya comenzó. Puedes entrar como espectador para verla.');
+          }
           if (room.players.length >= 4) throw new Error('Sala llena (máximo 4 jugadores).');
           const player = { id: generateId('sp'), token: generateId('st'), name, isBot: false, ws };
           room.players.push(player);
           currentRoom = room;
           currentPlayer = player;
-          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token });
+          isSpectator = false;
+          sendJson(ws, { type: 'joined', code, playerId: player.id, token: player.token, spectator: false });
           broadcastScrabbleRoom(room);
           break;
         }
+        case 'spectate_room': {
+          const code = String(msg.code || '').trim().toUpperCase();
+          const name = String(msg.name || '').trim().slice(0, 18) || 'Espectador';
+          const room = scrabbleRooms.get(code);
+          if (!room) throw new Error(`No existe la sala "${code}".`);
+          if (!Array.isArray(room.spectators)) room.spectators = [];
+          const spec = { id: generateId('sv'), name, ws };
+          room.spectators.push(spec);
+          currentRoom = room;
+          currentPlayer = spec;
+          isSpectator = true;
+          sendJson(ws, { type: 'joined', code, playerId: spec.id, token: null, spectator: true });
+          broadcastScrabbleRoom(room, true);
+          break;
+        }
         case 'add_bot': {
-          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (isSpectator || !currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede añadir bots.');
           if (currentRoom.game) throw new Error('La partida ya comenzó.');
           if (currentRoom.players.length >= 4) throw new Error('Máximo 4 jugadores.');
@@ -1948,7 +2087,7 @@ function attachScrabbleSocket(ws) {
           break;
         }
         case 'remove_bot': {
-          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (isSpectator || !currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede quitar bots.');
           if (currentRoom.game) throw new Error('La partida ya comenzó.');
           const idx = currentRoom.players.findIndex((p) => p.id === msg.botId && p.isBot);
@@ -1960,7 +2099,7 @@ function attachScrabbleSocket(ws) {
         }
         case 'start_game':
         case 'restart_game': {
-          if (!currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
+          if (isSpectator || !currentRoom || !currentPlayer) throw new Error('No estás en una sala.');
           if (currentRoom.hostId !== currentPlayer.id) throw new Error('Solo el anfitrión puede iniciar.');
           if (currentRoom.players.length < 2) throw new Error('Se necesitan al menos 2 jugadores.');
           const playersPayload = currentRoom.players.map((p, i) => ({
@@ -1971,19 +2110,19 @@ function attachScrabbleSocket(ws) {
           break;
         }
         case 'play_word': {
-          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          if (isSpectator || !currentRoom || !currentRoom.game || !currentPlayer) throw new Error('Estás en modo espectador.');
           currentRoom.game.playWord(currentPlayer.id, msg.placements || []);
           broadcastScrabbleRoom(currentRoom);
           break;
         }
         case 'pass_turn': {
-          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          if (isSpectator || !currentRoom || !currentRoom.game || !currentPlayer) throw new Error('Estás en modo espectador.');
           currentRoom.game.passTurn(currentPlayer.id);
           broadcastScrabbleRoom(currentRoom);
           break;
         }
         case 'exchange_tiles': {
-          if (!currentRoom || !currentRoom.game || !currentPlayer) throw new Error('No hay partida activa.');
+          if (isSpectator || !currentRoom || !currentRoom.game || !currentPlayer) throw new Error('Estás en modo espectador.');
           currentRoom.game.exchangeTiles(currentPlayer.id, msg.tileIds || []);
           broadcastScrabbleRoom(currentRoom);
           break;
@@ -1992,10 +2131,10 @@ function attachScrabbleSocket(ws) {
           if (!currentRoom || !currentPlayer) return;
           const text = String(msg.text || '').trim().slice(0, 200);
           if (!text) return;
-          const idx = currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
+          const idx = isSpectator ? -1 : currentRoom.players.findIndex((p) => p.id === currentPlayer.id);
           currentRoom.chat.push({
-            sender: currentPlayer.name,
-            color: SCRABBLE_COLORS[(idx >= 0 ? idx : 0) % SCRABBLE_COLORS.length].hex,
+            sender: isSpectator ? `👁️ ${currentPlayer.name}` : currentPlayer.name,
+            color: isSpectator ? '#94a3b8' : SCRABBLE_COLORS[(idx >= 0 ? idx : 0) % SCRABBLE_COLORS.length].hex,
             text
           });
           if (currentRoom.chat.length > 50) currentRoom.chat.shift();
@@ -2006,8 +2145,16 @@ function attachScrabbleSocket(ws) {
           if (!currentRoom || !currentPlayer) { sendJson(ws, { type: 'left_room' }); break; }
           const room = currentRoom;
           const leaving = currentPlayer;
+          const wasSpec = isSpectator;
           currentRoom = null;
           currentPlayer = null;
+          isSpectator = false;
+          if (wasSpec) {
+            room.spectators = (room.spectators || []).filter((s) => s.id !== leaving.id);
+            broadcastScrabbleRoom(room, true);
+            sendJson(ws, { type: 'left_room' });
+            break;
+          }
           leaving.ws = null;
           if (!room.game) {
             room.players = room.players.filter((p) => p.id !== leaving.id);
@@ -2038,8 +2185,13 @@ function attachScrabbleSocket(ws) {
 
   ws.on('close', () => {
     if (currentRoom && currentPlayer) {
-      if (currentPlayer.ws === ws) currentPlayer.ws = null;
-      broadcastScrabbleRoom(currentRoom);
+      if (isSpectator) {
+        currentRoom.spectators = (currentRoom.spectators || []).filter((s) => s.id !== currentPlayer.id);
+        broadcastScrabbleRoom(currentRoom, true);
+      } else {
+        if (currentPlayer.ws === ws) currentPlayer.ws = null;
+        broadcastScrabbleRoom(currentRoom);
+      }
     }
   });
 }
