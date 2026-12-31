@@ -102,36 +102,46 @@ app.use((req, res, next) => {
   if (!ae.includes('gzip') || req.method === 'HEAD') return next();
   const origWrite = res.write.bind(res);
   const origEnd = res.end.bind(res);
-  let gz = null;
+  let chunks = null;
   let decided = false;
+  let gzipOn = false;
 
-  function maybeStartGzip() {
+  function decide() {
     if (decided) return;
     decided = true;
     if (res.getHeader('Content-Encoding') || res.statusCode === 204 || res.statusCode === 304) return;
     const ct = String(res.getHeader('Content-Type') || '');
     if (!/text|json|javascript|svg/i.test(ct)) return;
+    gzipOn = true;
+    chunks = [];
     res.setHeader('Content-Encoding', 'gzip');
     res.setHeader('Vary', 'Accept-Encoding');
     res.removeHeader('Content-Length');
-    gz = zlib.createGzip({ level: 5 });
-    gz.on('data', (chunk) => origWrite(chunk));
-    gz.on('end', () => origEnd());
   }
+  const toBuf = (c, enc) => (Buffer.isBuffer(c) ? c : Buffer.from(c, typeof enc === 'string' ? enc : 'utf8'));
 
   res.write = (chunk, enc, cb) => {
-    maybeStartGzip();
-    if (gz) return gz.write(chunk, enc, cb);
-    return origWrite(chunk, enc, cb);
+    decide();
+    if (!gzipOn) return origWrite(chunk, enc, cb);
+    if (chunk != null && chunk.length !== 0) chunks.push(toBuf(chunk, enc));
+    if (typeof enc === 'function') enc();
+    else if (typeof cb === 'function') cb();
+    return true;
   };
   res.end = (chunk, enc, cb) => {
-    maybeStartGzip();
-    if (gz) {
-      if (chunk !== undefined && chunk !== null) gz.end(chunk, enc, cb);
-      else gz.end(cb);
-      return res;
-    }
-    return origEnd(chunk, enc, cb);
+    if (typeof chunk === 'function') { cb = chunk; chunk = undefined; enc = undefined; }
+    else if (typeof enc === 'function') { cb = enc; enc = undefined; }
+    decide();
+    if (!gzipOn) return origEnd(chunk, enc, cb);
+    if (chunk != null && chunk.length !== 0) chunks.push(toBuf(chunk, enc));
+    const body = Buffer.concat(chunks);
+    chunks = [];
+    zlib.gzip(body, { level: 5 }, (err, out) => {
+      if (err) { res.removeHeader('Content-Encoding'); return origEnd(body, cb); }
+      res.setHeader('Content-Length', out.length);
+      origEnd(out, cb);
+    });
+    return res;
   };
   next();
 });
