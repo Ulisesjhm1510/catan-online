@@ -2169,7 +2169,13 @@
     $('hud-turn-banner').innerHTML = isMyTurn ? `${UI_ICONS.star} ¡Tu turno!` : `Turno: ${escapeHtml(current.name)}`;
     $('scoreboard-title').textContent = `Colonos · Meta ${g.victoryTarget} PV`;
     $('award-road-label').innerHTML = g.isSeafarers ? `${UI_ICONS.ship} Ruta Más Larga` : `${UI_ICONS.road} Camino Más Largo`;
-    $('phase-prompt').textContent = getPhasePrompt(g, isMyTurn, current);
+    {
+      const pp = $('phase-prompt');
+      const txt = getPhasePrompt(g, isMyTurn, current);
+      pp.textContent = txt;
+      pp.classList.toggle('phase-wait', !isMyTurn);
+      pp.classList.toggle('hidden-empty', !txt);
+    }
 
     // Toggle expansion-specific controls
     $('btn-build-ship').classList.toggle('hidden', !g.isSeafarers);

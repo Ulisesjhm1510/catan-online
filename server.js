@@ -598,6 +598,7 @@ app.get('/api/active-rooms', (_req, res) => {
 });
 
 const rooms = new Map();
+let roomPersister = null;
 const scrabbleRooms = new Map();
 const cartasRooms = new Map();
 const filtroRooms = new Map();
@@ -692,6 +693,7 @@ function syncRoomTimers(room) {
 }
 
 function broadcastRoom(room, skipBot = false) {
+  if (roomPersister) roomPersister.markDirty();
   maybeRecordWin(room, 'islas');
   syncRoomTimers(room);
 
@@ -5501,6 +5503,12 @@ const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
 server.listen(PORT, HOST, () => {
   console.log(`DigiGames escuchando en http://localhost:${PORT}`);
+  if (process.env.K_SERVICE) {
+    roomPersister = require('./room-persist').createPersister({
+      rooms, CatanGame, onRestored: (room) => { if (room.game) scheduleBotTurn(room); }
+    });
+    roomPersister.restore().then((n) => console.log(`[persist] salas restauradas: ${n}`)).catch(() => {});
+  }
 });
 
 let shuttingDown = false;
@@ -5509,7 +5517,7 @@ async function gracefulShutdown(signal) {
   shuttingDown = true;
   try {
     await Promise.race([
-      leaderboard.flushNow(),
+      Promise.all([leaderboard.flushNow(), roomPersister ? roomPersister.flushNow() : null]),
       new Promise((resolve) => setTimeout(resolve, 4000))
     ]);
   } catch (_e) {}

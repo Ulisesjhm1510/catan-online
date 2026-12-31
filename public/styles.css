@@ -4507,3 +4507,17 @@ dialog::backdrop {
     padding: 4px 10px;
   }
 }
+
+/* Waiting prompt: compact, translucent, never blocks the board (esp. MEGA CATÁN) */
+.board-stage > .phase-prompt.phase-wait,
+.phase-prompt.phase-wait {
+  top: 2px !important;
+  left: 8px !important;
+  transform: none !important;
+  max-width: 55% !important;
+  font-size: 0.68rem !important;
+  padding: 2px 9px !important;
+  opacity: 0.7;
+  pointer-events: none !important;
+}
+.phase-prompt.hidden-empty { display: none !important; }
