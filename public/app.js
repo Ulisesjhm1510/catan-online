@@ -740,7 +740,8 @@
 
     socket.addEventListener('message', (ev) => {
       if (ws !== socket) return;
-      const msg = JSON.parse(ev.data);
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (_e) { return; }
       if (msg.type === 'error') {
         if (!state.room) {
           if (String(msg.message || '').includes('No existe la sala')) {
@@ -1973,6 +1974,24 @@
   // --- Master Render ---
 
   function renderAll() {
+    try { renderAllInner(); } catch (err) {
+      console.error('renderAll failed', err);
+      try {
+        sessionStorage.removeItem('catan_room'); sessionStorage.removeItem('catan_token');
+        localStorage.removeItem('catan_room'); localStorage.removeItem('catan_token');
+      } catch (_e) {}
+      state.room = null; state.game = null;
+      const lv = $('lobby-view'), gv = $('game-view');
+      if (lv) lv.classList.remove('hidden');
+      if (gv) gv.classList.add('hidden');
+      const ep = $('entry-panel'), wp = $('waiting-panel');
+      if (ep) ep.classList.remove('hidden');
+      if (wp) wp.classList.add('hidden');
+      showLobbyError('Error al cargar la partida. Crea o une a una sala de nuevo.');
+    }
+  }
+
+  function renderAllInner() {
     if (!state.room) return;
     if (!state.room.started) {
       $('lobby-view').classList.remove('hidden');
