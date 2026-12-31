@@ -711,14 +711,35 @@
       if (onOpenAction) onOpenAction();
       return;
     }
+    if (ws && ws.readyState === WebSocket.CONNECTING) {
+      if (onOpenAction) ws.addEventListener('open', onOpenAction, { once: true });
+      return;
+    }
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${proto}//${location.host}`);
+    const socket = new WebSocket(`${proto}//${location.host}`);
+    ws = socket;
 
-    ws.addEventListener('open', () => {
+    const connectTimer = setTimeout(() => {
+      if (ws === socket && socket.readyState === WebSocket.CONNECTING) {
+        try { socket.close(); } catch (_e) {}
+        if (!state.room) showLobbyError('No se pudo conectar con el servidor. Toca de nuevo para reintentar.');
+      }
+    }, 10000);
+
+    socket.addEventListener('open', () => {
+      clearTimeout(connectTimer);
+      if (ws !== socket) return;
       if (onOpenAction) onOpenAction();
     });
 
-    ws.addEventListener('message', (ev) => {
+    socket.addEventListener('error', () => {
+      clearTimeout(connectTimer);
+      if (ws !== socket) return;
+      if (!state.room) showLobbyError('Error de conexión con el servidor. Reintenta en unos segundos.');
+    });
+
+    socket.addEventListener('message', (ev) => {
+      if (ws !== socket) return;
       const msg = JSON.parse(ev.data);
       if (msg.type === 'error') {
         if (!state.room) {
@@ -733,6 +754,10 @@
       if (msg.type === 'joined') {
         sessionStorage.setItem('catan_room', msg.code);
         sessionStorage.setItem('catan_token', msg.token);
+        try {
+          localStorage.setItem('catan_room', msg.code);
+          localStorage.setItem('catan_token', msg.token);
+        } catch (_e) {}
         localStorage.removeItem('catan_last_match');
         refreshRejoinButton();
         const url = new URL(location.href);
@@ -759,12 +784,15 @@
       }
     });
 
-    ws.addEventListener('close', () => {
+    socket.addEventListener('close', () => {
+      clearTimeout(connectTimer);
+      if (ws !== socket) return;
+      ws = null;
       if (state.room) {
         showToast('Conexión perdida. Reconectando...');
         setTimeout(() => {
-          const savedCode = sessionStorage.getItem('catan_room');
-          const savedToken = sessionStorage.getItem('catan_token');
+          const savedCode = sessionStorage.getItem('catan_room') || localStorage.getItem('catan_room');
+          const savedToken = sessionStorage.getItem('catan_token') || localStorage.getItem('catan_token');
           if (savedCode && savedToken) {
             connectWS(() => send({ type: 'join_room', code: savedCode, token: savedToken }));
           }
@@ -1056,6 +1084,10 @@
     send({ type: 'leave_room' });
     sessionStorage.removeItem('catan_room');
     sessionStorage.removeItem('catan_token');
+    try {
+      localStorage.removeItem('catan_room');
+      localStorage.removeItem('catan_token');
+    } catch (_e) {}
     const url = new URL(location.href);
     url.searchParams.delete('room');
     history.replaceState(null, '', url.pathname + url.search);
