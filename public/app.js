@@ -722,9 +722,9 @@
     const connectTimer = setTimeout(() => {
       if (ws === socket && socket.readyState === WebSocket.CONNECTING) {
         try { socket.close(); } catch (_e) {}
-        if (!state.room) showLobbyError('No se pudo conectar con el servidor. Toca de nuevo para reintentar.');
+        if (!state.room) showLobbyError('No se pudo abrir la conexión en tiempo real (WebSocket). Si usas Opera: desactiva la VPN/bloqueador de anuncios para este sitio y toca de nuevo.');
       }
-    }, 10000);
+    }, 7000);
 
     socket.addEventListener('open', () => {
       clearTimeout(connectTimer);
@@ -735,7 +735,7 @@
     socket.addEventListener('error', () => {
       clearTimeout(connectTimer);
       if (ws !== socket) return;
-      if (!state.room) showLobbyError('Error de conexión con el servidor. Reintenta en unos segundos.');
+      if (!state.room) showLobbyError('Tu navegador bloqueó la conexión en tiempo real. Desactiva VPN/bloqueador de anuncios (Opera) para digigames.cloud.run y reintenta.');
     });
 
     socket.addEventListener('message', (ev) => {
@@ -789,6 +789,7 @@
       clearTimeout(connectTimer);
       if (ws !== socket) return;
       ws = null;
+      if (!state.room) showLobbyError('Se cerró la conexión. Si usas Opera, desactiva VPN/bloqueador para este sitio y reintenta.');
       if (state.room) {
         showToast('Conexión perdida. Reconectando...');
         setTimeout(() => {
